@@ -91,7 +91,7 @@ acetal:
     auto-discover-bundled: ${ACETAL_PLUGINS_AUTO_DISCOVER_BUNDLED:false}
     marketplace:
       registry-url: ${ACETAL_PLUGINS_MARKETPLACE_URL:}
-      github-repo: ${ACETAL_PLUGINS_MARKETPLACE_GITHUB_REPO:Elexvx/lumira-plugins}
+      github-repo: ${ACETAL_PLUGINS_MARKETPLACE_GITHUB_REPO:Elexvx/Acetal-Plugins}
       github-release-tag: ${ACETAL_PLUGINS_MARKETPLACE_GITHUB_TAG:plugin-marketplace}
       github-catalog-asset: ${ACETAL_PLUGINS_MARKETPLACE_GITHUB_ASSET:catalog.json}
       public-key: ${ACETAL_PLUGINS_MARKETPLACE_PUBLIC_KEY:MCowBQYDK2VwAyEAwVj7u9WZYHGjZkfLO2bkqhx+XHeJHQgK7cacCUicpnc=}

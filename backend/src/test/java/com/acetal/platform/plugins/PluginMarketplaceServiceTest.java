@@ -300,12 +300,12 @@ class PluginMarketplaceServiceTest {
     void resolvesGithubReleasesCatalogUrlWhenExplicitRegistryUrlIsBlank() throws Exception {
         String resolved =
                 PluginMarketplaceService.resolveRegistryUrl(
-                        "", "johntao2004/acetal", "plugin-marketplace", "catalog.json");
+                        "", "johntao2004/Acetal", "plugin-marketplace", "catalog.json");
         var uri = java.net.URI.create(resolved);
         assertEquals("https", uri.getScheme());
         assertEquals("github.com", uri.getHost());
         assertEquals(
-                "/johntao2004/acetal/releases/download/plugin-marketplace/catalog.json",
+                "/johntao2004/Acetal/releases/download/plugin-marketplace/catalog.json",
                 uri.getPath());
 
         String explicit =
@@ -314,7 +314,7 @@ class PluginMarketplaceServiceTest {
         assertEquals(
                 explicit,
                 PluginMarketplaceService.resolveRegistryUrl(
-                        explicit, "johntao2004/acetal", "plugin-marketplace", "catalog.json"));
+                        explicit, "johntao2004/Acetal", "plugin-marketplace", "catalog.json"));
         assertEquals(
                 "",
                 PluginMarketplaceService.resolveRegistryUrl(
