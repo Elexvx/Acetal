@@ -19,17 +19,17 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_BASE_URL = "http://127.0.0.1:8010"
 BASE_URL = (os.environ.get("BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
 API_BASE_URL = f"{BASE_URL}/api"
-DATABASE_NAMESPACE = re.compile(r"lumira_(?:security|qa|test|smoke)_[a-z0-9_]+\Z")
+DATABASE_NAMESPACE = re.compile(r"acetal_(?:security|qa|test|smoke)_[a-z0-9_]+\Z")
 RUN_TOKEN = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\Z", re.IGNORECASE)
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-QA_MARKER_QUERY = "SELECT run_token::text || '|' || purpose FROM public.lumira_qa_fixture_guard WHERE id = true;"
+QA_MARKER_QUERY = "SELECT run_token::text || '|' || purpose FROM public.acetal_qa_fixture_guard WHERE id = true;"
 TARGET_BINDING_HTTP_TIMEOUT_SECONDS = 5
 TARGET_BINDING_TOTAL_TIMEOUT_SECONDS = 8
 TARGET_BINDING_SQL_TIMEOUT_SECONDS = 10
 TARGET_BINDING_MAX_RESPONSE_BYTES = 16 * 1024
 TARGET_BINDING_READ_CHUNK_BYTES = 4096
-SESSION_COOKIE_NAME = "LUMIRA_NEXT_SESSION"
-AUTHORIZATION_REVISION_HEADER = "X-Lumira-Authorization-Context-Revision"
+SESSION_COOKIE_NAME = "ACETAL_SESSION"
+AUTHORIZATION_REVISION_HEADER = "X-Acetal-Authorization-Context-Revision"
 AUTH_CONTEXT_EXEMPT_ROUTES = {
     "/auth/csrf",
     "/auth/login",
@@ -43,9 +43,9 @@ def default_config_path():
 
 
 def config_path():
-    configured = os.environ.get("LUMIRA_SMOKE_CONFIG")
+    configured = os.environ.get("ACETAL_SMOKE_CONFIG")
     if not isinstance(configured, str) or not configured.strip():
-        raise RuntimeError("Set LUMIRA_SMOKE_CONFIG to an explicit private QA config; refusing the legacy local config.")
+        raise RuntimeError("Set ACETAL_SMOKE_CONFIG to an explicit private QA config; refusing the legacy local config.")
     path = Path(configured).expanduser()
     if not path.is_absolute():
         path = PROJECT_ROOT / path
@@ -72,8 +72,8 @@ def load_config():
 
 config = load_config()
 BACKEND_BASE_URL = (
-    os.environ.get("LUMIRA_BACKEND_BASE_URL")
-    or config.get("LUMIRA_BACKEND_BASE_URL", "")
+    os.environ.get("ACETAL_BACKEND_BASE_URL")
+    or config.get("ACETAL_BACKEND_BASE_URL", "")
 ).rstrip("/")
 
 
@@ -104,37 +104,37 @@ def _validate_qa_config():
     config_path()
     _validate_loopback_origin(BASE_URL, "BASE_URL", default=DEFAULT_BASE_URL)
     if BACKEND_BASE_URL:
-        _validate_loopback_origin(BACKEND_BASE_URL, "LUMIRA_BACKEND_BASE_URL")
+        _validate_loopback_origin(BACKEND_BASE_URL, "ACETAL_BACKEND_BASE_URL")
 
-    jdbc_url = str(config.get("LUMIRA_DB_URL", ""))
+    jdbc_url = str(config.get("ACETAL_DB_URL", ""))
     try:
         database = urllib.parse.urlsplit(jdbc_url.removeprefix("jdbc:"))
         _ = database.port
     except ValueError as error:
-        raise RuntimeError("LUMIRA_DB_URL must identify the dedicated local QA PostgreSQL database.") from error
+        raise RuntimeError("ACETAL_DB_URL must identify the dedicated local QA PostgreSQL database.") from error
     if database.scheme != "postgresql" or database.hostname not in LOOPBACK_HOSTS:
-        raise RuntimeError("LUMIRA_DB_URL must use a loopback PostgreSQL database.")
+        raise RuntimeError("ACETAL_DB_URL must use a loopback PostgreSQL database.")
     database_name = urllib.parse.unquote(database.path.lstrip("/"))
     if not DATABASE_NAMESPACE.fullmatch(database_name):
-        raise RuntimeError("The database name must use the dedicated lumira_{security|qa|test|smoke}_ namespace.")
+        raise RuntimeError("The database name must use the dedicated acetal_{security|qa|test|smoke}_ namespace.")
 
-    run_token = config.get("LUMIRA_QA_RUN_TOKEN")
+    run_token = config.get("ACETAL_QA_RUN_TOKEN")
     if not isinstance(run_token, str) or not RUN_TOKEN.fullmatch(run_token):
-        raise RuntimeError("The private QA config must provide a valid LUMIRA_QA_RUN_TOKEN UUID.")
-    if not config.get("LUMIRA_DB_USER") or not isinstance(config.get("LUMIRA_DB_PASSWORD"), str):
+        raise RuntimeError("The private QA config must provide a valid ACETAL_QA_RUN_TOKEN UUID.")
+    if not config.get("ACETAL_DB_USER") or not isinstance(config.get("ACETAL_DB_PASSWORD"), str):
         raise RuntimeError("The private QA config must include its PostgreSQL fixture credentials.")
     return database_name, run_token.lower()
 
 
 def _psql_command_unchecked():
-    jdbc_url = str(config.get("LUMIRA_DB_URL", ""))
+    jdbc_url = str(config.get("ACETAL_DB_URL", ""))
     parsed = urllib.parse.urlsplit(jdbc_url.removeprefix("jdbc:"))
     if parsed.scheme != "postgresql" or not parsed.path.strip("/"):
-        raise ValueError("LUMIRA_DB_URL must identify a PostgreSQL host and database")
+        raise ValueError("ACETAL_DB_URL must identify a PostgreSQL host and database")
     try:
         port = parsed.port or 5432
     except ValueError as error:
-        raise ValueError("LUMIRA_DB_URL contains an invalid PostgreSQL port") from error
+        raise ValueError("ACETAL_DB_URL contains an invalid PostgreSQL port") from error
 
     return [
         os.environ.get("PSQL_BIN", "/opt/homebrew/opt/postgresql@18/bin/psql"),
@@ -146,7 +146,7 @@ def _psql_command_unchecked():
         "-p",
         str(port),
         "-U",
-        config["LUMIRA_DB_USER"],
+        config["ACETAL_DB_USER"],
         "-d",
         urllib.parse.unquote(parsed.path.lstrip("/")),
         "-v",
@@ -155,7 +155,7 @@ def _psql_command_unchecked():
 
 
 def _psql_environment_unchecked():
-    return {**os.environ, "PGPASSWORD": config["LUMIRA_DB_PASSWORD"]}
+    return {**os.environ, "PGPASSWORD": config["ACETAL_DB_PASSWORD"]}
 
 
 def _run_psql_unchecked(statement, *, timeout=20):
@@ -193,7 +193,7 @@ def ensure_qa_run_guard():
         if result.returncode != 0:
             raise RuntimeError("The read-only QA marker check failed; refusing fixtures and API calls.")
         rows = [line.strip() for line in result.stdout.splitlines() if line.strip()]
-        expected = f"{config['LUMIRA_QA_RUN_TOKEN'].lower()}|isolated-security-qa"
+        expected = f"{config['ACETAL_QA_RUN_TOKEN'].lower()}|isolated-security-qa"
         if rows != [expected]:
             raise RuntimeError("The configured run token must match the single isolated-security-qa marker row.")
         _qa_run_guard_verified = True
@@ -262,7 +262,7 @@ def probe():
         for value in response.headers.get_all("Set-Cookie", []):
             parsed = http.cookies.SimpleCookie()
             parsed.load(value)
-            morsel = parsed.get("LUMIRA_NEXT_SESSION")
+            morsel = parsed.get("ACETAL_SESSION")
             if morsel is not None:
                 cookies.append(morsel.value)
     payload = json.loads(body)
@@ -352,7 +352,7 @@ def ensure_qa_target_binding():
 
     origins = [_origin(BASE_URL, "BASE_URL")]
     if BACKEND_BASE_URL:
-        origins.append(_origin(BACKEND_BASE_URL, "LUMIRA_BACKEND_BASE_URL"))
+        origins.append(_origin(BACKEND_BASE_URL, "ACETAL_BACKEND_BASE_URL"))
     for origin in dict.fromkeys(origins):
         if origin in _qa_target_bound_origins:
             continue
@@ -387,7 +387,7 @@ def client():
         urllib.request.ProxyHandler({}),
         urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
     )
-    connection._lumira_auth_context = {"user_id": None, "revision": None}
+    connection._acetal_auth_context = {"user_id": None, "revision": None}
     return connection
 
 
@@ -399,7 +399,7 @@ def cookie_jar(connection):
 
 
 def _clear_auth_context(connection):
-    connection._lumira_auth_context = {"user_id": None, "revision": None}
+    connection._acetal_auth_context = {"user_id": None, "revision": None}
 
 
 def _remember_auth_context(connection, body):
@@ -416,7 +416,7 @@ def _remember_auth_context(connection, body):
             if isinstance(candidate, str) and candidate:
                 revision = candidate
         identity = {"user_id": user_id, "revision": revision}
-        connection._lumira_auth_context = identity
+        connection._acetal_auth_context = identity
         return identity
     except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
         _clear_auth_context(connection)
@@ -457,7 +457,7 @@ def _has_explicit_preview_or_revision(headers):
         normalized = str(name).casefold()
         if normalized == AUTHORIZATION_REVISION_HEADER.casefold():
             return True
-        if normalized.startswith("x-lumira-") and "preview" in normalized:
+        if normalized.startswith("x-acetal-") and "preview" in normalized:
             return True
     return False
 
@@ -477,7 +477,7 @@ def authorization_context_headers(connection, path, headers=None):
     api_path, _ = _request_path(path)
     route = urllib.parse.urlsplit(api_path).path.removeprefix("/api")
     request_headers = dict(headers or {})
-    state = getattr(connection, "_lumira_auth_context", {"user_id": None, "revision": None})
+    state = getattr(connection, "_acetal_auth_context", {"user_id": None, "revision": None})
     revision = state.get("revision")
     if (
         revision
@@ -500,7 +500,7 @@ def call(connection, path, method="GET", data=None, headers=None):
     method = method.upper()
     supplied_headers = dict(headers or {})
     explicit_context = _has_explicit_preview_or_revision(supplied_headers)
-    state = getattr(connection, "_lumira_auth_context", {"user_id": None, "revision": None})
+    state = getattr(connection, "_acetal_auth_context", {"user_id": None, "revision": None})
     revision = state.get("revision")
     add_revision = (
         bool(revision)
@@ -569,7 +569,7 @@ def write(connection, path, method, payload):
 
 
 def wait_for_readiness(timeout_seconds=20, poll_interval_seconds=0.1):
-    """Wait on the QA backend; configure LUMIRA_BACKEND_BASE_URL when BASE_URL fronts the web app."""
+    """Wait on the QA backend; configure ACETAL_BACKEND_BASE_URL when BASE_URL fronts the web app."""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     request = urllib.request.Request(
         (BACKEND_BASE_URL or BASE_URL) + "/actuator/health/readiness",

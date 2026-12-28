@@ -6,12 +6,12 @@ import { spawnSync } from 'node:child_process';
 
 // Run only in an owned immutable QA checkout, after acquiring performance.lock and
 // that checkout's build-fixture.lock. The administrator command must be explicitly selected.
-assert.equal(process.env.LUMIRA_CLUSTER_ACCEPTANCE_LOCKED, '1', 'Acquire both QA locks first');
-const admin = process.env.LUMIRA_CLUSTER_ACCEPTANCE_PSQL_ADMIN;
+assert.equal(process.env.ACETAL_CLUSTER_ACCEPTANCE_LOCKED, '1', 'Acquire both QA locks first');
+const admin = process.env.ACETAL_CLUSTER_ACCEPTANCE_PSQL_ADMIN;
 assert.ok(admin && path.isAbsolute(admin), 'Explicit QA PostgreSQL administrator helper required');
 const suffix = randomBytes(6).toString('hex');
-const database = `lumira_qa_cluster_acceptance_${suffix}`;
-const role = `lumira_qa_cluster_acceptance_${suffix}`;
+const database = `acetal_qa_cluster_acceptance_${suffix}`;
+const role = `acetal_qa_cluster_acceptance_${suffix}`;
 const password = randomBytes(32).toString('hex');
 const runToken = randomUUID();
 const output = path.resolve('.runtime/architecture-fix/parallel-acceptance');
@@ -24,22 +24,22 @@ const psql = (db, input) => {
 };
 psql('postgres', `CREATE ROLE ${role} LOGIN PASSWORD '${password}';\nCREATE DATABASE ${database} OWNER ${role};\n`);
 psql(database, `SET ROLE ${role};
-CREATE TABLE public.lumira_qa_fixture_guard (
+CREATE TABLE public.acetal_qa_fixture_guard (
   id boolean PRIMARY KEY CHECK (id), run_token uuid NOT NULL,
   purpose text NOT NULL CHECK (purpose='isolated-security-qa'));
-INSERT INTO public.lumira_qa_fixture_guard VALUES(true,'${runToken}','isolated-security-qa');\n`);
-const env = { ...process.env, LUMIRA_CLUSTER_ACCEPTANCE: '1',
-  LUMIRA_TEST_DB_URL: `jdbc:postgresql://127.0.0.1:5432/${database}`,
-  LUMIRA_TEST_DB_USER: role, LUMIRA_TEST_DB_PASSWORD: password, LUMIRA_QA_RUN_TOKEN: runToken };
+INSERT INTO public.acetal_qa_fixture_guard VALUES(true,'${runToken}','isolated-security-qa');\n`);
+const env = { ...process.env, ACETAL_CLUSTER_ACCEPTANCE: '1',
+  ACETAL_TEST_DB_URL: `jdbc:postgresql://127.0.0.1:5432/${database}`,
+  ACETAL_TEST_DB_USER: role, ACETAL_TEST_DB_PASSWORD: password, ACETAL_QA_RUN_TOKEN: runToken };
 writeFileSync(path.join(output, `fixture-${suffix}.json`), JSON.stringify({
-  LUMIRA_TEST_DB_URL: env.LUMIRA_TEST_DB_URL, LUMIRA_TEST_DB_USER: role,
-  LUMIRA_TEST_DB_PASSWORD: password, LUMIRA_QA_RUN_TOKEN: runToken,
+  ACETAL_TEST_DB_URL: env.ACETAL_TEST_DB_URL, ACETAL_TEST_DB_USER: role,
+  ACETAL_TEST_DB_PASSWORD: password, ACETAL_QA_RUN_TOKEN: runToken,
 }, null, 2), { mode: 0o600, flag: 'wx' });
 const started = new Date().toISOString();
 const args = ['-B', '-f', 'backend/pom.xml', 'test',
   '-Dtest=ClusterCommitBoundaryAcceptanceTest', '-DfailIfNoTests=true'];
 const result = spawnSync('./backend/mvnw', args, { env, stdio: 'inherit', timeout: 15 * 60_000 });
-const reportPath = path.resolve('backend/target/surefire-reports/TEST-com.lumira.platform.plugins.ClusterCommitBoundaryAcceptanceTest.xml');
+const reportPath = path.resolve('backend/target/surefire-reports/TEST-com.acetal.platform.plugins.ClusterCommitBoundaryAcceptanceTest.xml');
 let summary = null;
 try {
   const xml = readFileSync(reportPath, 'utf8');

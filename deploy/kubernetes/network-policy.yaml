@@ -1,11 +1,11 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: lumira-web
+  name: acetal-web
 spec:
   podSelector:
     matchLabels:
-      app: lumira-web
+      app: acetal-web
   policyTypes: [Ingress, Egress]
   ingress:
     - ports:
@@ -15,7 +15,7 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              app: lumira-server
+              app: acetal-server
       ports:
         - protocol: TCP
           port: 8090
@@ -28,17 +28,17 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: lumira-server
+  name: acetal-server
 spec:
   podSelector:
     matchLabels:
-      app: lumira-server
+      app: acetal-server
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
         - podSelector:
             matchLabels:
-              app: lumira-web
+              app: acetal-web
       ports:
         - protocol: TCP
           port: 8090
@@ -46,7 +46,7 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              app: lumira-office-worker
+              app: acetal-office-worker
       ports:
         - protocol: TCP
           port: 18091

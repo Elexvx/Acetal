@@ -47,7 +47,7 @@ async function openMockLogin({
     viewport: { width: 1440, height: 960 },
     locale: 'en-US',
   });
-  await context.addInitScript(language => window.localStorage.setItem('lumira-next.locale', language), locale);
+  await context.addInitScript(language => window.localStorage.setItem('acetal.locale', language), locale);
   const page = await context.newPage();
   const pageErrors = [];
   const loginBodies = [];
@@ -520,20 +520,20 @@ try {
     alwaysRequired: true,
     requireAfterRisk: false,
   }, async logoutRefresh => {
-    await logoutRefresh.context.addCookies([{ name: 'lumira-session-test', value: 'opaque', domain: '127.0.0.1', path: '/' }]);
+    await logoutRefresh.context.addCookies([{ name: 'acetal-session-test', value: 'opaque', domain: '127.0.0.1', path: '/' }]);
     await logoutRefresh.page.goto('/user/login');
     await expectChallengeInput(logoutRefresh.page);
     await expect.poll(() => logoutRefresh.challengeBodies.length).toBe(1);
     await expect(logoutRefresh.page.getByRole('button', { name: translate(locale, 'signIn'), exact: true })).toBeDisabled();
     const methodsBeforeLogoutRefresh = logoutRefresh.methodsRequests;
     await logoutRefresh.page.evaluate(() => window.dispatchEvent(new StorageEvent('storage', {
-      key: 'lumira:session-invalidated',
+      key: 'acetal:session-invalidated',
       newValue: 'external-logout-boundary',
     })));
     await expect.poll(() => logoutRefresh.methodsRequests).toBeGreaterThan(methodsBeforeLogoutRefresh);
     await expect.poll(() => logoutRefresh.challengeBodies.length).toBeGreaterThan(1);
     assert.equal(logoutRefresh.loginBodies.length, 0, 'a logout-boundary policy refresh must not submit credentials');
-    assert.ok(logoutRefresh.methodsHeaders.every(headers => !headers.cookie && !headers['x-lumira-authorization-context-revision']),
+    assert.ok(logoutRefresh.methodsHeaders.every(headers => !headers.cookie && !headers['x-acetal-authorization-context-revision']),
       'public auth-method policy requests must omit session cookies and stale authorization revisions');
     assertNoPageErrors(logoutRefresh, 'logout boundary');
   });

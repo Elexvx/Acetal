@@ -9,7 +9,7 @@ import { loadQaRunContext } from './qa-run-guard.mjs';
 
 // Real authenticated dictionary CRUD. Other business domains require separate scenarios.
 // Never count rejected requests or missed arrivals as successful throughput.
-if (process.env.LUMIRA_MIXED_LOAD !== '1') throw new Error('Set LUMIRA_MIXED_LOAD=1 for this isolated QA load test');
+if (process.env.ACETAL_MIXED_LOAD !== '1') throw new Error('Set ACETAL_MIXED_LOAD=1 for this isolated QA load test');
 const { config, baseURL, projectRoot, databaseName } = loadQaRunContext();
 assert.equal(new URL(baseURL).protocol, 'http:', 'This runner requires an isolated loopback HTTP origin');
 function integer(name, fallback, maximum) {
@@ -17,9 +17,9 @@ function integer(name, fallback, maximum) {
   assert.ok(Number.isSafeInteger(value) && value > 0 && value <= maximum, `Invalid ${name}`);
   return value;
 }
-const userCount = integer('LUMIRA_LOAD_USERS', 1000, 1000);
-const rate = integer('LUMIRA_LOAD_RPS', 10000, 10000);
-const seconds = integer('LUMIRA_LOAD_SECONDS', 30, 120);
+const userCount = integer('ACETAL_LOAD_USERS', 1000, 1000);
+const rate = integer('ACETAL_LOAD_RPS', 10000, 10000);
+const seconds = integer('ACETAL_LOAD_SECONDS', 30, 120);
 const prefix = `qa_load_${randomUUID().replaceAll('-', '')}`;
 const role = randomUUID();
 const agent = new http.Agent({ keepAlive: true, maxSockets: userCount, maxFreeSockets: userCount });
@@ -77,7 +77,7 @@ async function csrf(user) {
 }
 async function login(user) {
   await csrf(user);
-  const result = await request(user, '/auth/login', 'POST', { username: user.username, password: config.LUMIRA_BOOTSTRAP_PASSWORD }, true);
+  const result = await request(user, '/auth/login', 'POST', { username: user.username, password: config.ACETAL_BOOTSTRAP_PASSWORD }, true);
   const reason = ['loginRateLimited', 'passwordHashCapacity', 'captchaRateLimited'].includes(result.data?.detail)
     ? result.data.detail : 'unexpectedResponse';
   assert.equal(result.status, 200, `Login setup failed (${reason}); no credentials are included in results`);
@@ -85,7 +85,7 @@ async function login(user) {
   assert.equal(me.status, 200);
   assert.equal(me.data.username, user.username);
   const revision = me.data.authorizationContext?.revision;
-  if (revision) user.headers['X-Lumira-Authorization-Context-Revision'] = revision;
+  if (revision) user.headers['X-Acetal-Authorization-Context-Revision'] = revision;
   await csrf(user); // Authentication rotates the CSRF token.
 }
 const histogram = new Uint32Array(10002);

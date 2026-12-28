@@ -16,7 +16,7 @@
 
 Office worker 使用 Tini 作为 PID 1，回收 LibreOffice 启动后遗留的 GPG 辅助进程，并转发关闭信号。Docker Compose 与 Kubernetes 保留镜像入口；覆盖入口时也必须提供等价的子进程回收机制，避免长期转换耗尽 PID 配额。现有内存、CPU、PID 与临时目录上限保持生效。
 
-`scripts/office-worker-reaping-smoke.py` 对专用 QA worker 连续执行真实 DOCX → PDF 转换，逐次检查僵尸进程与 PID 预算。它要求 `LUMIRA_OFFICE_REAPING_CONFIG` 指向权限 0600 的显式配置，包含 `container`、`ingress`、`owner`、`hostPort`、`token`；容器必须带匹配的 `com.lumira.qa.owner` 标签，启用测试模式且仅向回环地址发布端口。配置和测试输出留在 `.runtime`。
+`scripts/office-worker-reaping-smoke.py` 对专用 QA worker 连续执行真实 DOCX → PDF 转换，逐次检查僵尸进程与 PID 预算。它要求 `ACETAL_OFFICE_REAPING_CONFIG` 指向权限 0600 的显式配置，包含 `container`、`ingress`、`owner`、`hostPort`、`token`；容器必须带匹配的 `com.acetal.qa.owner` 标签，启用测试模式且仅向回环地址发布端口。配置和测试输出留在 `.runtime`。
 
 Office worker 与后端镜像直接内置 Adobe/Google 开源简体中文字体 `deploy/fonts/NotoSansCJKsc-Regular.otf`（思源黑体 / Noto Sans CJK SC Regular，SIL OFL 1.1），在构建阶段通过 `fontconfig` 注册，不再通过 `apt-get` 拉取 `fonts-noto-cjk` / `fonts-wqy-zenhei`，供兼容 JSON 预览与 LibreOffice 渲染未嵌入的 Adobe-GB1 中文 CID 字体。PDF 内已嵌入的字体优先使用。文件中心 PDF.js 使用浏览器 FontFace 和操作系统字体替代未嵌入的 CID 字体，CMap 等数据来自本地 PDF.js 资源。
 
@@ -32,10 +32,10 @@ worker 只在 `/v1/office` 接收带独立 token 的预览、字典解析、模�
 
 DOCX 预览与 XLSX 字典导入会在 worker 内创建 POI 对象前逐输入扫描 ZIP 实际解压流：最多 2,048 个条目、单条目 32 MiB、总解压量 96 MiB、XML 合计 32 MiB、XML 深度 128、XML 解析事件与属性合计 5,000,000；超过 1 MiB 的条目压缩比不得高于 200:1。检查不依赖中央目录的未压缩大小声明，并禁用 DTD 与外部实体。超预算保留 `filePreviewTooLarge` 或 `dictionaryDatasetTooLarge`。DOC 和 XLS 使用 OLE2，不运行 ZIP 预检，但仍受输入限制、单请求进程、20 秒终止和 worker cgroup 硬内存边界保护。
 
-本地与云端启动要求运行中的 Docker Engine 和 Docker Compose v2。`scripts/start.mjs` 管理独立 worker 和固定 TCP ingress sidecar：宿主端口只绑定 `127.0.0.1`，sidecar 只把连接转发到同一 Compose 项目的 `office-worker:18091`，不接受可变目标或 CONNECT；worker 仅连接无外网路由的 internal private network，只有 ingress sidecar 加入发布网络。启动会等待 worker 与 sidecar 健康，并从宿主通过已发布端口检查 `/health`。`scripts/stop.mjs` 只操作名称、Compose project、owner/profile 标签与本地 profile 配置均匹配的资源。token 存在 `.runtime/office-worker/local.json`，权限为 0600，目录权限为 0700，不写 `.runtime/local.json`。生产 `deploy/compose.yml` 使用独立 `office-worker` 服务、不可公网访问的内部网络和必填的 `LUMIRA_OFFICE_WORKER_TOKEN`。`deploy/office-worker.Dockerfile` 在隔离的 JDK builder stage 中从当前源码构建后端 JAR，再复制到精简 JRE runtime；builder 安装 `curl` 与 `unzip` 以使用带 SHA-256 校验的 Maven Wrapper。它不运行前端或插件打包流程。
+本地与云端启动要求运行中的 Docker Engine 和 Docker Compose v2。`scripts/start.mjs` 管理独立 worker 和固定 TCP ingress sidecar：宿主端口只绑定 `127.0.0.1`，sidecar 只把连接转发到同一 Compose 项目的 `office-worker:18091`，不接受可变目标或 CONNECT；worker 仅连接无外网路由的 internal private network，只有 ingress sidecar 加入发布网络。启动会等待 worker 与 sidecar 健康，并从宿主通过已发布端口检查 `/health`。`scripts/stop.mjs` 只操作名称、Compose project、owner/profile 标签与本地 profile 配置均匹配的资源。token 存在 `.runtime/office-worker/local.json`，权限为 0600，目录权限为 0700，不写 `.runtime/local.json`。生产 `deploy/compose.yml` 使用独立 `office-worker` 服务、不可公网访问的内部网络和必填的 `ACETAL_OFFICE_WORKER_TOKEN`。`deploy/office-worker.Dockerfile` 在隔离的 JDK builder stage 中从当前源码构建后端 JAR，再复制到精简 JRE runtime；builder 安装 `curl` 与 `unzip` 以使用带 SHA-256 校验的 Maven Wrapper。它不运行前端或插件打包流程。
 
 ## 验证边界
 
-`pnpm test:java` 使用真实、受 cgroup 限制的 worker 执行 Java 测试；本地未提供 `LUMIRA_OFFICE_WORKER_URL` 和 `LUMIRA_OFFICE_WORKER_TOKEN` 时，它会在 18092 启动独立临时 worker 并在测试后停止。测试环境可传入成对的 URL/token，让测试访问独立 QA worker；脚本不会停止外部 worker。`FilePreviewReaderTest` 覆盖合法 DOC 与 DOCX，`DictionaryFileParserTest` 覆盖合法 XLS 与 XLSX，`AiAttachmentReaderTest` 覆盖 AI 附件复用；这些格式回归不模拟 POI 结果。`OfficeWorkerClientTest` 与 `OfficeWorkerResponseGuardTest` 使用假 HTTP 端点或协议 JSON，只验证宿主 client 的认证头传递、错误映射、边界和结构拒绝，不证明容器 cgroup 边界。容器限额、worker 超时/OOM恢复及当前宿主服务存活需通过真实容器验收单独验证。
+`pnpm test:java` 使用真实、受 cgroup 限制的 worker 执行 Java 测试；本地未提供 `ACETAL_OFFICE_WORKER_URL` 和 `ACETAL_OFFICE_WORKER_TOKEN` 时，它会在 18092 启动独立临时 worker 并在测试后停止。测试环境可传入成对的 URL/token，让测试访问独立 QA worker；脚本不会停止外部 worker。`FilePreviewReaderTest` 覆盖合法 DOC 与 DOCX，`DictionaryFileParserTest` 覆盖合法 XLS 与 XLSX，`AiAttachmentReaderTest` 覆盖 AI 附件复用；这些格式回归不模拟 POI 结果。`OfficeWorkerClientTest` 与 `OfficeWorkerResponseGuardTest` 使用假 HTTP 端点或协议 JSON，只验证宿主 client 的认证头传递、错误映射、边界和结构拒绝，不证明容器 cgroup 边界。容器限额、worker 超时/OOM恢复及当前宿主服务存活需通过真实容器验收单独验证。
 
 图片像素、扩展名伪装、分页扫描 PDF 和越界页码由 `FilePreviewMediaTest` 覆盖；文件所属账号、回收站与管理员全局权限由 `FileServiceTest` 与 `FilePreviewAuthorizationTest` 覆盖。HTTP 和浏览器验证独立进行，不能以构建替代图片显示和翻页检查。

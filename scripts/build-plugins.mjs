@@ -1,6 +1,6 @@
 /**
- * 按依赖顺序构建插件并核对清单身份和版本，先检查公开接口边界，再按精确前端 SDK 白名单打包并生成文件摘要。
- * Build plugins in dependency order and verify manifest identity and version, checking public API boundaries before bundling through the exact frontend SDK allowlist and recording file digests.
+ * 按依赖顺序构建可选扩展插件并核对清单身份和版本，先检查公开接口边界，再按精确前端 SDK 白名单打包并生成文件摘要。
+ * Build optional extension plugins in dependency order and verify manifest identity and version, checking public API boundaries before bundling through the exact frontend SDK allowlist and recording file digests.
  */
 import { build } from 'esbuild';
 import { assertPluginRelativeImport } from './frontend-plugin-boundaries.mjs';
@@ -30,10 +30,17 @@ function validateFrontendManifest(id, plugin){
  if(!descriptor)throw new Error(`Plugin ${id} frontend manifest must declare literal id and version fields`);
  if(descriptor[1]!==plugin.id||descriptor[2]!==plugin.version)throw new Error(`Plugin ${id} frontend manifest ${descriptor[1]}@${descriptor[2]} does not match plugin.json ${plugin.id}@${plugin.version}`);
 }
-const requested=process.argv.slice(2).filter(arg=>arg!=='--no-host');
-const ids=requested.length?requested:readdirSync(path.join(root,'plugins')).filter(id=>existsSync(path.join(root,'plugins',id,'plugin.json')));
+const rawArgs=process.argv.slice(2);
+const coreOnly=rawArgs.includes('--core-only');
+const bootstrapFile=path.join(root,'plugins/bootstrap.json');
+const requested=rawArgs.filter(arg=>arg!=='--no-host'&&arg!=='--core-only').filter(id=>existsSync(path.join(root,'plugins',id,'plugin.json')));
+const ids=requested.length
+ ?requested
+ :coreOnly
+  ?(existsSync(bootstrapFile)?JSON.parse(readFileSync(bootstrapFile,'utf8')):[])
+  :readdirSync(path.join(root,'plugins')).filter(id=>existsSync(path.join(root,'plugins',id,'plugin.json')));
 const ordered=[],visited=new Set(),visiting=new Set();
-function visit(id){if(visited.has(id))return;if(visiting.has(id))throw new Error('Plugin dependency cycle: '+id);visiting.add(id);const m=JSON.parse(readFileSync(path.join(root,'plugins',id,'plugin.json'),'utf8'));for(const d of m.dependencies||[])if(existsSync(path.join(root,'plugins',d.id,'plugin.json')))visit(d.id);visiting.delete(id);visited.add(id);ordered.push(id);}
+function visit(id){if(visited.has(id))return;if(visiting.has(id))throw new Error('Plugin dependency cycle: '+id);const manifestPath=path.join(root,'plugins',id,'plugin.json');if(!existsSync(manifestPath))return;visiting.add(id);const m=JSON.parse(readFileSync(manifestPath,'utf8'));for(const d of m.dependencies||[])if(existsSync(path.join(root,'plugins',d.id,'plugin.json')))visit(d.id);visiting.delete(id);visited.add(id);ordered.push(id);}
 ids.forEach(visit);
 for(const id of ordered){
  const dir=path.join(root,'plugins',id),m=JSON.parse(readFileSync(path.join(dir,'plugin.json'),'utf8'));
@@ -42,22 +49,22 @@ for(const id of ordered){
  const libraries=existsSync(path.join(dir,'backend/lib'))?walk(path.join(dir,'backend/lib')).filter(p=>p.endsWith('.jar')):[];
  const classes=path.join(dist,'classes');rmSync(classes,{recursive:true,force:true});mkdirSync(classes,{recursive:true});
  run(path.join(javaHome,'bin/javac'),['--release','25','-parameters','-implicit:none','-sourcepath',path.join(root,'backend/src/main/java'),'-cp',`${classpath}${libraries.length?path.delimiter+libraries.join(path.delimiter):''}`,'-d',classes,...walk(path.join(dir,'backend/src/main/java')).filter(p=>p.endsWith('.java'))]);
- const manifest=path.join(dist,'MANIFEST.MF');writeFileSync(manifest,`Manifest-Version: 1.0\nPlugin-Id: ${m.id}\nPlugin-Version: ${m.version}\nPlugin-Class: ${m.entryClass}\nPlugin-Provider: Lumira\n\n`);
+ const manifest=path.join(dist,'MANIFEST.MF');writeFileSync(manifest,`Manifest-Version: 1.0\nPlugin-Id: ${m.id}\nPlugin-Version: ${m.version}\nPlugin-Class: ${m.entryClass}\nPlugin-Provider: Acetal\n\n`);
  run(path.join(javaHome,'bin/jar'),['--create','--date','2020-01-01T00:00:00Z','--file',path.join(staging,m.backend),'--manifest',manifest,'-C',classes,'.']);
  const entry=path.join(dir,'frontend/module.tsx');
- await build({entryPoints:[entry],outfile:path.join(staging,m.frontend),bundle:true,format:'iife',globalName:'LumiraPluginBundle',target:'es2022',jsx:'automatic',minify:false,loader:{'.svg':'dataurl','.png':'dataurl','.jpg':'dataurl','.webp':'dataurl','.woff':'dataurl','.woff2':'dataurl','.ttf':'dataurl'},
-  nodePaths:[path.join(root,'apps/web/node_modules')],plugins:[{name:'lumira-shared-sdk',setup(b){b.onResolve({filter:/^\./},args=>{assertPluginRelativeImport(root,dir,args.importer,args.path);});b.onResolve({filter:/^(react(?:\/.*)?|antd(?:\/.*)?|@[^.].*)$/},args=>{
+ await build({entryPoints:[entry],outfile:path.join(staging,m.frontend),bundle:true,format:'iife',globalName:'AcetalPluginBundle',target:'es2022',jsx:'automatic',minify:false,loader:{'.svg':'dataurl','.png':'dataurl','.jpg':'dataurl','.webp':'dataurl','.woff':'dataurl','.woff2':'dataurl','.ttf':'dataurl'},
+  nodePaths:[path.join(root,'apps/web/node_modules')],plugins:[{name:'acetal-shared-sdk',setup(b){b.onResolve({filter:/^\./},args=>{assertPluginRelativeImport(root,dir,args.importer,args.path);});b.onResolve({filter:/^(react(?:\/.*)?|antd(?:\/.*)?|@[^.].*)$/},args=>{
     if(args.path.startsWith('@/features/'))throw new Error('Plugins must use SDK contracts, not other feature implementations');
     if(!sdk.includes(args.path)){if(args.path.startsWith('@/')||args.path.startsWith('antd')||args.path.startsWith('react')||args.path.startsWith('@tanstack/react-query'))throw new Error(`Unsupported plugin SDK import: ${args.path}`);return;}
     return {path:args.path,namespace:'host'};
-   });b.onLoad({filter:/.*/,namespace:'host'},args=>({contents:`module.exports=window.__lumiraPluginSdk[${JSON.stringify(args.path)}];`,loader:'js'}));}}],
-  footer:{js:`window.__lumiraRegisterPlugin(${JSON.stringify(m.id)}, LumiraPluginBundle);`}});
+   });b.onLoad({filter:/.*/,namespace:'host'},args=>({contents:`module.exports=window.__acetalPluginSdk[${JSON.stringify(args.path)}];`,loader:'js'}));}}],
+  footer:{js:`window.__acetalRegisterPlugin(${JSON.stringify(m.id)}, AcetalPluginBundle);`}});
  if(existsSync(path.join(dir,'migrations'))){mkdirSync(path.join(staging,'migrations'));for(const f of walk(path.join(dir,'migrations')))copyFileSync(f,path.join(staging,'migrations',path.basename(f)));}
  if(libraries.length){mkdirSync(path.join(staging,'backend/lib'));for(const lib of libraries)copyFileSync(lib,path.join(staging,'backend/lib',path.basename(lib)));}
- for(const d of m.dependencies||[]){const dependencyDir=path.join(root,'plugins',d.id);if(existsSync(path.join(dependencyDir,'plugin.json'))){const other=JSON.parse(readFileSync(path.join(dependencyDir,'plugin.json'),'utf8'));if(other.version!==d.version)throw new Error('Plugin dependency version conflict: '+d.id);mkdirSync(path.join(staging,'dependencies'),{recursive:true});copyFileSync(path.join(dependencyDir,'dist',`${d.id}-${d.version}.lumira-plugin.zip`),path.join(staging,'dependencies',`${d.id}-${d.version}.lumira-plugin.zip`));}}
+ for(const d of m.dependencies||[]){const dependencyDir=path.join(root,'plugins',d.id);if(existsSync(path.join(dependencyDir,'plugin.json'))){const other=JSON.parse(readFileSync(path.join(dependencyDir,'plugin.json'),'utf8'));if(other.version!==d.version)throw new Error('Plugin dependency version conflict: '+d.id);mkdirSync(path.join(staging,'dependencies'),{recursive:true});copyFileSync(path.join(dependencyDir,'dist',`${d.id}-${d.version}.acetal-plugin.zip`),path.join(staging,'dependencies',`${d.id}-${d.version}.acetal-plugin.zip`));}}
  const files={};for(const f of walk(staging)){const key=path.relative(staging,f).split(path.sep).join('/');files[key]=createHash('sha256').update(readFileSync(f)).digest('hex');}
  writeFileSync(path.join(staging,'plugin.json'),JSON.stringify({...m,files},null,2)+'\n');
- const archive=path.join(dist,`${m.id}-${m.version}.lumira-plugin.zip`);rmSync(archive,{force:true});
+ const archive=path.join(dist,`${m.id}-${m.version}.acetal-plugin.zip`);rmSync(archive,{force:true});
  for(const file of walk(staging))utimesSync(file,new Date('2020-01-01T00:00:00Z'),new Date('2020-01-01T00:00:00Z'));
  const r=spawnSync('zip',['-X','-q',archive,...walk(staging).map(f=>path.relative(staging,f))],{cwd:staging,stdio:'inherit'});if(r.status!==0)throw new Error('zip failed');console.log(`Built ${path.relative(root,archive)}`);
 }

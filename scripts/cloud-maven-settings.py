@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 import xml.etree.ElementTree as ET
 
-path = Path(os.environ['LUMIRA_CLOUD_MAVEN_SETTINGS'])
+path = Path(os.environ['ACETAL_CLOUD_MAVEN_SETTINGS'])
 mirror = os.environ['MVNW_REPOURL']
 assert mirror in {
     'https://repo.maven.apache.org/maven2',
@@ -15,7 +15,7 @@ assert mirror in {
 settings = ET.Element('settings')
 mirrors = ET.SubElement(settings, 'mirrors')
 m = ET.SubElement(mirrors, 'mirror')
-for key, value in [('id', 'lumira-cloud-central'), ('url', mirror), ('mirrorOf', 'central')]:
+for key, value in [('id', 'acetal-cloud-central'), ('url', mirror), ('mirrorOf', 'central')]:
     ET.SubElement(m, key).text = value
 proxies = ET.SubElement(settings, 'proxies')
 for protocol in ['http', 'https']:
@@ -25,7 +25,7 @@ for protocol in ['http', 'https']:
     url = urlparse(value)
     assert url.scheme in ['http', 'https'] and url.hostname, 'Invalid VM proxy configuration.'
     proxy = ET.SubElement(proxies, 'proxy')
-    fields = [('id', 'lumira-cloud-' + protocol), ('active', 'true'),
+    fields = [('id', 'acetal-cloud-' + protocol), ('active', 'true'),
               ('protocol', protocol), ('host', url.hostname),
               ('port', str(url.port or (443 if url.scheme == 'https' else 80))),
               ('nonProxyHosts', 'localhost|127.*|[::1]')]

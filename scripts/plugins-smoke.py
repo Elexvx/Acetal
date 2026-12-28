@@ -4,9 +4,9 @@ Run after pnpm plugins:build and starting 8010. Requires JDK 25 and the local te
 from pathlib import Path
 import io,json,hashlib,zipfile,subprocess,os,time,uuid,threading
 from smoke_support import client,call,login,write,token,sql,config,wait_for_readiness
-ROOT=Path(__file__).resolve().parents[1];WORK=Path(os.environ.get('LUMIRA_PLUGIN_SMOKE_WORK') or ROOT/'.runtime/plugin-work/fixtures');WORK.mkdir(parents=True,exist_ok=True)
+ROOT=Path(__file__).resolve().parents[1];WORK=Path(os.environ.get('ACETAL_PLUGIN_SMOKE_WORK') or ROOT/'.runtime/plugin-work/fixtures');WORK.mkdir(parents=True,exist_ok=True)
 JAVA=Path(os.environ.get('JAVA_HOME','/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home'))/'bin'
-admin=client();assert login(admin,'admin',config['LUMIRA_BOOTSTRAP_PASSWORD'])==200
+admin=client();assert login(admin,'admin',config['ACETAL_BOOTSTRAP_PASSWORD'])==200
 P='/platform/modules/plugins';fixture_ids=[]
 def jsoncall(path,method='GET',payload=None):
  status,body=call(admin,path) if method=='GET' else write(admin,path,method,payload or {})
@@ -38,17 +38,17 @@ def modify(data,mutation):
 def fixture(id,deps=(),bundles=(),delay=0,fail=False,missing=False,private=False,protected=False,api_path=None,events=False):
  fixture_ids.append(id);dir=WORK/id;src=dir/'src';classes=dir/'classes';src.mkdir(parents=True,exist_ok=True);classes.mkdir(exist_ok=True)
  endpoint=api_path or '/api/plugins/'+id+'/status'
- package='com.lumira.plugins.'+id.replace('-','_');entry=package+'.ProbePlugin'
+ package='com.acetal.plugins.'+id.replace('-','_');entry=package+'.ProbePlugin'
  mutation='@PostMapping("/api/plugins/'+id+'/mutate") public java.util.Map<String,String> mutate(){return java.util.Map.of("code","authorized");}' if protected else ''
  resources=''
  if events:
-  resources='''@Bean com.lumira.platform.common.DurableEventConsumerPort consumer(org.springframework.jdbc.core.simple.JdbcClient jdbc){return new com.lumira.platform.common.DurableEventConsumerPort(){public String sourceType(){return "qa.plugin.events";}public String eventType(){return "created";}public void consume(Event e){jdbc.sql("INSERT INTO plugin_qa_plugin_events_effect(id) VALUES(:id)").param("id",e.id()).update();if(e.eventKey().endsWith("/slow"))jdbc.sql("SELECT pg_sleep(1.8)").query((rs,n)->true).single();}};}'''
-  resources+='''@Bean com.lumira.platform.common.DurableEventProducerPort producer(){return ()->java.util.List.of(new com.lumira.platform.common.DurableEventProducerPort.EventType("qa.plugin.events","created"));}'''
+  resources='''@Bean com.acetal.platform.common.DurableEventConsumerPort consumer(org.springframework.jdbc.core.simple.JdbcClient jdbc){return new com.acetal.platform.common.DurableEventConsumerPort(){public String sourceType(){return "qa.plugin.events";}public String eventType(){return "created";}public void consume(Event e){jdbc.sql("INSERT INTO plugin_qa_plugin_events_effect(id) VALUES(:id)").param("id",e.id()).update();if(e.eventKey().endsWith("/slow"))jdbc.sql("SELECT pg_sleep(1.8)").query((rs,n)->true).single();}};}'''
+  resources+='''@Bean com.acetal.platform.common.DurableEventProducerPort producer(){return ()->java.util.List.of(new com.acetal.platform.common.DurableEventProducerPort.EventType("qa.plugin.events","created"));}'''
  if id=='qa-plugin-slow':
   marker=WORK/'tasks.log';closed=WORK/'closed.log';marker.unlink(missing_ok=True);closed.unlink(missing_ok=True)
-  resources=f'@Bean Object task(com.lumira.plugin.sdk.PluginResources r){{r.schedule("tick",java.time.Duration.ofMillis(30),()->{{try{{java.nio.file.Files.writeString(java.nio.file.Path.of("{marker}"),"tick\\n",java.nio.file.StandardOpenOption.CREATE,java.nio.file.StandardOpenOption.APPEND);}}catch(Exception e){{throw new RuntimeException(e);}}}});r.own("listener",()->java.nio.file.Files.writeString(java.nio.file.Path.of("{closed}"),"closed"));return new Object();}}'
+  resources=f'@Bean Object task(com.acetal.plugin.sdk.PluginResources r){{r.schedule("tick",java.time.Duration.ofMillis(30),()->{{try{{java.nio.file.Files.writeString(java.nio.file.Path.of("{marker}"),"tick\\n",java.nio.file.StandardOpenOption.CREATE,java.nio.file.StandardOpenOption.APPEND);}}catch(Exception e){{throw new RuntimeException(e);}}}});r.own("listener",()->java.nio.file.Files.writeString(java.nio.file.Path.of("{closed}"),"closed"));return new Object();}}'
  source=f'''package {package};
-import com.lumira.plugin.sdk.PluginEntry;import com.lumira.platform.modules.ModuleEndpoint;import org.pf4j.PluginWrapper;import org.springframework.context.annotation.*;import org.springframework.web.bind.annotation.*;
+import com.acetal.plugin.sdk.PluginEntry;import com.acetal.platform.modules.ModuleEndpoint;import org.pf4j.PluginWrapper;import org.springframework.context.annotation.*;import org.springframework.web.bind.annotation.*;
 public class ProbePlugin extends PluginEntry {{public ProbePlugin(PluginWrapper w){{super(w);}}public Class<?> configuration(){{return Config.class;}}public void checkHealth(){{try{{Thread.sleep({delay});}}catch(InterruptedException e){{Thread.currentThread().interrupt();throw new IllegalStateException(e);}}}}
 @Configuration(proxyBeanMethods=false) public static class Config {{@Bean ProbeController probe(){{return new ProbeController();}} {resources}}}
 public record ProbeResponse(String code,String loader) {{}}
@@ -72,19 +72,19 @@ public record ProbeResponse(String code,String loader) {{}}
  assert probe.exists(),'Build probe with pnpm plugins:build sdk/examples/hotplug-probe'
  files={'backend/plugin.jar':jar.read_bytes(),'frontend/plugin.js':probe.read_bytes().replace(b'hotplug-probe',id.encode()),'migrations/V1__fixture.sql':b'SELECT 1;' if not fail else b'INVALID MIGRATION;'};files.update(libs)
  if events:files['migrations/V1__fixture.sql']=b'CREATE TABLE IF NOT EXISTS plugin_qa_plugin_events_effect(id uuid PRIMARY KEY);'
- for other,data in bundles:files['dependencies/'+other+'.lumira-plugin.zip']=data
+ for other,data in bundles:files['dependencies/'+other+'.acetal-plugin.zip']=data
  manifest={'formatVersion':1,'id':id,'name':id,'version':'1.0.0','sdkVersion':'1','entryClass':entry,'backend':'backend/plugin.jar','frontend':'frontend/plugin.js','dependencies':[{'id':'platform','version':'1.0.0'},*[{'id':d,'version':'1.0.0'} for d in deps]],'permissions':[],'routes':[{'id':id,'label':id,'permission':None,'group':'operations','order':999,'global':False}],'apiRules':[{'method':'GET','path':endpoint,'authorities':[],'publicAccess':True,'global':False}],'files':{n:hashlib.sha256(v).hexdigest() for n,v in files.items()}}
  if protected:
   perm=f'platform:{id}:read';manifest['permissions']=[perm];manifest['routes'][0]['permission']=perm;manifest['apiRules'][0].update(authorities=[perm],publicAccess=False);manifest['apiRules'].append({'method':'POST','path':f'/api/plugins/{id}/mutate','authorities':[perm],'publicAccess':False,'global':True})
- files['plugin.json']=json.dumps(manifest,sort_keys=True).encode();data=zipbytes(files);(dir/(id+'.lumira-plugin.zip')).write_bytes(data);return data
+ files['plugin.json']=json.dumps(manifest,sort_keys=True).encode();data=zipbytes(files);(dir/(id+'.acetal-plugin.zip')).write_bytes(data);return data
 
 def runtime_identity():
- pid=os.environ.get('LUMIRA_SMOKE_BACKEND_PID')
+ pid=os.environ.get('ACETAL_SMOKE_BACKEND_PID')
  if not pid:return subprocess.check_output(['node','scripts/status.mjs'],cwd=ROOT,text=True).splitlines()[:2]
  assert pid.isdigit(),'Invalid QA backend PID'
  proc=Path('/proc')/pid
  env=dict(part.split(b'=',1) for part in (proc/'environ').read_bytes().split(b'\0') if b'=' in part)
- assert env.get(b'LUMIRA_DB_URL',b'').decode()==config['LUMIRA_DB_URL'],'QA process database mismatch'
+ assert env.get(b'ACETAL_DB_URL',b'').decode()==config['ACETAL_DB_URL'],'QA process database mismatch'
  return [pid,(proc/'stat').read_text().rsplit(')',1)[1].split()[19]]
 
 def main():
@@ -137,7 +137,7 @@ def main():
   protected=fixture('qa-plugin-protected',protected=True);imports(protected);operate('qa-plugin-protected','install')
   owner=str(uuid.uuid4());username='qa_plugin_'+uuid.uuid4().hex;ordinary=client();role=str(uuid.uuid4())
   try:
-   sql("INSERT INTO platform_user(id,username,display_name,password_hash) SELECT '%s','%s','Plugin QA',password_hash FROM platform_user WHERE username='admin'"%(owner,username));assert login(ordinary,username,config['LUMIRA_BOOTSTRAP_PASSWORD'])==200
+   sql("INSERT INTO platform_user(id,username,display_name,password_hash) SELECT '%s','%s','Plugin QA',password_hash FROM platform_user WHERE username='admin'"%(owner,username));assert login(ordinary,username,config['ACETAL_BOOTSTRAP_PASSWORD'])==200
    path='/plugins/qa-plugin-protected/status';perm='platform:qa-plugin-protected:read'
    assert call(client(),path)[0]==401 and call(ordinary,path)[0]==403
    sql("INSERT INTO platform_role(id,code,name,enabled,data_scope) VALUES('%s','%s','Plugin QA',true,'SELF');INSERT INTO platform_role_authority VALUES('%s','%s');INSERT INTO platform_user_role VALUES('%s','%s')"%(role,username,role,perm,owner,role))
@@ -153,7 +153,7 @@ def main():
   # Import failures and preflight collisions; migration failure never exposes runtime capabilities.
   imports(fixture('qa-plugin-missing',missing=True),400)
   traversal=zipbytes({'../escape':b'x'});imports(traversal,400)
-  cdata=fixture('qa-plugin-cycle-c',['qa-plugin-cycle-d']);ddata=fixture('qa-plugin-cycle-d',['qa-plugin-cycle-c']);imports(modify(cdata,lambda m,f:f.__setitem__('dependencies/d.lumira-plugin.zip',ddata)),400)
+  cdata=fixture('qa-plugin-cycle-c',['qa-plugin-cycle-d']);ddata=fixture('qa-plugin-cycle-d',['qa-plugin-cycle-c']);imports(modify(cdata,lambda m,f:f.__setitem__('dependencies/d.acetal-plugin.zip',ddata)),400)
   imports(modify(a,lambda m,f:f.__setitem__('frontend/plugin.js',b'corrupt')),409) # same version different content
   imports(fixture('qa-plugin-missing-dep',['absent-plugin']),400)
   imports(modify(fixture('qa-plugin-version'),lambda m,f:m['dependencies'].__setitem__(0,{'id':'platform','version':'99.0.0'})),400)

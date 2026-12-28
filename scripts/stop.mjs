@@ -16,8 +16,8 @@ const green = (t) => paint("32", t);
 const yellow = (t) => paint("33", t);
 const dim = (t) => paint("2", t);
 
-console.log(yellow("-> 正在停止 Lumira 本地服务..."));
-console.log(dim("   Stopping Lumira local services..."));
+console.log(yellow("-> 正在停止 Acetal 本地服务..."));
+console.log(dim("   Stopping Acetal local services..."));
 
 if (existsSync(file)) {
   const processes = JSON.parse(readFileSync(file));
@@ -43,7 +43,13 @@ if (existsSync(file)) {
   unlinkSync(file);
 }
 
-await stopOfficeWorker("local", { logFile: officeWorkerLogFile });
-console.log(green("✓ Lumira 本地服务已全部停止"));
-console.log(dim("  All Lumira local services stopped."));
+const officeStop = await stopOfficeWorker("local", {
+  logFile: officeWorkerLogFile,
+  allowMissingDocker: true,
+});
+if (officeStop?.skipped) {
+  console.log(dim("  （Docker 未运行，已跳过停止文档预览容器 / Docker not running; skipped Office Worker）"));
+}
+console.log(green("✓ Acetal 本地服务已全部停止"));
+console.log(dim("  All Acetal local services stopped."));
 console.log(dim("  （外部 PostgreSQL 数据库保持运行 / External PostgreSQL database left running）"));

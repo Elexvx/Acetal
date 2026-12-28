@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 function run(t, mirror, proxy) {
-  const root = mkdtempSync(join(tmpdir(), 'lumira-maven-settings-'));
+  const root = mkdtempSync(join(tmpdir(), 'acetal-maven-settings-'));
   t.after(() => rmSync(root, {recursive: true, force: true}));
   const path = join(root, 'settings.xml');
-  const env = {...process.env, LUMIRA_CLOUD_MAVEN_SETTINGS: path, MVNW_REPOURL: mirror};
+  const env = {...process.env, ACETAL_CLOUD_MAVEN_SETTINGS: path, MVNW_REPOURL: mirror};
   for (const key of ['HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy']) delete env[key];
   if (proxy) env.HTTPS_PROXY = proxy;
   const result = spawnSync('python3', ['scripts/cloud-maven-settings.py'], {env, encoding: 'utf8'});

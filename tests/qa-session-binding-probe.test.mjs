@@ -20,7 +20,7 @@ test('bounded QA session probe handles fixed/chunked EOF and rejects oversized/s
   const server = createServer((_request, response) => {
     const headers = {
       'content-type': 'application/json',
-      'set-cookie': `LUMIRA_NEXT_SESSION=${cookie}; Path=/; HttpOnly; SameSite=Lax`,
+      'set-cookie': `ACETAL_SESSION=${cookie}; Path=/; HttpOnly; SameSite=Lax`,
     };
     if (responseMode === 'oversized') {
       const oversized = 'x'.repeat(256);

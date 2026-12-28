@@ -6,22 +6,22 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const runtime = path.join(root, ".runtime");
 const configPath = path.join(runtime, "local.json");
-if (process.env.LUMIRA_ALLOW_LOCAL_DB_RESET !== "1") {
+if (process.env.ACETAL_ALLOW_LOCAL_DB_RESET !== "1") {
   throw new Error(
-    "Refusing to reset the database. Set LUMIRA_ALLOW_LOCAL_DB_RESET=1 after stopping the scaffold.",
+    "Refusing to reset the database. Set ACETAL_ALLOW_LOCAL_DB_RESET=1 after stopping the scaffold.",
   );
 }
 if (!existsSync(configPath))
   throw new Error(".runtime/local.json is missing; run node scripts/init-local.mjs first.");
 
 const config = JSON.parse(readFileSync(configPath, "utf8"));
-const jdbc = String(config.LUMIRA_DB_URL ?? "").replace(/^jdbc:/, "");
+const jdbc = String(config.ACETAL_DB_URL ?? "").replace(/^jdbc:/, "");
 const target = new URL(jdbc);
 const database = decodeURIComponent(target.pathname.replace(/^\//, ""));
-if (database !== "lumira_next")
-  throw new Error("Refusing to reset a non-local target database; expected lumira_next.");
-const dbUser = config.LUMIRA_DB_USER ?? "";
-const dbPassword = config.LUMIRA_DB_PASSWORD ?? "";
+if (database !== "acetal")
+  throw new Error("Refusing to reset a non-local target database; expected acetal.");
+const dbUser = config.ACETAL_DB_USER ?? "";
+const dbPassword = config.ACETAL_DB_PASSWORD ?? "";
 const host = target.hostname || "127.0.0.1";
 const port = target.port || "5432";
 const stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
@@ -41,7 +41,7 @@ const run = (command, args, extraEnv = {}) => {
 
 // Backup uses the application credentials. Reset uses the local PostgreSQL
 // administrator by default; remote administrators can provide the optional
-// LUMIRA_DB_ADMIN_* variables without placing them in the repository.
+// ACETAL_DB_ADMIN_* variables without placing them in the repository.
 run(
   process.env.PG_DUMP_BIN ?? "pg_dump",
   ["--format=custom", "--no-owner", "--no-privileges", "--host", host, "--port", port, "--username", dbUser, "--file", backup, database],
@@ -49,11 +49,11 @@ run(
 );
 console.log(`Backup written to ${path.relative(root, backup)}`);
 
-const adminUser = process.env.LUMIRA_DB_ADMIN_USER;
-const adminHost = process.env.LUMIRA_DB_ADMIN_HOST;
-const adminPort = process.env.LUMIRA_DB_ADMIN_PORT;
-const adminDatabase = process.env.LUMIRA_DB_ADMIN_DATABASE ?? "postgres";
-const adminPassword = process.env.LUMIRA_DB_ADMIN_PASSWORD;
+const adminUser = process.env.ACETAL_DB_ADMIN_USER;
+const adminHost = process.env.ACETAL_DB_ADMIN_HOST;
+const adminPort = process.env.ACETAL_DB_ADMIN_PORT;
+const adminDatabase = process.env.ACETAL_DB_ADMIN_DATABASE ?? "postgres";
+const adminPassword = process.env.ACETAL_DB_ADMIN_PASSWORD;
 const adminArgs = [];
 if (adminUser) adminArgs.push("--username", adminUser);
 if (adminHost) adminArgs.push("--host", adminHost);

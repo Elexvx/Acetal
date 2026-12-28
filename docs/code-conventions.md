@@ -10,7 +10,7 @@
 | React 组件、TypeScript 类型 | UpperCamelCase | OrganizationForm、UserSummary |
 | 函数、变量和 Hook | lowerCamelCase，Hook 使用 use 前缀 | saveRecord、useSubmitAction |
 | Java 文件和顶层类型 | UpperCamelCase，public 类型与文件同名 | SettingDocuments.java |
-| Java package | 全小写，与 src/main/java 或 src/test/java 下的路径一致 | com.lumira.platform.roles.api |
+| Java package | 全小写，与 src/main/java 或 src/test/java 下的路径一致 | com.acetal.platform.roles.api |
 | Java 方法、变量 | lowerCamelCase；常量 UPPER_SNAKE_CASE | expectedVersion、MAXIMUM_BYTES |
 | 宿主全局数据库 | 当前唯一初始化文件为最终态 B52 基线 | B52__platform_initialization.sql |
 | 插件 Flyway 迁移 | 各插件独立使用 V版本__下划线描述.sql，已发布脚本仅追加 | plugins/feedback/migrations/V4__unify_feedback_data_scope.sql |

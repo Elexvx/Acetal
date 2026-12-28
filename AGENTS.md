@@ -1,9 +1,9 @@
-# Lumira Next development
+# Acetal development
 
 Read README.md and the applicable directory instructions before editing. Frontend
 instructions are in apps/web/AGENTS.md. Use Node 24, pnpm 10.33.0, JDK 25 and
 PostgreSQL 18. The global database uses only
-`backend/src/main/resources/db/migration/B52__platform_initialization.sql`.
+`backend/src/main/resources/db/migration/main.sql`.
 Do not restore historical global migrations, upgrade directories, or SQL test
 archives. Derive current-schema test fixtures from the initialization SQL.
 Plugin initialization remains independently managed. Each bundled plugin with
@@ -15,7 +15,7 @@ rewrite applied history or use repair to conceal incompatibility.
 
 Only in a disposable Ubuntu or Debian development VM:
 
-- Install: `LUMIRA_CLOUD_DEV=1 bash scripts/cloud-install.sh`
+- Install: `ACETAL_CLOUD_DEV=1 bash scripts/cloud-install.sh`
 - Start the current checkout: `bash scripts/cloud-start.sh`
 - Check frontend and database-backed backend tests: `bash scripts/cloud-check.sh`
 - Before manual commands: `source scripts/cloud-env.sh`

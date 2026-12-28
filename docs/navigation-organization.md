@@ -9,11 +9,11 @@
 | `overview` | `overview` | 工作空间：工作台、我的文件 |
 | `ai-management` | `aiManagement` | AI 中心 |
 | `user-management` | `userManagement` | 用户、组织、角色、资料字段、认证与安全、MFA 策略 |
-| `content-management` | `contentManagement` | 全部文件、字典、敏感词、打印模板、本地化 |
+| `content-management` | `contentManagement` | 全部文件、敏感词、打印模板、本地化 |
 | `communication` | `communicationCenter` | 通知、邮件/短信渠道与投递、工单反馈 |
 | `payments` | `paymentManagement` | 支付订单与支付渠道设置 |
 | `operations` | `operationsCenter` | 监控、API 文档、审计、事件 Outbox |
-| `administration` | `administration` | 模块、站点品牌、水印、协议、维护、导航配置 |
+| `administration` | `administration` | 模块、站点品牌、水印、协议、维护、导航配置、字典 |
 
 新增插件页面时，`routes[].group` 必须使用上表中的目录 ID，`permission` 与 `global` 要和页面实际调用的服务端权限范围一致。插件可以引用其声明依赖提供的页面读取权限。改变既有插件路由归属时同步更新 `plugin.json` 和前端模块清单、提升插件版本，并更新依赖方的精确版本；不要改写已发布插件迁移。
 

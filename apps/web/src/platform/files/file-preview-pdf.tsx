@@ -150,15 +150,15 @@ export function FilePreviewPdf({ data, title, t, onRetry }: {
   return <div className="file-preview-pdf-viewer">
     <div className="file-preview-pdf-toolbar" role="toolbar" aria-label={title}>
       <div className="file-preview-pdf-toolbar-group">
-        <Button size="small" icon={<LeftOutlined />} aria-label={t("filePreviewPdfPreviousPage")} disabled={controlsDisabled || pageNumber <= 1} onClick={() => setPageNumber(current => Math.max(1, current - 1))} />
+        <Button icon={<LeftOutlined />} aria-label={t("filePreviewPdfPreviousPage")} disabled={controlsDisabled || pageNumber <= 1} onClick={() => setPageNumber(current => Math.max(1, current - 1))} />
         <span className="file-preview-pdf-page" aria-live="polite">{t("filePreviewPdfPageIndicator", { page: pageNumber, pageCount })}</span>
-        <Button size="small" icon={<RightOutlined />} aria-label={t("filePreviewPdfNextPage")} disabled={controlsDisabled || pageNumber >= pageCount} onClick={() => setPageNumber(current => Math.min(pageCount, current + 1))} />
+        <Button icon={<RightOutlined />} aria-label={t("filePreviewPdfNextPage")} disabled={controlsDisabled || pageNumber >= pageCount} onClick={() => setPageNumber(current => Math.min(pageCount, current + 1))} />
       </div>
       <div className="file-preview-pdf-toolbar-group">
-        <Button size="small" icon={<ZoomOutOutlined />} aria-label={t("filePreviewPdfZoomOut")} disabled={controlsDisabled} onClick={() => changeZoom(1 / 1.2)} />
+        <Button icon={<ZoomOutOutlined />} aria-label={t("filePreviewPdfZoomOut")} disabled={controlsDisabled} onClick={() => changeZoom(1 / 1.2)} />
         <span className="file-preview-pdf-scale" aria-live="polite">{Math.round(actualScale * 100)}%</span>
-        <Button size="small" icon={<ZoomInOutlined />} aria-label={t("filePreviewPdfZoomIn")} disabled={controlsDisabled} onClick={() => changeZoom(1.2)} />
-        <Button size="small" type={fitWidth ? "primary" : "default"} aria-label={t("filePreviewPdfFitWidth")} disabled={controlsDisabled} onClick={() => { setFitWidth(true); setZoom(1); }}>{t("filePreviewPdfFitWidth")}</Button>
+        <Button icon={<ZoomInOutlined />} aria-label={t("filePreviewPdfZoomIn")} disabled={controlsDisabled} onClick={() => changeZoom(1.2)} />
+        <Button type={fitWidth ? "primary" : "default"} aria-label={t("filePreviewPdfFitWidth")} disabled={controlsDisabled} onClick={() => { setFitWidth(true); setZoom(1); }}>{t("filePreviewPdfFitWidth")}</Button>
       </div>
     </div>
     {failed && <Alert type="error" showIcon title={t("filePreviewFailed")} action={<Button type="link" onClick={onRetry}>{t("retry")}</Button>} />}

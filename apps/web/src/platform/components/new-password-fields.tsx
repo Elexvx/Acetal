@@ -9,22 +9,27 @@ import type {MessageKey} from "../i18n/messages";
 
 /** Shared password inputs; defaults retain the existing account-change and recovery behavior. */
 export function NewPasswordFields({rules,passwordName="newPassword",confirmationName="confirmation",passwordLabel="newPassword"}:{rules?:PasswordRules;passwordName?:string;confirmationName?:string;passwordLabel?:MessageKey}){
- const {t}=usePreferences();
+ const {t,locale}=usePreferences();
  const policyQuery=useQuery({queryKey:["password-policy"],enabled:rules===undefined,queryFn:({signal})=>api<{passwordRules:PasswordRules}>("/auth/registration/config",{signal})});
  const effectiveRules=rules??policyQuery.data?.passwordRules??DEFAULT_PASSWORD_RULES;
  const policyPending=rules===undefined&&policyQuery.isPending;
  const policyUnavailable=rules===undefined&&Boolean(policyQuery.error);
+ const isCjk=locale.startsWith("zh")||locale.startsWith("ja");
+ const listSeparator=isCjk?"、":", ";
+ const clauseSeparator=isCjk?"，":", ";
  const requiredTypes=[
   ...(effectiveRules.requireUppercase?[t("registrationPasswordUppercase")]:[]),
   ...(effectiveRules.requireLowercase?[t("registrationPasswordLowercase")]:[]),
   ...(effectiveRules.requireSpecialCharacter?[t("registrationPasswordSpecial")]:[]),
- ].join(", ")||t("registrationPasswordNoExtraTypes");
- const policyText=t("registrationPasswordPolicy",{
-  minLength:effectiveRules.minLength,
-  maxBytes:effectiveRules.maxBytes,
-  requiredTypes,
-  consecutiveRule:t(effectiveRules.allowConsecutiveCharacters?"registrationPasswordConsecutiveAllowed":"registrationPasswordConsecutiveBlocked"),
- });
+ ].join(listSeparator);
+ // 只展示实际生效的约束，避免向用户暴露无意义的“无额外要求/最多 256 字节”等实现细节。
+ // Show only active constraints to avoid exposing noisy no-op or byte-limit implementation details.
+ const policyParts=[
+  t("registrationPasswordMinLength",{minLength:effectiveRules.minLength}),
+  ...(requiredTypes?[t("registrationPasswordRequireTypes",{requiredTypes})]:[]),
+  ...(!effectiveRules.allowConsecutiveCharacters?[t("registrationPasswordNoConsecutive")]:[]),
+ ];
+ const policyText=policyParts.join(clauseSeparator);
  const policyMessage=rules||policyQuery.data?policyText:t("unavailable");
  return <>
   {policyUnavailable&&<Alert type="error" showIcon title={t("unavailable")} action={<Button type="link" onClick={()=>void policyQuery.refetch()}>{t("retry")}</Button>} />}

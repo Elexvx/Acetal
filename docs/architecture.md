@@ -1,4 +1,4 @@
-# Lumira 独立脚手架
+# Acetal 独立脚手架
 
 状态：第一阶段基础实现；尚未完成业务迁移，不具备已验证的生产高可用容量。
 
@@ -14,7 +14,7 @@
 - AI 对话历史按当前登录账号保存在同源浏览器的 `localStorage`，包含会话标题、消息、草稿、模型选择和当前会话；切换、路由返回和刷新可恢复，不跨浏览器或设备同步。存储读取/写入失败时显示提示；不持久化用户查询结果快照、管理员密码或操作确认表单，历史消息中的待确认步骤在恢复时失效。模型请求使用 `/api/platform/ai/chat`，只传当前会话最近 20 条消息及可选的附件文件标识；模型选择与上传工具整合在 Sender 输入框中。附件读取、限制和适配契约见 [AI 聊天输入与附件](ai-chat.md)。
 - backend：Java 25 / Spring Boot 4.1.1；identity 负责身份；modules 负责模块契约；web 是 HTTP 适配。
 - 资料字段默认包含显示名称、真实姓名、出生日期、地区及头像图像；旧配置读取时补充缺失的头像，沿用已有基本资料分组名称及配置版本，不在读取时写库，已配置头像的显示/必填等规则保留。达到 100 个字段的旧配置保留原内容。资料字段编辑采用顺序列表与当前字段设置，拖动、键盘及上移/下移均同步更新 `sortNo`，保存后前后台按该顺序读取；自定义字段标识自动生成后可编辑，内置标识与类型受保护。
-- PostgreSQL lumira_next：独立账号、权限、数据库会话；不连接旧 MySQL。
+- PostgreSQL acetal：独立账号、权限、数据库会话；不连接旧 MySQL。
 - 模块以各自配置贡献的 PlatformModule Bean 注册，内核只负责组装；启动时拒绝重复标识、缺失依赖、循环依赖和未声明模块归属的 Controller。前后端边界检查见 [模块化架构](modular-architecture.md)。
 - 导航以基线中的版本化菜单表为服务端事实源；运行时按权限、全局范围和已启用模块生成树，树形、侧栏和面包屑共享动态标签与层级。前端模块清单继续负责静态页面组件和权限元数据，权限不足但保留可见子项的 PAGE 祖先只参与面包屑，不作为可路由页面。PAGE 标识和路径有唯一约束，受限 componentKey 只连接前端代码注册表；未知组件使用受控占位页，绝不执行菜单数据中的 HTML 或代码。
 - 敏感词策略作为可停用公共模块接入：词条采用软删除和乐观版本，匹配使用不可变 Aho-Corasick 快照。所有角色共用词库，角色仅配置管控开关；公共提交边界统一检查业务 JSON 文本和上传文件名，命中元数据单独保存，阻断先于业务写入。读取、写入、导入继续使用独立全局权限，详见 [全局敏感词管控](content-policy.md)。
@@ -25,7 +25,7 @@
 - 审计流由 `AuditRetention` 按配置保留期执行有界批量清理，单批使用 `FOR UPDATE SKIP LOCKED`，不会长时间锁住整张审计表；登录限流与超长密码拒绝在账号已识别时写入账号安全事件，未知账号仍不落库。
 - 前端隐藏菜单只是体验优化，后端对每个接口独立鉴权，未声明的接口默认拒绝。
 - Outbox 事件由模块显式注册消费器，worker 使用 PostgreSQL 租约和虚拟线程并发执行，成功确认受租约令牌保护；保留清理只删除已投递记录，死信保持可审计。运维人员以全局 `platform:events:replay` 权限和必填原因人工重放死信，审批历史与状态重置同事务写入。
-- 会话使用 Spring Session JDBC，密码使用 DelegatingPasswordEncoder/Argon2id，登录与退出启用 CSRF，cookie HttpOnly/SameSite=Lax；权限每次请求从数据库重新读取，已撤销的授权不依赖旧会话快照。生产必须设置 LUMIRA_COOKIE_SECURE=true 并提供 HTTPS。
+- 会话使用 Spring Session JDBC，密码使用 DelegatingPasswordEncoder/Argon2id，登录与退出启用 CSRF，cookie HttpOnly/SameSite=Lax；权限每次请求从数据库重新读取，已撤销的授权不依赖旧会话快照。生产必须设置 ACETAL_COOKIE_SECURE=true 并提供 HTTPS。
 - 公开注册已实现并受站点配置控制；公开注册、联系方式验证及默认普通角色的契约见 [公开注册设计](public-registration.md)。统一角色与认证策略见 [角色认证设计](role-authentication.md)，P04/P06–P10 的依赖、工作包和验收分工见 [认证实施计划](role-authentication-plan.md)；外部供应商及生产环境仍需独立验收。不填充虚构赛事，不将旧系统 iframe 嵌入新应用。
 
 ## 新接口
@@ -41,7 +41,7 @@ GET /api/account/phone：返回当前账号手机号验证状态；POST `/api/ac
 GET/PUT `/api/platform/settings/sms`：读取或版本化保存短信 webhook 配置；凭据只接受 KEEP、REPLACE、CLEAR 操作，并受全局设置权限、审计和加密密钥约束。`/history` 与 `/rollback` 沿用其他设置的版本边界。
 GET/PUT `/api/platform/settings/security`：读取或版本化保存密码、登录/找回限流和验证码 TTL/配额策略；`/history`、`/history/{version}` 与 `/rollback` 沿用统一设置版本、审计和全局权限边界。
 
-审计保留由 `lumira.audit.retention`、`lumira.audit.retention-batch`、`lumira.audit.retention-interval-ms` 和 `lumira.audit.retention-initial-delay-ms` 配置；保留期限制为 7 天至 10 年，批次限制为 1–5000。
+审计保留由 `acetal.audit.retention`、`acetal.audit.retention-batch`、`acetal.audit.retention-interval-ms` 和 `acetal.audit.retention-initial-delay-ms` 配置；保留期限制为 7 天至 10 年，批次限制为 1–5000。
 
 ## 迁移次序与退出条件
 

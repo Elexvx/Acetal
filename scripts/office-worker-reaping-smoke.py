@@ -12,24 +12,24 @@ import time
 import urllib.request
 import zipfile
 
-configured = os.environ.get("LUMIRA_OFFICE_REAPING_CONFIG")
-assert configured, "Set LUMIRA_OFFICE_REAPING_CONFIG to an explicit private QA worker config"
+configured = os.environ.get("ACETAL_OFFICE_REAPING_CONFIG")
+assert configured, "Set ACETAL_OFFICE_REAPING_CONFIG to an explicit private QA worker config"
 path = Path(configured)
 assert path.is_file() and not path.is_symlink() and stat.S_IMODE(path.stat().st_mode) & 0o077 == 0
 config = json.loads(path.read_text())
-assert re.fullmatch(r"lumira-office-(?:site|qa)-[a-f0-9]{10}", config["container"])
+assert re.fullmatch(r"acetal-office-(?:site|qa)-[a-f0-9]{10}", config["container"])
 assert config["ingress"] == config["container"] + "-ingress"
 assert isinstance(config["hostPort"], int) and 1024 <= config["hostPort"] <= 65535
-iterations = int(os.environ.get("LUMIRA_OFFICE_REAPING_ITERATIONS", "20"))
+iterations = int(os.environ.get("ACETAL_OFFICE_REAPING_ITERATIONS", "20"))
 assert 1 <= iterations <= 50
 pid_limit = config.get("pidsLimit", 128)
 assert pid_limit in {64, 128}
 for identifier in [config["container"], config["ingress"]]:
     inspected = json.loads(subprocess.check_output(["docker", "inspect", identifier]))[0]
-    assert inspected["Config"]["Labels"].get("com.lumira.qa.owner") == config["owner"]
-    assert inspected["Config"]["Labels"].get("com.lumira.qa")
+    assert inspected["Config"]["Labels"].get("com.acetal.qa.owner") == config["owner"]
+    assert inspected["Config"]["Labels"].get("com.acetal.qa")
     if identifier == config["container"]:
-        assert "LUMIRA_OFFICE_WORKER_TEST_MODE=true" in inspected["Config"]["Env"]
+        assert "ACETAL_OFFICE_WORKER_TEST_MODE=true" in inspected["Config"]["Env"]
         assert inspected["HostConfig"]["PidsLimit"] == pid_limit
     else:
         bindings = inspected["HostConfig"]["PortBindings"][str(config["hostPort"]) + "/tcp"]
@@ -54,9 +54,9 @@ baseline = processes()
 assert baseline["zombies"] == 0, "Start from a fresh explicitly owned QA worker"
 for index in range(iterations):
     request = urllib.request.Request("http://127.0.0.1:" + str(config["hostPort"]) + "/v1/office", body, {
-        "X-Lumira-Office-Token": config["token"],
-        "X-Lumira-Office-Operation": "document-pdf",
-        "X-Lumira-Office-Filename": base64.urlsafe_b64encode(b"reaping.docx").decode().rstrip("="),
+        "X-Acetal-Office-Token": config["token"],
+        "X-Acetal-Office-Operation": "document-pdf",
+        "X-Acetal-Office-Filename": base64.urlsafe_b64encode(b"reaping.docx").decode().rstrip("="),
         "Content-Type": "application/octet-stream",
     }, method="POST")
     with urllib.request.urlopen(request, timeout=40) as response:

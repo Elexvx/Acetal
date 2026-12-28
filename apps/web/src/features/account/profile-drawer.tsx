@@ -12,7 +12,8 @@ import { ProfileFieldRenderer } from "@/platform/profile-fields/profile-field-re
 import { localizeProfileFieldGroupLabel, localizeProfileFieldLabel } from "@/platform/profile-fields/localization";
 import type { DictionarySelection, ProfileFieldDefinition, ProfilePlacement } from "@/platform/profile-fields/types";
 import { preserveProfileFieldValues } from "@/platform/profile-fields/values";
-import { Alert, App, Button, Empty, Input, Popconfirm, Spin } from "antd";
+import { Alert, App, Button, Empty, Input, Space, Spin } from "antd";
+import { useCenteredModalConfirm } from "@/platform/components/use-centered-modal-confirm";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, mutate } from "@/platform/api/client";
 import { useSubmitAction } from "@/platform/forms/use-submit-action";
@@ -81,7 +82,7 @@ function BuiltInProfileFields({ fields, tab, t }: { fields: BuiltInField[]; tab:
           name={name}
           label={label}
           extra={item.description || undefined}
-          rules={[{ required: item.required, whitespace: true, message: t("invalidProfile") }, { max: 200, message: t("nameTooLong") }]}
+          rules={[{ required: item.required, whitespace: true, message: t("fieldRequired") }, { max: 200, message: t("nameTooLong") }]}
         ><Input type={item.key === "birthDate" ? "month" : "text"} maxLength={item.key === "birthDate" ? 7 : 200} placeholder={item.placeholder || undefined} /></Form.Item>;
       })}
     </fieldset>);
@@ -92,6 +93,7 @@ function BuiltInProfileFields({ fields, tab, t }: { fields: BuiltInField[]; tab:
 export function ProfileDrawer({ open, onClose, embedded = false }: { open: boolean; onClose: () => void; embedded?: boolean }) {
   const { t } = usePreferences();
   const { message } = App.useApp();
+  const confirm = useCenteredModalConfirm();
   const active = open || embedded;
   const client = useQueryClient();
   const operationSignal = useSessionScope();
@@ -148,11 +150,12 @@ export function ProfileDrawer({ open, onClose, embedded = false }: { open: boole
         type="error"
         showIcon
         message={t("unavailable")}
-        action={<Button size="small" onClick={() => { void query.refetch(); void valuesQuery.refetch(); }}>{t("retry")}</Button>}
+        action={<Button onClick={() => { void query.refetch(); void valuesQuery.refetch(); }}>{t("retry")}</Button>}
       />}
       {ready && profile && profileValues && initialValues && <Form
         key={snapshot?.revision}
         id="account-profile"
+        className={embedded ? "settings-form" : undefined}
         layout="vertical"
         disabled={pending}
         initialValues={initialValues}
@@ -198,13 +201,10 @@ export function ProfileDrawer({ open, onClose, embedded = false }: { open: boole
                 ? <ProfileFieldRenderer dictionaryEndpointPrefix="/account/profile-dictionaries" fields={customFor("custom")} disabled={pending} dictionarySelections={profileValues.dictionarySelections} />
                 : <Empty description={t("noCustomProfileFields")} /> },
             ]} />
-            <Popconfirm title={t("reloadSettingsHint")} okText={t("reloadSettings")} cancelText={t("cancel")} disabled={pending}
-              onConfirm={() => run(async () => { const signal = operationSignal(); if (!signal.aborted) await readSnapshot(signal, generation.current); })}>
-              <Button disabled={pending}>{t("reloadSettings")}</Button>
-            </Popconfirm>
-            {embedded && <div className="account-settings-form-footer">
-              <Button type="primary" htmlType="submit" loading={pending} disabled={!ready}>{t("save")}</Button>
-            </div>}
+            <Space className="form-actions" size={8} wrap>
+              {embedded && <Button type="primary" htmlType="submit" loading={pending} disabled={!ready}>{t("save")}</Button>}
+              <Button disabled={pending} onClick={() => confirm({ title: t("reloadSettingsHint"), okText: t("reloadSettings"), cancelText: t("cancel"), maskClosable: false, onOk: () => run(async () => { const signal = operationSignal(); if (!signal.aborted) await readSnapshot(signal, generation.current); }) })}>{t("reloadSettings")}</Button>
+            </Space>
           </div>
           <aside className="account-profile-avatar"><AvatarEditor size={144} /></aside>
         </div>

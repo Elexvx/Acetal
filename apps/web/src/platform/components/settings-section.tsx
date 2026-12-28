@@ -2,7 +2,8 @@
 import { PlatformForm as Form } from "@/platform/components/platform-form";
 import { AsyncButton } from "./async-button";
 import { useRef, useState } from "react";
-import { Button, Popconfirm, Space, Spin, Table, Typography } from "antd";
+import { Button, Space, Spin, Table, Typography } from "antd";
+import { useCenteredModalConfirm } from "./use-centered-modal-confirm";
 import type { FormInstance, FormProps, TableColumnsType } from "antd";
 import { ProCard } from "@ant-design/pro-components";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,16 +37,16 @@ type RunSettingsAction = (kind: SettingsAction, operation: () => Promise<void | 
 const SYSTEM_SAVE_REASON = "System-generated record: platform settings saved.";
 const SYSTEM_RESTORE_REASON_PREFIX = "System-generated record: platform settings restored from revision ";
 
-export function SettingsSection<T extends object>({ section, canWrite, className, formName, showSecondaryActions = true, saveBlocked = false, confirmBeforeSave, prepareSubmission, onFinishFailed, onSaved, children, ...extras }: { section: string; canWrite: boolean; className?: string; formName?: string; showSecondaryActions?: boolean; saveBlocked?: boolean; confirmBeforeSave?: (values: Record<string, unknown>) => Promise<boolean>; prepareSubmission?: SubmissionTransform<T>; onFinishFailed?: FormProps["onFinishFailed"]; onSaved?: () => void | Promise<void>; children: React.ReactNode } & Extras<T>) {
+export function SettingsSection<T extends object>({ section, canWrite, className, formName, showSecondaryActions = true, saveBlocked = false, extraActions, confirmBeforeSave, prepareSubmission, onFinishFailed, onSaved, children, ...extras }: { section: string; canWrite: boolean; className?: string; formName?: string; showSecondaryActions?: boolean; saveBlocked?: boolean; extraActions?: React.ReactNode; confirmBeforeSave?: (values: Record<string, unknown>) => Promise<boolean>; prepareSubmission?: SubmissionTransform<T>; onFinishFailed?: FormProps["onFinishFailed"]; onSaved?: () => void | Promise<void>; children: React.ReactNode } & Extras<T>) {
   const { t } = usePreferences();
   const query = useQuery({ queryKey: ["settings", section], queryFn: ({ signal }) => api<Snapshot<T>>(`/platform/settings/${section}`, { signal }) });
-  return <ProCard className={["platform-settings-card", className].filter(Boolean).join(" ")}>
+  return <ProCard variant="outlined" className={["platform-settings-card", className].filter(Boolean).join(" ")}>
     {!query.data && (query.error ? <QueryFailure title={t("unavailable")} pending={query.isFetching} onRetry={() => void query.refetch()} /> : <Spin />)}
-    {query.data && <SectionEditor<T> key={section} section={section} initial={query.data} canWrite={canWrite} formName={formName} showSecondaryActions={showSecondaryActions} saveBlocked={saveBlocked} confirmBeforeSave={confirmBeforeSave} prepareSubmission={prepareSubmission} onFinishFailed={onFinishFailed} onSaved={onSaved} {...extras}>{children}</SectionEditor>}
+    {query.data && <SectionEditor<T> key={section} section={section} initial={query.data} canWrite={canWrite} formName={formName} showSecondaryActions={showSecondaryActions} saveBlocked={saveBlocked} extraActions={extraActions} confirmBeforeSave={confirmBeforeSave} prepareSubmission={prepareSubmission} onFinishFailed={onFinishFailed} onSaved={onSaved} {...extras}>{children}</SectionEditor>}
   </ProCard>;
 }
 
-function SectionEditor<T extends object>({ section, initial, canWrite, formName, showSecondaryActions, saveBlocked, confirmBeforeSave, prepareSubmission, onFinishFailed, onSaved, children, initialExtras, renderExtras }: { section: string; initial: Snapshot<T>; canWrite: boolean; formName?: string; showSecondaryActions: boolean; saveBlocked: boolean; confirmBeforeSave?: (values: Record<string, unknown>) => Promise<boolean>; prepareSubmission?: SubmissionTransform<T>; onFinishFailed?: FormProps["onFinishFailed"]; onSaved?: () => void | Promise<void>; children: React.ReactNode } & Extras<T>) {
+function SectionEditor<T extends object>({ section, initial, canWrite, formName, showSecondaryActions, saveBlocked, extraActions, confirmBeforeSave, prepareSubmission, onFinishFailed, onSaved, children, initialExtras, renderExtras }: { section: string; initial: Snapshot<T>; canWrite: boolean; formName?: string; showSecondaryActions: boolean; saveBlocked: boolean; extraActions?: React.ReactNode; confirmBeforeSave?: (values: Record<string, unknown>) => Promise<boolean>; prepareSubmission?: SubmissionTransform<T>; onFinishFailed?: FormProps["onFinishFailed"]; onSaved?: () => void | Promise<void>; children: React.ReactNode } & Extras<T>) {
   const { t } = usePreferences();
   const client = useQueryClient();
   const operationSignal = useSessionScope();
@@ -130,22 +131,24 @@ function SectionEditor<T extends object>({ section, initial, canWrite, formName,
     }, signal);
   }
 
+  const formId = formName ?? `settings-form-${section}`;
   return <>
-    <Form name={formName} className="settings-form" form={form} layout="vertical" initialValues={{ ...initialExtras, data: initial.data }} disabled={!canWrite || pending} onValuesChange={() => setSaved(false)} onFinish={save} onFinishFailed={onFinishFailed}>
+    <Form id={formId} name={formName} className="settings-form" form={form} layout="vertical" initialValues={{ ...initialExtras, data: initial.data }} disabled={!canWrite || pending} onValuesChange={() => setSaved(false)} onFinish={save} onFinishFailed={onFinishFailed}>
       {children}
       {renderExtras?.(snapshot)}
       <FeedbackBubble id={`settings-${section}-error`} content={error ? t(error) : undefined} />
       <FeedbackBubble kind="success" id={`settings-${section}-saved`} content={saved ? t("settingsSaved") : undefined} />
-      <Space className="form-actions" size={8} wrap>
-        <AsyncButton htmlType="submit" type="primary" pending={pending} disabled={!canWrite || saveBlocked} label={t("save")} />
-        {showSecondaryActions && <SettingsSecondaryActions<T>
-          section={section} snapshot={snapshot} canWrite={canWrite} pending={pending || saveBlocked}
-          restoreError={restoreError} setRestoreError={setRestoreError} setSaved={setSaved}
-          runSettingsAction={runSettingsAction} isBusy={action.isPending} onSnapshot={applySnapshot}
-          initialExtras={initialExtras} renderExtras={renderExtras}
-        />}
-      </Space>
     </Form>
+    <Space className="form-actions" size={8} wrap>
+      <AsyncButton form={formId} htmlType="submit" type="primary" pending={pending} disabled={!canWrite || saveBlocked} label={t("save")} />
+      {extraActions}
+      {showSecondaryActions && <SettingsSecondaryActions<T>
+        section={section} snapshot={snapshot} canWrite={canWrite} pending={pending || saveBlocked}
+        restoreError={restoreError} setRestoreError={setRestoreError} setSaved={setSaved}
+        runSettingsAction={runSettingsAction} isBusy={action.isPending} onSnapshot={applySnapshot}
+        initialExtras={initialExtras} renderExtras={renderExtras}
+      />}
+    </Space>
   </>;
 }
 
@@ -156,6 +159,7 @@ function SettingsSecondaryActions<T extends object>({ section, snapshot, canWrit
   onSnapshot: (result: Snapshot<T>, wasSaved: boolean, signal?: AbortSignal) => Promise<void>;
 } & Extras<T>) {
   const { t, locale } = usePreferences();
+  const confirm = useCenteredModalConfirm();
   const operationSignal = useSessionScope();
   const [restoreForm] = Form.useForm();
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -239,9 +243,7 @@ function SettingsSecondaryActions<T extends object>({ section, snapshot, canWrit
   return <>
     <Space size={8} wrap>
       <Button onClick={() => { if (isBusy()) return; setHistoryPage(1); setHistoryOpen(true); }} disabled={pending}>{t("settingHistory")}</Button>
-      <Popconfirm title={t("reloadSettingsHint")} okText={t("reloadSettings")} okButtonProps={{ "aria-label": t("reloadSettings"), "aria-busy": pending }} cancelText={t("cancel")} onConfirm={reload} disabled={pending}>
-        <Button disabled={pending}>{t("reloadSettings")}</Button>
-      </Popconfirm>
+      <Button disabled={pending} onClick={() => confirm({ title: t("reloadSettingsHint"), okText: t("reloadSettings"), okButtonProps: { "aria-label": t("reloadSettings") }, cancelText: t("cancel"), maskClosable: false, onOk: reload })}>{t("reloadSettings")}</Button>
     </Space>
 
     <PlatformDrawer title={t("settingHistory")} open={historyOpen} size={900} destroyOnHidden closable={!pending} maskClosable={!pending} keyboard={!pending} onClose={() => { if (!isBusy()) { setSelectedVersion(null); setHistoryOpen(false); } }}>

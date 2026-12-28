@@ -79,7 +79,7 @@ export async function verifyDynamicPlugins({ admin, page, write, record, member 
     await expect.poll(async()=>{
       // 图切换时仅操作查询可用，复用提交前已验证的普通会话版本，不请求被阻断的 csrf/me。
       // Only operation reads remain available during graph changes; reuse the pre-submit normal-session revision.
-      const result=await admin.request.get(`${root}/operations/${operation.id}`,{headers:{'X-Lumira-Authorization-Context-Revision':revision}});
+      const result=await admin.request.get(`${root}/operations/${operation.id}`,{headers:{'X-Acetal-Authorization-Context-Revision':revision}});
       assert.equal(result.status(),200);return (await result.json()).status;
     },{timeout:60000,intervals:[250,500,1000]}).toBe('SUCCEEDED');
     await expect.poll(async()=>{

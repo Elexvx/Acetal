@@ -10,7 +10,7 @@ function nodeDirectoryForFixture() {
   if (!unprivilegedNodeDirectory) {
     // A root-only local runtime cannot be reached after dropping to nobody.
     // Copy the current executable once into a traversable, disposable fixture.
-    unprivilegedNodeDirectory = mkdtempSync(join(tmpdir(), 'lumira-cloud-test-node-'));
+    unprivilegedNodeDirectory = mkdtempSync(join(tmpdir(), 'acetal-cloud-test-node-'));
     chmodSync(unprivilegedNodeDirectory, 0o755);
     const executable = join(unprivilegedNodeDirectory, 'node');
     copyFileSync(process.execPath, executable);
@@ -23,7 +23,7 @@ after(() => {
 });
 
 function fixture(t, os = 'Linux') {
-  const root = mkdtempSync(join(tmpdir(), 'lumira-cloud-guard-'));
+  const root = mkdtempSync(join(tmpdir(), 'acetal-cloud-guard-'));
   // WSL and container test runners may execute as root. These cases exercise
   // unprivileged cloud startup, so run their shell fixtures as nobody there.
   const runUnprivileged = process.platform === 'linux' && process.getuid?.() === 0;
@@ -48,7 +48,7 @@ function fixture(t, os = 'Linux') {
   const env = {...process.env, PATH: `${root}/bin:${nodePath}${process.env.PATH}`};
   // Test fixtures must not inherit the real VM's active database mode/client.
   for (const key of Object.keys(env)) {
-    if (key.startsWith('LUMIRA_') || /^(DATABASE_URL|DB_|PGHOST$|PGPORT$|PGUSER$|PGPASSWORD$|PGDATABASE$|PSQL_BIN$)/.test(key)) delete env[key];
+    if (key.startsWith('ACETAL_') || /^(DATABASE_URL|DB_|PGHOST$|PGPORT$|PGUSER$|PGPASSWORD$|PGDATABASE$|PSQL_BIN$)/.test(key)) delete env[key];
   }
   env.HOME = root;
   writeFileSync(join(root, '.runtime/cloud.env'), `export JAVA_HOME='${root}/jdk'\n`);
@@ -67,7 +67,7 @@ function fixture(t, os = 'Linux') {
 
 test('cloud installation refuses a local Mac before installing anything', t => {
   const f = fixture(t, 'Darwin');
-  f.env.LUMIRA_CLOUD_DEV = '1';
+  f.env.ACETAL_CLOUD_DEV = '1';
   const result = f.run('cloud-install.sh');
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Codex Linux VM/);
@@ -82,11 +82,11 @@ test('Linux installation requires explicit disposable-development opt-in', t => 
 
 test('cloud database setup rejects a copied remote configuration before database commands', t => {
   const f = fixture(t);
-  const config = JSON.stringify({LUMIRA_DB_URL: 'jdbc:postgresql://remote.example:5432/production', LUMIRA_DB_USER: 'production'});
+  const config = JSON.stringify({ACETAL_DB_URL: 'jdbc:postgresql://remote.example:5432/production', ACETAL_DB_USER: 'production'});
   writeFileSync(join(f.root, '.runtime/local.json'), config);
   const result = f.run('cloud-database.sh');
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /isolated local lumira_next/);
+  assert.match(result.stderr, /isolated local acetal/);
   assert.equal(readFileSync(join(f.root, '.runtime/local.json'), 'utf8'), config);
   assert.equal(existsSync(join(f.root, 'mutations')), false);
 });
@@ -107,7 +107,7 @@ function userDatabaseFixture(t, version = '18') {
   if (process.platform === 'linux' && process.getuid?.() === 0)
     chownSync(join(f.root, '.runtime/cloud-postgres'), 65534, 65534);
   writeFileSync(join(f.root, '.runtime/cloud-postgres/data/PG_VERSION'), version);
-  writeFileSync(join(f.root, '.runtime/cloud.env'), `export JAVA_HOME='${f.root}/jdk'\nexport LUMIRA_CLOUD_PG_MODE=user\nexport LUMIRA_CLOUD_PG_HOME='${f.root}/pg'\n`);
+  writeFileSync(join(f.root, '.runtime/cloud.env'), `export JAVA_HOME='${f.root}/jdk'\nexport ACETAL_CLOUD_PG_MODE=user\nexport ACETAL_CLOUD_PG_HOME='${f.root}/pg'\n`);
   f.executable('pg/bin/initdb', `echo initdb >> '${f.root}/mutations'; exit 99`);
   return f;
 }

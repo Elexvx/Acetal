@@ -166,6 +166,22 @@ export function navigationPageIdForRoute(routeId: string, groups: readonly Navig
 }
 
 /**
+ * 将页签子路由归一到所属主页面；仅当主页面可访问时才归并。
+ * Canonicalize a sub-tab route to its parent anchor page when the anchor itself is accessible.
+ */
+export function canonicalTabPageIdForRoute(
+  routeId: string,
+  hasAccess: (candidateId: string) => boolean,
+): string {
+  for (const tabGroup of tabNavigationGroups) {
+    if (tabGroup.routes.includes(routeId) && routeId !== tabGroup.anchor && hasAccess(tabGroup.anchor)) {
+      return tabGroup.anchor;
+    }
+  }
+  return routeId;
+}
+
+/**
  * 先按精确路径查找运行时 PAGE，再按稳定的前端分区键查找。
  * Find a runtime PAGE by exact path first, then by its stable frontend section key.
  */

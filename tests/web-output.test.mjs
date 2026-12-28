@@ -6,7 +6,7 @@ import path from "node:path";
 import { assertNoWebSourceMapExposure } from "../scripts/verify-web-output.mjs";
 
 test("production output check accepts clean assets and rejects map files and references", () => {
-  const directory = mkdtempSync(path.join(os.tmpdir(), "lumira-web-output-"));
+  const directory = mkdtempSync(path.join(os.tmpdir(), "acetal-web-output-"));
   try {
     writeFileSync(path.join(directory, "index.html"), "<html></html>");
     mkdirSync(path.join(directory, "assets"));

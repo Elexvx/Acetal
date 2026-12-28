@@ -11,7 +11,7 @@ const context=await browser.newContext({baseURL,viewport:{width:1213,height:886}
 const page=await context.newPage();const code=`qa_browser_${Date.now()}`;let id;
 const csrf=await (await context.request.get('/api/auth/csrf')).json();
 try {
- const login=await context.request.post('/api/auth/login',{form:{username:'admin',password:config.LUMIRA_BOOTSTRAP_PASSWORD},headers:{[csrf.headerName]:csrf.token}});assert.equal(login.status(),200);
+ const login=await context.request.post('/api/auth/login',{form:{username:'admin',password:config.ACETAL_BOOTSTRAP_PASSWORD},headers:{[csrf.headerName]:csrf.token}});assert.equal(login.status(),200);
  await page.goto('/dashboard/dictionaries');
  await page.getByRole('button',{name:'导入字典',exact:true}).click();
  const drawer=page.getByRole('dialog');

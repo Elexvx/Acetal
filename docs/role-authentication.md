@@ -325,7 +325,7 @@ CAPTCHA 挑战拟 2 分钟有效，绑定会话、动作、尝试 ID 和提供�
 - 新项目：`RoleService` / `CurrentAuthorityFilter` / `IdentityConfiguration` / `SecurityConfiguration` / `PasskeyService`，证明角色与请求权限、数据库会话和主认证入口已有基础。
 - 新项目：`SecondFactorLoginService`、`SecondFactorController`、`identity/api/SecondFactorProvider`、B52 中的 `platform_second_factor_requirement` 与 `plugins/mfa` 当前源码，证明宿主策略状态和验证器后端的结构；插件迁移独立于全局初始化管理。插件前端制品和运行启用已有单独验收记录；凭据管理界面的完整人工操作仍与服务端状态机验收分开记录。
 - 新项目：`AccountEmailService` / `AccountPhoneService` / `ClientAddressResolver` 及 SMTP/SMS 队列；已有绑定不替代登录用途挑战。
-- 旧项目：`services/lumira-auth/.../AuthController` 的 login/code、wechat、second-factor、verification/providers 与 simulated-role 入口，以及 `AuthAppService` 的统一待验证和角色切换。
+- 旧项目：`services/acetal-auth/.../AuthController` 的 login/code、wechat、second-factor、verification/providers 与 simulated-role 入口，以及 `AuthAppService` 的统一待验证和角色切换。
 - 旧项目：`PermissionSnapshotService.loadGrantedRoleSnapshot` 仅允许真实已分配角色；新设计保留本人角色视角，并显式增加受真实权限约束的管理员预览规则，不能把旧入口推断为任意用户代登录。
 - [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html)：TOTP、30 秒步长与成功值不可重放；本文时间窗与恢复码参数属于产品选择。
 - [OWASP MFA 指南](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html)：因素替换需再次验证，恢复流程不能绕过原验证要求。

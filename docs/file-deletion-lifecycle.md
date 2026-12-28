@@ -10,4 +10,4 @@
 
 PostgreSQL BlobStore 对已经由状态与版本护栏标记为 `DELETING` 的对象直接删除分块，包括带有历史 `retire_after` 标记的分块；未发布或无元数据的孤立分块也会清除。永久删除可能中断尚未读取完分块的下载流。已有历史过期分块的补充清理每分钟最多执行 16 个独立的 1,000 块批次，并在批次间检查 5 秒总预算；单条 SQL 仍使用数据库自身超时。RoutedBlobStore 还会确认迁移期间的本地副本已删除，才释放配额。其他 BlobStore 必须支持幂等删除；worker 可在存储已经完成而元数据提交未完成时再次删除同一 UUID。
 
-`FileServiceTest` 和 `FileCleanupTest` 覆盖提交后删除、版本 CAS、失败保留和 worker 重试。启用 `LUMIRA_TEST_DB_URL` 时，`FilePurgeQuotaDatabaseTest` 在专属临时 schema 中验证真实 PostgreSQL 配额计数，不访问平台业务表。浏览器显示及刷新后的配额确认仍属于独立的 UI 验收。
+`FileServiceTest` 和 `FileCleanupTest` 覆盖提交后删除、版本 CAS、失败保留和 worker 重试。启用 `ACETAL_TEST_DB_URL` 时，`FilePurgeQuotaDatabaseTest` 在专属临时 schema 中验证真实 PostgreSQL 配额计数，不访问平台业务表。浏览器显示及刷新后的配额确认仍属于独立的 UI 验收。

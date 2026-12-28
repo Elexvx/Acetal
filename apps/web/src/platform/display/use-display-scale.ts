@@ -17,7 +17,7 @@ const STANDARD: DisplayScale = {
   controlHeightSM: 24,
   controlHeightLG: 40,
   formItemGap: 16,
-  siderWidth: 256,
+  siderWidth: 208,
   collapsedSiderWidth: 64,
   accountAvatarSize: 28,
 };
@@ -28,7 +28,7 @@ const QHD: DisplayScale = {
   controlHeightSM: 26,
   controlHeightLG: 42,
   formItemGap: 18,
-  siderWidth: 272,
+  siderWidth: 224,
   collapsedSiderWidth: 72,
   accountAvatarSize: 30,
 };
@@ -39,7 +39,7 @@ const FOUR_K: DisplayScale = {
   controlHeightSM: 28,
   controlHeightLG: 44,
   formItemGap: 20,
-  siderWidth: 288,
+  siderWidth: 240,
   collapsedSiderWidth: 80,
   accountAvatarSize: 32,
 };

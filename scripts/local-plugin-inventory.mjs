@@ -38,12 +38,12 @@ SELECT jsonb_build_object(
     'writablePrimary', NOT pg_is_in_recovery(),
     'flywayVersion', (
       SELECT version FROM public.flyway_schema_history
-      WHERE version = '52' AND success
+      WHERE version = '1' AND success
       ORDER BY installed_rank DESC LIMIT 1
     ),
     'flywayChecksum', (
       SELECT checksum FROM public.flyway_schema_history
-      WHERE version = '52' AND success
+      WHERE version = '1' AND success
       ORDER BY installed_rank DESC LIMIT 1
     )
   ),
@@ -103,18 +103,18 @@ function snapshotPathFor(root, snapshotPath) {
 
 export function parseLocalPluginDatabaseConfig(config) {
   if (!config || typeof config !== 'object') throw new Error('Local database configuration is missing.');
-  const rawUrl = config.LUMIRA_DB_URL;
+  const rawUrl = config.ACETAL_DB_URL;
   if (typeof rawUrl !== 'string' || !rawUrl.startsWith('jdbc:postgresql://'))
-    throw new Error('LUMIRA_DB_URL must be an explicit local PostgreSQL JDBC URL.');
+    throw new Error('ACETAL_DB_URL must be an explicit local PostgreSQL JDBC URL.');
 
   let url;
   try {
     url = new URL(rawUrl.slice('jdbc:'.length));
   } catch {
-    throw new Error('LUMIRA_DB_URL is invalid.');
+    throw new Error('ACETAL_DB_URL is invalid.');
   }
   if (url.protocol !== 'postgresql:' || url.username || url.password)
-    throw new Error('LUMIRA_DB_URL must not embed credentials.');
+    throw new Error('ACETAL_DB_URL must not embed credentials.');
 
   const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
   const loopback = host === 'localhost'
@@ -123,33 +123,33 @@ export function parseLocalPluginDatabaseConfig(config) {
   if (!loopback) throw new Error('Plugin inventory checks only allow loopback PostgreSQL hosts.');
 
   const port = url.port ? Number(url.port) : 5432;
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('LUMIRA_DB_URL port is invalid.');
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('ACETAL_DB_URL port is invalid.');
   let databaseName;
   try {
     databaseName = decodeURIComponent(url.pathname.slice(1));
   } catch {
-    throw new Error('LUMIRA_DB_URL database name is invalid.');
+    throw new Error('ACETAL_DB_URL database name is invalid.');
   }
-  if (!/^lumira(?:_[a-z0-9][a-z0-9_-]*)?$/i.test(databaseName))
-    throw new Error('Plugin inventory checks only allow explicitly named lumira databases.');
+  if (!/^acetal(?:_[a-z0-9][a-z0-9_-]*)?$/i.test(databaseName))
+    throw new Error('Plugin inventory checks only allow explicitly named acetal databases.');
   if (url.searchParams.size > 1 || (url.searchParams.size === 1 && !url.searchParams.has('sslmode')))
-    throw new Error('LUMIRA_DB_URL has unsupported query parameters.');
+    throw new Error('ACETAL_DB_URL has unsupported query parameters.');
   const sslmode = url.searchParams.get('sslmode');
   if (sslmode && !['disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full'].includes(sslmode))
-    throw new Error('LUMIRA_DB_URL sslmode is invalid.');
+    throw new Error('ACETAL_DB_URL sslmode is invalid.');
 
-  const user = config.LUMIRA_DB_USER;
+  const user = config.ACETAL_DB_USER;
   if (typeof user !== 'string' || !user.trim() || /[\r\n\0]/.test(user))
-    throw new Error('LUMIRA_DB_USER must be explicit.');
-  const password = config.LUMIRA_DB_PASSWORD;
+    throw new Error('ACETAL_DB_USER must be explicit.');
+  const password = config.ACETAL_DB_PASSWORD;
   if (typeof password !== 'string')
-    throw new Error('LUMIRA_DB_PASSWORD must be explicit in the local configuration.');
-  const psqlBin = config.PSQL_BIN ?? config.LUMIRA_PSQL_BIN ?? process.env.PSQL_BIN;
+    throw new Error('ACETAL_DB_PASSWORD must be explicit in the local configuration.');
+  const psqlBin = config.PSQL_BIN ?? config.ACETAL_PSQL_BIN ?? process.env.PSQL_BIN;
   if (psqlBin !== undefined && (typeof psqlBin !== 'string' || !psqlBin.trim() || /[\r\n\0]/.test(psqlBin)))
     throw new Error('PSQL_BIN must be a valid executable path when provided.');
-  const dockerContainer = config.LUMIRA_PSQL_DOCKER_CONTAINER ?? process.env.LUMIRA_PSQL_DOCKER_CONTAINER;
+  const dockerContainer = config.ACETAL_PSQL_DOCKER_CONTAINER ?? process.env.ACETAL_PSQL_DOCKER_CONTAINER;
   if (dockerContainer !== undefined && (typeof dockerContainer !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(dockerContainer)))
-    throw new Error('LUMIRA_PSQL_DOCKER_CONTAINER must be a valid local container name.');
+    throw new Error('ACETAL_PSQL_DOCKER_CONTAINER must be a valid local container name.');
 
   return {
     host,
@@ -208,7 +208,7 @@ function queryPostgres(connection, sql) {
   });
   if (result.error || result.status !== 0) {
     const cause = result.error?.code === 'ENOENT'
-      ? 'PostgreSQL client unavailable; set PSQL_BIN or LUMIRA_PSQL_DOCKER_CONTAINER.'
+      ? 'PostgreSQL client unavailable; set PSQL_BIN or ACETAL_PSQL_DOCKER_CONTAINER.'
       : `PostgreSQL inventory query failed (psql exit ${result.status ?? 'unknown'}).`;
     throw new Error(cause);
   }
@@ -339,7 +339,7 @@ ROLLBACK;`;
 }
 
 function pluginRootFor(root, config) {
-  const value = config.LUMIRA_PLUGINS_PATH;
+  const value = config.ACETAL_PLUGINS_PATH;
   const resolved = typeof value === 'string' && value.trim()
     ? path.resolve(root, value)
     : path.resolve(root, '.runtime', 'plugins');
@@ -495,7 +495,7 @@ function validateArtifactFiles(root, pluginsRoot, plugin) {
     if (!expectedFiles.has(relative)) throw new Error(`Unlisted file in plugin artifact ${plugin.id}@${plugin.version}: ${relative}.`);
   }
 
-  const sourceArchive = path.resolve(root, 'plugins', plugin.id, 'dist', `${plugin.id}-${plugin.version}.lumira-plugin.zip`);
+  const sourceArchive = path.resolve(root, 'plugins', plugin.id, 'dist', `${plugin.id}-${plugin.version}.acetal-plugin.zip`);
   if (existsSync(sourceArchive) && sha256(readFileSync(sourceArchive)) !== plugin.digest)
     throw new Error(`Available source archive digest mismatch for ${plugin.id}@${plugin.version}.`);
 }
@@ -543,8 +543,8 @@ function readSnapshotFromDatabase(root, config) {
     throw new Error('PostgreSQL connected to a database or role different from the explicit local configuration.');
   if (!actualDatabase.oid || !/^\d+$/.test(String(actualDatabase.oid)))
     throw new Error('PostgreSQL did not return a database identity.');
-  if (actualDatabase.flywayVersion !== '52')
-    throw new Error(`Configured database ${actualDatabase.name} is not initialized at B52.`);
+  if (actualDatabase.flywayVersion !== '1')
+    throw new Error(`Configured database ${actualDatabase.name} is not initialized at main.sql (version 1).`);
   if (actualDatabase.writablePrimary !== true)
     throw new Error(`Configured database ${actualDatabase.name} is not a writable primary.`);
   if (result.danglingInstallations.length)
@@ -611,14 +611,14 @@ export function parseLocalPluginInventorySnapshot(text, file = '<input>') {
     || isIP(host) === 4 && Number(host.split('.')[0]) === 127;
   if (!loopback
       || !Number.isInteger(database.configuredPort) || database.configuredPort < 1 || database.configuredPort > 65535
-      || typeof database.name !== 'string' || !/^lumira(?:_[a-z0-9][a-z0-9_-]*)?$/i.test(database.name)
+      || typeof database.name !== 'string' || !/^acetal(?:_[a-z0-9][a-z0-9_-]*)?$/i.test(database.name)
       || typeof database.oid !== 'string' || !/^\d+$/.test(database.oid)
       || typeof database.user !== 'string' || !database.user.trim()
       || !(database.serverAddress === null || typeof database.serverAddress === 'string' && isIP(database.serverAddress))
       || !(database.serverPort === null || Number.isInteger(database.serverPort) && database.serverPort >= 1 && database.serverPort <= 65535)
       || typeof database.serverVersionNum !== 'string' || !/^\d+$/.test(database.serverVersionNum)
       || typeof database.serverVersion !== 'string' || !database.serverVersion
-      || database.flywayVersion !== '52'
+      || database.flywayVersion !== '1'
       || !(database.flywayChecksum === null || Number.isInteger(database.flywayChecksum))
       || database.writablePrimary !== true)
     throw new Error(`Plugin inventory snapshot has an incomplete database identity: ${file}.`);

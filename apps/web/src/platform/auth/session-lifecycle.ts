@@ -9,7 +9,7 @@
  * signal retires requests; cross-tab storage values are opaque nonces only and
  * never carry an identity or credential.
  */
-export const SESSION_STORAGE_KEY = "lumira:session-invalidated";
+export const SESSION_STORAGE_KEY = "acetal:session-invalidated";
 
 export type SessionBoundary = {
   revision: number;
@@ -109,5 +109,5 @@ export function invalidateSession(broadcast = false) {
   const hadActiveIdentity = activeUserId !== undefined;
   retire(undefined, "invalidated");
   if (broadcast && hadActiveIdentity) broadcastInvalidation();
-  if (typeof window !== "undefined") window.dispatchEvent(new Event("lumira:session-invalidated"));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("acetal:session-invalidated"));
 }

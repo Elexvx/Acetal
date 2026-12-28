@@ -1,6 +1,6 @@
 # 架构决策记录 · 2026-09-29
 
-来源：对 `lumira-next` 的代码与架构审查（基线提交 `5f3ee7c`）。每一项给出**结论**、**理由**与**重新评估的触发条件**。
+来源：对 `acetal` 的代码与架构审查（基线提交 `5f3ee7c`）。每一项给出**结论**、**理由**与**重新评估的触发条件**。
 状态说明：已落地＝代码已改并验证；已裁决＝有意不改，附触发条件。
 
 ## D1 文件二进制存储：保留 PostgreSQL，经 `BlobStore` 演进（已裁决）
@@ -53,7 +53,7 @@
 
 | 项 | 结果 |
 |---|---|
-| 后端 `mvn test`（含 PostgreSQL 集成测试，`LUMIRA_TEST_DB_URL`） | 380 通过 / 0 失败 / 0 跳过 |
+| 后端 `mvn test`（含 PostgreSQL 集成测试，`ACETAL_TEST_DB_URL`） | 380 通过 / 0 失败 / 0 跳过 |
 | 前端 `node --test tests/*.test.mjs` | 23/23 通过 |
 | 前端 `pnpm typecheck` | 通过 |
 | `spotless:check`（ratchet） | 通过；反向验证可拦截违规 |

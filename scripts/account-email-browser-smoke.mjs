@@ -10,7 +10,7 @@ const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXECU
 const context=await browser.newContext({baseURL:'http://127.0.0.1:8010',viewport:{width:1213,height:886}});
 try{
  sql(`INSERT INTO platform_user(id,username,display_name,password_hash) SELECT '${id}','${username}','Email Browser QA',password_hash FROM platform_user WHERE username='admin'`);
- const csrf=await(await context.request.get('/api/auth/csrf')).json();assert.equal((await context.request.post('/api/auth/login',{form:{username,password:config.LUMIRA_BOOTSTRAP_PASSWORD},headers:{[csrf.headerName]:csrf.token}})).status(),200);
+ const csrf=await(await context.request.get('/api/auth/csrf')).json();assert.equal((await context.request.post('/api/auth/login',{form:{username,password:config.ACETAL_BOOTSTRAP_PASSWORD},headers:{[csrf.headerName]:csrf.token}})).status(),200);
  const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.goto('/dashboard/home');await p.locator('.pro-account-trigger').click();await p.getByRole('menuitem',{name:'个人资料',exact:true}).click();
  await p.waitForURL('**/dashboard/account-security');

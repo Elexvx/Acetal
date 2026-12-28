@@ -1,10 +1,11 @@
 "use client";
 
-import { Button, Popconfirm, App } from "antd";
+import { Button, App } from "antd";
 import { useEffect, useRef } from "react";
 import { apiBlob } from "@/platform/api/client";
 import { messageKeyFor } from "@/platform/api/errors";
 import { currentSessionRevision } from "@/platform/auth/session-lifecycle";
+import { useCenteredModalConfirm } from "@/platform/components/use-centered-modal-confirm";
 import { downloadBlob } from "@/platform/files/download-blob";
 import { usePreferences } from "@/platform/providers";
 
@@ -19,9 +20,11 @@ export function FileDownloadAction({ href, fileName, label, confirmation, confir
   disabled?: boolean;
 }) {
   const pending = useRef(false);
+  const openRef = useRef(false);
   const controller = useRef<AbortController | null>(null);
   const { t } = usePreferences();
   const { message } = App.useApp();
+  const confirm = useCenteredModalConfirm();
 
   useEffect(() => () => {
     controller.current?.abort();
@@ -48,14 +51,18 @@ export function FileDownloadAction({ href, fileName, label, confirmation, confir
     }
   }
 
-  return <Popconfirm
-    title={confirmation}
-    okText={confirmText}
-    cancelText={cancelText}
-    onConfirm={startDownload}
-    // Escape the fixed table cell's stacking and overflow boundaries.
-    getPopupContainer={() => document.body}
-  >
-    <Button type="link" disabled={disabled}>{label}</Button>
-  </Popconfirm>;
+  function requestDownload() {
+    if (disabled || pending.current || openRef.current) return;
+    openRef.current = true;
+    confirm({
+      title: confirmation,
+      okText: confirmText,
+      cancelText,
+      maskClosable: false,
+      afterClose: () => { openRef.current = false; },
+      onOk: startDownload,
+    });
+  }
+
+  return <Button type="link" disabled={disabled} onClick={requestDownload}>{label}</Button>;
 }

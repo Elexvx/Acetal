@@ -20,7 +20,7 @@ const composeFile = path.join(root, "deploy", "office-worker.compose.yml");
 function paths(profile) {
   if (!/^[a-z0-9-]{1,24}$/.test(profile)) throw new Error("Invalid Office worker profile.");
   return {
-    project: `lumira-office-${ownerId}-${profile}`,
+    project: `acetal-office-${ownerId}-${profile}`,
     config: path.join(privateDir, `${profile}.json`),
   };
 }
@@ -112,7 +112,7 @@ function verifyWorkerContainers({
       [
         "inspect",
         "--format",
-        '{{.Name}}|{{index .Config.Labels "com.docker.compose.project"}}|{{index .Config.Labels "com.docker.compose.service"}}|{{index .Config.Labels "com.lumira.office-worker.owner"}}|{{index .Config.Labels "com.lumira.office-worker.profile"}}|{{.State.Running}}|{{json .NetworkSettings.Networks}}',
+        '{{.Name}}|{{index .Config.Labels "com.docker.compose.project"}}|{{index .Config.Labels "com.docker.compose.service"}}|{{index .Config.Labels "com.acetal.office-worker.owner"}}|{{index .Config.Labels "com.acetal.office-worker.profile"}}|{{.State.Running}}|{{json .NetworkSettings.Networks}}',
         id,
       ],
       { stdio: "pipe" },
@@ -187,7 +187,7 @@ function retireLegacyUnlabeledNetwork({
       "network",
       "inspect",
       "--format",
-      '{{.Name}}|{{index .Labels "com.docker.compose.project"}}|{{index .Labels "com.docker.compose.network"}}|{{index .Labels "com.lumira.office-worker.owner"}}|{{index .Labels "com.lumira.office-worker.profile"}}|{{json .Containers}}',
+      '{{.Name}}|{{index .Labels "com.docker.compose.project"}}|{{index .Labels "com.docker.compose.network"}}|{{index .Labels "com.acetal.office-worker.owner"}}|{{index .Labels "com.acetal.office-worker.profile"}}|{{json .Containers}}',
       name,
     ],
     { env, stdio: "pipe" },
@@ -244,7 +244,7 @@ function verifyManagedNetwork({
       "network",
       "inspect",
       "--format",
-      '{{.Name}}|{{.Internal}}|{{index .Labels "com.docker.compose.project"}}|{{index .Labels "com.docker.compose.network"}}|{{index .Labels "com.lumira.office-worker.owner"}}|{{index .Labels "com.lumira.office-worker.profile"}}',
+      '{{.Name}}|{{.Internal}}|{{index .Labels "com.docker.compose.project"}}|{{index .Labels "com.docker.compose.network"}}|{{index .Labels "com.acetal.office-worker.owner"}}|{{index .Labels "com.acetal.office-worker.profile"}}',
       name,
     ],
     { env, stdio: "pipe" },
@@ -276,11 +276,18 @@ function verifyManagedNetwork({
   }
 }
 
-function requireDocker() {
+export function isDockerAvailable() {
   try {
     run("docker", ["compose", "version"]);
     run("docker", ["info", "--format", "{{.ServerVersion}}"]);
+    return true;
   } catch {
+    return false;
+  }
+}
+
+function requireDocker() {
+  if (!isDockerAvailable()) {
     throw new Error(
       "Office previews require a running Docker Engine with Docker Compose v2; start or install Docker, then retry.",
     );
@@ -306,9 +313,9 @@ export async function startOfficeWorker({
   profile = "local",
   hostPort = 18091,
   testMode = false,
-  containerName = `lumira-office-${ownerId}-${profile}`,
-  networkName = `lumira-office-${ownerId}-${profile}-private`,
-  image = `lumira-office-worker:${ownerId}-${profile}`,
+  containerName = `acetal-office-${ownerId}-${profile}`,
+  networkName = `acetal-office-${ownerId}-${profile}-private`,
+  image = `acetal-office-worker:${ownerId}-${profile}`,
   externalNetwork = false,
   buildImage,
   logFile = null,
@@ -334,7 +341,7 @@ export async function startOfficeWorker({
   const networkOverrideFile = path.join(privateDir, `${profile}-network.compose.yml`);
   const networkOverride = externalNetwork
     ? "    external: true\n"
-    : `    internal: true\n    labels:\n      com.lumira.office-worker.owner: "${ownerId}"\n      com.lumira.office-worker.profile: "${profile}"\n`;
+    : `    internal: true\n    labels:\n      com.acetal.office-worker.owner: "${ownerId}"\n      com.acetal.office-worker.profile: "${profile}"\n`;
   writeFileSync(
     networkOverrideFile,
     `networks:\n  office-worker:\n${networkOverride}`,
@@ -343,17 +350,17 @@ export async function startOfficeWorker({
   chmodSync(networkOverrideFile, 0o600);
   const env = {
     ...process.env,
-    LUMIRA_OFFICE_WORKER_TOKEN: token,
-    LUMIRA_OFFICE_WORKER_TEST_MODE: testMode ? "true" : "false",
-    LUMIRA_OFFICE_WORKER_HOST_PORT: String(hostPort),
-    LUMIRA_OFFICE_WORKER_CONTAINER_NAME: containerName,
-    LUMIRA_OFFICE_WORKER_NETWORK: networkName,
-    LUMIRA_OFFICE_WORKER_INGRESS_CONTAINER_NAME: privateConfig.ingressContainerName,
-    LUMIRA_OFFICE_WORKER_INGRESS_NETWORK: privateConfig.ingressNetworkName,
-    LUMIRA_OFFICE_WORKER_IMAGE: image,
-    LUMIRA_OFFICE_WORKER_NETWORK_EXTERNAL: externalNetwork ? "true" : "false",
-    LUMIRA_OFFICE_WORKER_OWNER: ownerId,
-    LUMIRA_OFFICE_WORKER_PROFILE: profile,
+    ACETAL_OFFICE_WORKER_TOKEN: token,
+    ACETAL_OFFICE_WORKER_TEST_MODE: testMode ? "true" : "false",
+    ACETAL_OFFICE_WORKER_HOST_PORT: String(hostPort),
+    ACETAL_OFFICE_WORKER_CONTAINER_NAME: containerName,
+    ACETAL_OFFICE_WORKER_NETWORK: networkName,
+    ACETAL_OFFICE_WORKER_INGRESS_CONTAINER_NAME: privateConfig.ingressContainerName,
+    ACETAL_OFFICE_WORKER_INGRESS_NETWORK: privateConfig.ingressNetworkName,
+    ACETAL_OFFICE_WORKER_IMAGE: image,
+    ACETAL_OFFICE_WORKER_NETWORK_EXTERNAL: externalNetwork ? "true" : "false",
+    ACETAL_OFFICE_WORKER_OWNER: ownerId,
+    ACETAL_OFFICE_WORKER_PROFILE: profile,
   };
   const compose = ["compose", "-p", project, "-f", composeFile, "-f", networkOverrideFile];
   const existingContainers = verifyWorkerContainers({
@@ -408,7 +415,7 @@ export async function startOfficeWorker({
   });
   let shouldBuild = buildImage;
   if (shouldBuild === undefined) {
-    if (process.env.LUMIRA_OFFICE_WORKER_REBUILD === "1") {
+    if (process.env.ACETAL_OFFICE_WORKER_REBUILD === "1") {
       shouldBuild = true;
     } else {
       try {
@@ -476,34 +483,40 @@ export async function startOfficeWorker({
   return { url, token };
 }
 
-export async function stopOfficeWorker(profile = "local", { logFile = null } = {}) {
+export async function stopOfficeWorker(
+  profile = "local",
+  { logFile = null, allowMissingDocker = false } = {},
+) {
   const { project, config } = paths(profile);
-  if (!existsSync(config)) return;
+  if (!existsSync(config)) return { skipped: false };
   const value = JSON.parse(readFileSync(config, "utf8"));
   if (value.ownerId !== ownerId)
     throw new Error("Office worker configuration ownership did not match this checkout; nothing was stopped.");
   if (typeof value.token !== "string" || !/^[a-f0-9]{96}$/.test(value.token))
     throw new Error("Invalid private Office worker configuration; nothing was stopped.");
   const { token } = value;
+  if (allowMissingDocker && !isDockerAvailable()) {
+    return { skipped: true, reason: "docker_unavailable" };
+  }
   requireDocker();
-  const containerName = value.containerName ?? `lumira-next-office-worker-${profile}`;
-  const networkName = value.networkName ?? `lumira-office-${ownerId}-${profile}-private`;
+  const containerName = value.containerName ?? `acetal-office-worker-${profile}`;
+  const networkName = value.networkName ?? `acetal-office-${ownerId}-${profile}-private`;
   const ingressContainerName = value.ingressContainerName ?? `${containerName}-ingress`;
   const ingressNetworkName = value.ingressNetworkName ?? `${networkName}-ingress`;
   const composeEnv = {
     ...process.env,
-    LUMIRA_OFFICE_WORKER_TOKEN: token,
-    LUMIRA_OFFICE_WORKER_TEST_MODE: value.testMode ? "true" : "false",
-    LUMIRA_OFFICE_WORKER_HOST_PORT: String(value.hostPort ?? 18091),
-    LUMIRA_OFFICE_WORKER_CONTAINER_NAME: containerName,
-    LUMIRA_OFFICE_WORKER_INGRESS_CONTAINER_NAME: ingressContainerName,
-    LUMIRA_OFFICE_WORKER_NETWORK: networkName,
-    LUMIRA_OFFICE_WORKER_INGRESS_NETWORK: ingressNetworkName,
-    LUMIRA_OFFICE_WORKER_IMAGE:
-      value.image ?? `lumira-office-worker:${ownerId}-${profile}`,
-    LUMIRA_OFFICE_WORKER_NETWORK_EXTERNAL: value.externalNetwork ? "true" : "false",
-    LUMIRA_OFFICE_WORKER_OWNER: ownerId,
-    LUMIRA_OFFICE_WORKER_PROFILE: profile,
+    ACETAL_OFFICE_WORKER_TOKEN: token,
+    ACETAL_OFFICE_WORKER_TEST_MODE: value.testMode ? "true" : "false",
+    ACETAL_OFFICE_WORKER_HOST_PORT: String(value.hostPort ?? 18091),
+    ACETAL_OFFICE_WORKER_CONTAINER_NAME: containerName,
+    ACETAL_OFFICE_WORKER_INGRESS_CONTAINER_NAME: ingressContainerName,
+    ACETAL_OFFICE_WORKER_NETWORK: networkName,
+    ACETAL_OFFICE_WORKER_INGRESS_NETWORK: ingressNetworkName,
+    ACETAL_OFFICE_WORKER_IMAGE:
+      value.image ?? `acetal-office-worker:${ownerId}-${profile}`,
+    ACETAL_OFFICE_WORKER_NETWORK_EXTERNAL: value.externalNetwork ? "true" : "false",
+    ACETAL_OFFICE_WORKER_OWNER: ownerId,
+    ACETAL_OFFICE_WORKER_PROFILE: profile,
   };
   const networkOverrideFile = path.join(privateDir, `${profile}-network.compose.yml`);
   const compose = ["compose", "-p", project, "-f", composeFile];

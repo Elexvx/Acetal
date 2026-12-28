@@ -29,6 +29,37 @@ export const accountSettingsRouteIds = [
 
 export type AccountSettingsRouteId = (typeof accountSettingsRouteIds)[number];
 
+export const ACCOUNT_SETTINGS_CANONICAL_ROUTE: AccountSettingsRouteId = "account-security";
+
+export const accountSettingsTabByRoute = {
+  "account-profile": "profile",
+  "account-security": "profile",
+  "account-authentication-security": "security",
+  "account-role-preview": "role-preview",
+  "account-wechat": "wechat",
+  "account-password": "password",
+  "account-sessions": "sessions",
+} as const satisfies Record<AccountSettingsRouteId, string>;
+
+export type AccountSettingsTabKey = (typeof accountSettingsTabByRoute)[AccountSettingsRouteId];
+
+export const accountSettingsRouteByTab = {
+  profile: "account-security",
+  security: "account-authentication-security",
+  "role-preview": "account-role-preview",
+  wechat: "account-wechat",
+  password: "account-password",
+  sessions: "account-sessions",
+} as const satisfies Record<AccountSettingsTabKey, AccountSettingsRouteId>;
+
 export function isAccountSettingsRoute(routeId: string): routeId is AccountSettingsRouteId {
   return accountSettingsRouteIds.includes(routeId as AccountSettingsRouteId);
+}
+
+export function resolveAccountSettingsRouteFromHash(hash: string): AccountSettingsRouteId {
+  const rawTab = new URLSearchParams(hash.replace(/^#/, "")).get("tab");
+  if (rawTab && Object.hasOwn(accountSettingsRouteByTab, rawTab)) {
+    return accountSettingsRouteByTab[rawTab as AccountSettingsTabKey];
+  }
+  return ACCOUNT_SETTINGS_CANONICAL_ROUTE;
 }

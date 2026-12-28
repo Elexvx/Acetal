@@ -9,6 +9,8 @@ import { Providers } from "@/platform/providers";
 import {
   PREFERENCES_COOKIE,
   parsePreferences,
+  resolveEffectiveDark,
+  resolveSystemDark,
   type PreferencesValue,
 } from "@/platform/preferences/model";
 import "./app/globals.css";
@@ -26,8 +28,9 @@ function RuntimeRoot({ children }: { children: ReactNode }) {
   const [bootstrap] = useState<{ preferences: PreferencesValue; hasSaved: boolean }>(() => {
     const saved = readCookie(PREFERENCES_COOKIE);
     const preferences = parsePreferences(saved);
+    const effectiveDark = resolveEffectiveDark(preferences.themeMode, resolveSystemDark());
     document.documentElement.lang = preferences.locale;
-    document.documentElement.dataset.theme = preferences.dark ? "dark" : "light";
+    document.documentElement.dataset.theme = effectiveDark ? "dark" : "light";
     return { preferences, hasSaved: Boolean(saved) };
   });
 

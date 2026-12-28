@@ -10,18 +10,18 @@ import test from "node:test";
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scriptsPath = path.join(repositoryRoot, "scripts");
 const targetSessionId = "123e4567-e89b-42d3-a456-426614174000";
-const targetSessionCookie = `LUMIRA_NEXT_SESSION=${Buffer.from(targetSessionId).toString("base64")}`;
+const targetSessionCookie = `ACETAL_SESSION=${Buffer.from(targetSessionId).toString("base64")}`;
 
 function temporaryConfig(directory) {
   const file = path.join(directory, "smoke-config.json");
   writeFileSync(
     file,
     JSON.stringify({
-      LUMIRA_DB_URL: "jdbc:postgresql://127.0.0.1:6543/lumira_qa_fixture?sslmode=disable",
-      LUMIRA_DB_USER: "fixture_user",
-      LUMIRA_DB_PASSWORD: "fixture-only-password",
-      LUMIRA_BOOTSTRAP_PASSWORD: "fixture-login-password",
-      LUMIRA_QA_RUN_TOKEN: "123e4567-e89b-42d3-a456-426614174000",
+      ACETAL_DB_URL: "jdbc:postgresql://127.0.0.1:6543/acetal_qa_fixture?sslmode=disable",
+      ACETAL_DB_USER: "fixture_user",
+      ACETAL_DB_PASSWORD: "fixture-only-password",
+      ACETAL_BOOTSTRAP_PASSWORD: "fixture-login-password",
+      ACETAL_QA_RUN_TOKEN: "123e4567-e89b-42d3-a456-426614174000",
     }),
   );
   chmodSync(file, 0o600);
@@ -32,7 +32,7 @@ function fakePsql(directory) {
   const file = path.join(directory, "fake-psql.py");
   writeFileSync(
     file,
-    "#!/usr/bin/env python3\nimport json, os, re, sys\nstatement=sys.stdin.read()\nif 'public.lumira_qa_fixture_guard' in statement:\n print(os.environ['LUMIRA_QA_RUN_TOKEN'] + '|isolated-security-qa')\nelif 'public.spring_session' in statement:\n match=re.search(r\"session_id\\s*=\\s*'([^']+)'\", statement)\n print('t' if match and match.group(1)==os.environ['LUMIRA_QA_TARGET_SESSION_ID'] else 'f')\nelse:\n print(json.dumps({'args':sys.argv[1:],'passwordConfigured':bool(os.environ.get('PGPASSWORD'))}))\n",
+    "#!/usr/bin/env python3\nimport json, os, re, sys\nstatement=sys.stdin.read()\nif 'public.acetal_qa_fixture_guard' in statement:\n print(os.environ['ACETAL_QA_RUN_TOKEN'] + '|isolated-security-qa')\nelif 'public.spring_session' in statement:\n match=re.search(r\"session_id\\s*=\\s*'([^']+)'\", statement)\n print('t' if match and match.group(1)==os.environ['ACETAL_QA_TARGET_SESSION_ID'] else 'f')\nelse:\n print(json.dumps({'args':sys.argv[1:],'passwordConfigured':bool(os.environ.get('PGPASSWORD'))}))\n",
   );
   chmodSync(file, 0o700);
   return file;
@@ -58,7 +58,7 @@ function runPython(source, env) {
 }
 
 async function runWithHttpMock(handle, source) {
-  const directory = mkdtempSync(path.join(tmpdir(), "lumira-smoke-http-mock-"));
+  const directory = mkdtempSync(path.join(tmpdir(), "acetal-smoke-http-mock-"));
   const configFile = temporaryConfig(directory);
   const psqlFile = fakePsql(directory);
   const requests = [];
@@ -70,8 +70,8 @@ async function runWithHttpMock(handle, source) {
       method: request.method,
       path: request.url,
       accept: request.headers.accept ?? null,
-      revision: request.headers["x-lumira-authorization-context-revision"] ?? null,
-      preview: request.headers["x-lumira-role-preview-token"] ?? null,
+      revision: request.headers["x-acetal-authorization-context-revision"] ?? null,
+      preview: request.headers["x-acetal-role-preview-token"] ?? null,
       cookie: request.headers.cookie ?? null,
     };
     requests.push(summary);
@@ -82,11 +82,11 @@ async function runWithHttpMock(handle, source) {
   const address = server.address();
   const env = {
     ...process.env,
-    LUMIRA_SMOKE_CONFIG: configFile,
+    ACETAL_SMOKE_CONFIG: configFile,
     BASE_URL: `http://127.0.0.1:${address.port}/`,
     PSQL_BIN: psqlFile,
-    LUMIRA_QA_RUN_TOKEN: "123e4567-e89b-42d3-a456-426614174000",
-    LUMIRA_QA_TARGET_SESSION_ID: targetSessionId,
+    ACETAL_QA_RUN_TOKEN: "123e4567-e89b-42d3-a456-426614174000",
+    ACETAL_QA_TARGET_SESSION_ID: targetSessionId,
     PYTHONPATH: scriptsPath,
   };
   try {
@@ -99,7 +99,7 @@ async function runWithHttpMock(handle, source) {
 }
 
 test("shared smoke support reuses HTTP, cookies, CSRF, and configured database routing", async () => {
-  const directory = mkdtempSync(path.join(tmpdir(), "lumira-smoke-support-"));
+  const directory = mkdtempSync(path.join(tmpdir(), "acetal-smoke-support-"));
   const configFile = temporaryConfig(directory);
   const fakePsqlFile = fakePsql(directory);
 
@@ -113,7 +113,7 @@ test("shared smoke support reuses HTTP, cookies, CSRF, and configured database r
       path: request.url,
       accept: request.headers.accept ?? null,
       csrf: request.headers["x-smoke-csrf"] ?? null,
-      revision: request.headers["x-lumira-authorization-context-revision"] ?? null,
+      revision: request.headers["x-acetal-authorization-context-revision"] ?? null,
       cookie: request.headers.cookie ?? null,
       bodyLength: body.length,
     };
@@ -185,11 +185,11 @@ test("shared smoke support reuses HTTP, cookies, CSRF, and configured database r
   try {
     const env = {
       ...process.env,
-      LUMIRA_SMOKE_CONFIG: configFile,
+      ACETAL_SMOKE_CONFIG: configFile,
       BASE_URL: baseURL,
       PSQL_BIN: fakePsqlFile,
-      LUMIRA_QA_RUN_TOKEN: "123e4567-e89b-42d3-a456-426614174000",
-      LUMIRA_QA_TARGET_SESSION_ID: targetSessionId,
+      ACETAL_QA_RUN_TOKEN: "123e4567-e89b-42d3-a456-426614174000",
+      ACETAL_QA_TARGET_SESSION_ID: targetSessionId,
       PYTHONPATH: scriptsPath,
     };
     const result = await runPython(
@@ -199,7 +199,7 @@ test("shared smoke support reuses HTTP, cookies, CSRF, and configured database r
         "connection = client()",
         "denied = call(connection, '/denied')",
         "missing = call(connection, '/missing')",
-        "login_status = login(connection, 'fixture-user', config['LUMIRA_BOOTSTRAP_PASSWORD'])",
+        "login_status = login(connection, 'fixture-user', config['ACETAL_BOOTSTRAP_PASSWORD'])",
         "write_result = write(connection, '/test/write', 'POST', {'sample': 'value'})",
         "psql_result = json.loads(sql('SELECT fixture'))",
         "print(json.dumps({'baseURL': BASE_URL, 'configPath': str(config_path()), 'denied': [denied[0], denied[1].decode()], 'missing': [missing[0], missing[1].decode()], 'login': login_status, 'write': [write_result[0], write_result[1].decode()], 'cookieCount': len(cookie_jar(connection)), 'psql': psql_result}))",
@@ -228,7 +228,7 @@ test("shared smoke support reuses HTTP, cookies, CSRF, and configured database r
       "-U",
       "fixture_user",
       "-d",
-      "lumira_qa_fixture",
+      "acetal_qa_fixture",
       "-v",
       "ON_ERROR_STOP=1",
     ]);
@@ -336,8 +336,8 @@ test("smoke calls refresh and retry once only for an exact stale-context respons
     "generic = call(connection, '/generic-conflict')",
     "unauthorized = call(connection, '/unauthorized')",
     "unavailable = call(connection, '/unavailable')",
-    "explicit_revision = call(connection, '/explicit-revision', headers={'X-Lumira-Authorization-Context-Revision': 'caller-revision'})",
-    "explicit_preview = call(connection, '/explicit-preview', headers={'X-Lumira-Role-Preview-Token': 'caller-preview'})",
+    "explicit_revision = call(connection, '/explicit-revision', headers={'X-Acetal-Authorization-Context-Revision': 'caller-revision'})",
+    "explicit_preview = call(connection, '/explicit-preview', headers={'X-Acetal-Role-Preview-Token': 'caller-preview'})",
     "print(json.dumps({'login': login_status, 'retried': retried[0], 'generic': generic[0], 'unauthorized': unauthorized[0], 'unavailable': unavailable[0], 'explicitRevision': explicit_revision[0], 'explicitPreview': explicit_preview[0]}))",
   ].join("\n"));
 
@@ -515,7 +515,7 @@ test("switching login identity refreshes revision and logout clears cached ident
 
 test("smoke support refuses to fall back to the legacy local config", async () => {
   const env = { ...process.env, PYTHONPATH: scriptsPath };
-  delete env.LUMIRA_SMOKE_CONFIG;
+  delete env.ACETAL_SMOKE_CONFIG;
   const result = await runPython("import smoke_support", env);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /explicit private QA config; refusing the legacy local config/);

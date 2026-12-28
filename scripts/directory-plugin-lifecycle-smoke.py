@@ -8,7 +8,7 @@ from plugin_lifecycle_support import preserve_plugin
 from smoke_support import client, call, login, write, sql, config, token
 
 admin = client()
-assert login(admin, "admin", config["LUMIRA_BOOTSTRAP_PASSWORD"]) == 200
+assert login(admin, "admin", config["ACETAL_BOOTSTRAP_PASSWORD"]) == 200
 
 
 def api(path, method="GET", data=None, expected=200, connection=None):
@@ -56,7 +56,7 @@ try:
         "fileQuotaBytesLimit": 987654321, "fileQuotaFilesLimit": 17}, 201)
     user = api("/platform/users", "POST", {
         "username": "qa_dir_" + suffix, "displayName": "QA retained directory user",
-        "password": config["LUMIRA_BOOTSTRAP_PASSWORD"]}, 201)
+        "password": config["ACETAL_BOOTSTRAP_PASSWORD"]}, 201)
     parent = api("/platform/organizations", "POST", {
         "code": "qa_parent_" + suffix, "name": "QA retained organization", "enabled": True, "sortNo": 3}, 201)
     child = api("/platform/organizations", "POST", {
@@ -68,7 +68,7 @@ try:
         "version": membership["version"], "roleIds": [role["id"]]})
     scoped = client()
     connections.append(scoped)
-    assert login(scoped, user["username"], config["LUMIRA_BOOTSTRAP_PASSWORD"]) == 200
+    assert login(scoped, user["username"], config["ACETAL_BOOTSTRAP_PASSWORD"]) == 200
     assert role["id"] in api(f'/platform/users/{user["id"]}/roles', connection=scoped)["roleIds"]
     api("/platform/roles", expected=403, connection=scoped)
     admin_id = api("/auth/me")["userId"]
@@ -110,7 +110,7 @@ try:
     assert api("/platform/monitoring/summary")["database"]["status"]
     restored_session = client()
     connections.append(restored_session)
-    assert login(restored_session, user["username"], config["LUMIRA_BOOTSTRAP_PASSWORD"]) == 200
+    assert login(restored_session, user["username"], config["ACETAL_BOOTSTRAP_PASSWORD"]) == 200
     preserve_plugin(admin, "directory", "install")
     for table, digest in before.items():
         assert retain_digest(table) == digest, "Reinstall changed " + table
@@ -124,7 +124,7 @@ try:
     assert status == 200 and pdf.startswith(b"%PDF"), (status, pdf[:200])
     for dependent in reversed(removed_dependencies):
         preserve_plugin(admin, dependent, "install")
-    fixture = {"runToken": config["LUMIRA_QA_RUN_TOKEN"], "username": user["username"], "userId": user["id"],
+    fixture = {"runToken": config["ACETAL_QA_RUN_TOKEN"], "username": user["username"], "userId": user["id"],
                "roleName": role["name"], "organizationName": parent["name"], "templateName": template["name"]}
     Path(".runtime/architecture-fix").mkdir(parents=True, exist_ok=True)
     Path(".runtime/architecture-fix/directory-fixture.json").write_text(json.dumps(fixture))

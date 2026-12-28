@@ -52,9 +52,9 @@ least one sets `0`, that effective dimension is unlimited. A null value adds no 
 the system default applies only when every active role leaves that dimension null. Role limits
 may exceed the system default.
 
-The system fallback uses `LUMIRA_FILES_DEFAULT_BYTES` and
-`LUMIRA_FILES_DEFAULT_COUNT`; the existing `LUMIRA_FILES_MAXIMUM_BYTES` and
-`LUMIRA_FILES_MAXIMUM_COUNT` names remain accepted as aliases. Quota values must be
+The system fallback uses `ACETAL_FILES_DEFAULT_BYTES` and
+`ACETAL_FILES_DEFAULT_COUNT`; the existing `ACETAL_FILES_MAXIMUM_BYTES` and
+`ACETAL_FILES_MAXIMUM_COUNT` names remain accepted as aliases. Quota values must be
 non-negative safe integers so the browser can display and submit them without precision
 loss; this supported numeric range is not a product hard cap.
 

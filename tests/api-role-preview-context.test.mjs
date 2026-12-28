@@ -78,7 +78,7 @@ test("public reads omit session credentials and revision while private and auth 
       url,
       method: init.method?.toUpperCase() ?? "GET",
       credentials: init.credentials,
-      revision: new Headers(init.headers).get("X-Lumira-Authorization-Context-Revision"),
+      revision: new Headers(init.headers).get("X-Acetal-Authorization-Context-Revision"),
     });
     return ["HEAD", "POST"].includes(init.method?.toUpperCase())
       ? new Response(null, { status: 204 })
@@ -112,8 +112,8 @@ test("role-preview POST notifies once when its authorization revision changes", 
 
   await api("/account/role-preview", { method: "POST", body: "{}" });
 
-  assert.deepEqual(notifications.events, ["lumira:authorization-context-refresh"]);
-  assert.deepEqual(notifications.messages, [{ channel: "lumira:authorization-context", message: { revision: "revision-2" } }]);
+  assert.deepEqual(notifications.events, ["acetal:authorization-context-refresh"]);
+  assert.deepEqual(notifications.messages, [{ channel: "acetal:authorization-context", message: { revision: "revision-2" } }]);
   assert.equal(shouldRefreshAuthorizationContextRevision("revision-2", "revision-1", "revision-1"), true);
   assert.equal(shouldRefreshAuthorizationContextRevision("revision-2", "revision-2", "revision-1"), false);
   assert.equal(shouldRefreshAuthorizationContextRevision("revision-2", "revision-1", "revision-2"), false);
@@ -134,12 +134,12 @@ test("blocked preview 403s on private reads request one session refresh and sett
 
   const firstWave = await Promise.allSettled(Array.from({ length: 20 }, (_, index) => api(`/account/locale?wave=active-${index}`)));
   assert.ok(firstWave.every(result => result.status === "rejected"));
-  assert.deepEqual(notifications.events, ["lumira:authorization-context-refresh"]);
+  assert.deepEqual(notifications.events, ["acetal:authorization-context-refresh"]);
 
   setAuthorizationContext(blocked);
   const blockedWave = await Promise.allSettled(Array.from({ length: 20 }, (_, index) => api(`/account/locale?wave=blocked-${index}`)));
   assert.ok(blockedWave.every(result => result.status === "rejected"));
-  assert.deepEqual(notifications.events, ["lumira:authorization-context-refresh"]);
+  assert.deepEqual(notifications.events, ["acetal:authorization-context-refresh"]);
   assert.equal(hasAuthorizationContextChanged(blocked, blocked), false);
   assert.equal(hasAuthorizationContextChanged(active, blocked), true);
 });
@@ -159,8 +159,8 @@ test("BLOCKED preview can still exit and broadcasts the fresh non-preview contex
 
   assert.equal(getAuthorizationContext()?.revision, "revision-exited");
   assert.equal(isRolePreviewReadOnly(), false);
-  assert.deepEqual(notifications.events, ["lumira:authorization-context-refresh"]);
-  assert.deepEqual(notifications.messages, [{ channel: "lumira:authorization-context", message: { revision: "revision-exited" } }]);
+  assert.deepEqual(notifications.events, ["acetal:authorization-context-refresh"]);
+  assert.deepEqual(notifications.messages, [{ channel: "acetal:authorization-context", message: { revision: "revision-exited" } }]);
 });
 
 test("mutation and upload keep the revision captured before delayed CSRF and never replay stale writes", async t => {
@@ -204,6 +204,6 @@ test("mutation and upload keep the revision captured before delayed CSRF and nev
   await assert.rejects(binaryUpload, error => error instanceof ApiError && error.status === 409);
 
   assert.equal(businessCalls.length, 2);
-  assert.deepEqual(businessCalls.map(call => call.headers.get("X-Lumira-Authorization-Context-Revision")), ["revision-a", "revision-b"]);
+  assert.deepEqual(businessCalls.map(call => call.headers.get("X-Acetal-Authorization-Context-Revision")), ["revision-a", "revision-b"]);
   assert.ok(businessCalls.every(call => call.headers.get("X-CSRF-TOKEN") === "fresh-token"));
 });

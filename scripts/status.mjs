@@ -91,7 +91,7 @@ if (localRuntime?.pinned) {
 
 const backendPort = (() => {
   try {
-    return parsePort(config.LUMIRA_PORT ?? "8090", "LUMIRA_PORT");
+    return parsePort(config.ACETAL_PORT ?? "8090", "ACETAL_PORT");
   } catch {
     return localRuntime?.pin?.ports?.backend ?? 8090;
   }
@@ -101,8 +101,8 @@ const checks = [
   ["frontend", "http://127.0.0.1:8010/user/login"],
 ];
 let workerUrl = localRuntime?.pinned
-  ? config.LUMIRA_OFFICE_WORKER_URL
-  : process.env.LUMIRA_OFFICE_WORKER_URL;
+  ? config.ACETAL_OFFICE_WORKER_URL
+  : process.env.ACETAL_OFFICE_WORKER_URL;
 if (!workerUrl && existsSync(localWorkerConfig)) {
   workerUrl = readJson(localWorkerConfig, {})?.url;
 }

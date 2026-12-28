@@ -1,0 +1,145 @@
+.captcha-settings-page {
+  min-width: 0;
+  max-width: 680px;
+}
+
+.captcha-settings-page > .captcha-settings-readiness {
+  margin-block-end: 16px;
+}
+
+.captcha-settings-form .captcha-config-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.captcha-settings-form .captcha-service-section,
+.captcha-settings-form .captcha-policies-section {
+  min-width: 0;
+}
+
+.captcha-settings-form .captcha-service-row {
+  min-width: 0;
+  padding-block: 4px;
+}
+
+.captcha-settings-form .captcha-switch-item,
+.captcha-settings-form .captcha-type-item {
+  margin-block-end: 0;
+}
+
+.captcha-settings-form .captcha-switch-item .ant-form-item-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.captcha-settings-form .captcha-switch-item .ant-form-item-label {
+  padding: 0;
+}
+
+.captcha-settings-form .captcha-switch-item .ant-form-item-control {
+  flex: 0 0 auto;
+}
+
+.captcha-settings-form .captcha-type-item .ant-select {
+  box-sizing: border-box;
+  width: 240px;
+  max-width: 100%;
+}
+
+.captcha-settings-form .captcha-row-divider {
+  margin-block: 12px;
+}
+
+.captcha-settings-form .captcha-section-divider {
+  margin-block: 20px;
+}
+
+.captcha-settings-form .captcha-group-divider {
+  margin-block: 16px;
+}
+
+.captcha-settings-form .captcha-actions-divider {
+  margin-block: 20px 16px;
+}
+
+.captcha-settings-form .captcha-section-title {
+  margin: 0 0 16px;
+}
+
+.captcha-settings-form .captcha-policy-groups {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.captcha-settings-form .captcha-policy-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.captcha-settings-form .captcha-policy-group-title {
+  min-width: 0;
+  margin-block-end: 4px;
+  color: var(--ant-color-text-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.captcha-settings-form .captcha-policy-actions {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.captcha-settings-form .captcha-action-policy-row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) 168px;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block: 10px;
+  border-block-end: 1px solid var(--ant-color-border-secondary);
+}
+
+.captcha-settings-form .captcha-action-policy-row:last-child {
+  border-block-end: none;
+}
+
+.captcha-settings-form .captcha-action-policy-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.captcha-settings-form .captcha-action-policy-row .ant-select {
+  box-sizing: border-box;
+  width: 168px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+@container auth-settings (max-width: 400px) {
+  .captcha-settings-form .captcha-action-policy-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .captcha-settings-form .captcha-action-policy-row .ant-select,
+  .captcha-settings-form .captcha-type-item .ant-select {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .captcha-settings-form .captcha-action-policy-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .captcha-settings-form .captcha-action-policy-row .ant-select,
+  .captcha-settings-form .captcha-type-item .ant-select {
+    width: 100%;
+  }
+}

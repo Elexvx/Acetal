@@ -18,18 +18,18 @@ test("new frontend does not import the retired Next runtime or legacy business i
     const source = readFileSync(file, "utf8");
     assert.doesNotMatch(
       source,
-      /@ant-design\/nextjs-registry|(?:from\s+|import\s*\(|require\()["']next(?:\/[^"']*)?["']|@ant-design\/pro-(?!components\b)|lumira-ui|lumira-backend/,
+      /@ant-design\/nextjs-registry|(?:from\s+|import\s*\(|require\()["']next(?:\/[^"']*)?["']|@ant-design\/pro-(?!components\b)|acetal-ui|acetal-backend/,
       file,
     );
   }
 });
 test("core module package is independent of identity and web adapters", () => {
   for (const file of files(
-    fileURLToPath(new URL("backend/src/main/java/com/lumira/platform/modules", root)),
+    fileURLToPath(new URL("backend/src/main/java/com/acetal/platform/modules", root)),
   )) {
     assert.doesNotMatch(
       readFileSync(file, "utf8"),
-      /import com\.lumira\.platform\.(identity|web)/,
+      /import com\.acetal\.platform\.(identity|web)/,
       file,
     );
   }

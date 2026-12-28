@@ -13,9 +13,9 @@ try {
   const firstResponse = await context.request.get('/user/login');
   assert.equal(firstResponse.status(), 200);
   const firstHtml = await firstResponse.text();
-  assert.match(firstHtml, /lumira-next\.preferences=/);
+  assert.match(firstHtml, /acetal\.preferences=/);
   assert.ok(
-    firstHtml.indexOf('lumira-next.preferences=') < firstHtml.indexOf('<body>'),
+    firstHtml.indexOf('acetal.preferences=') < firstHtml.indexOf('<body>'),
     'preference bootstrap must execute in the document head before the app body',
   );
   const page = await context.newPage();
@@ -36,10 +36,10 @@ try {
   const legacy = await browser.newContext({ baseURL: 'http://127.0.0.1:8010' });
   const legacyPage = await legacy.newPage();
   await legacyPage.addInitScript(() => {
-    localStorage.setItem('lumira-next.theme', 'dark');
-    localStorage.setItem('lumira-next.locale', 'de-DE');
-    localStorage.setItem('lumira-next.navigation', 'dual');
-    localStorage.setItem('lumira-next.rail', JSON.stringify({ labels: false, pinned: false }));
+    localStorage.setItem('acetal.theme', 'dark');
+    localStorage.setItem('acetal.locale', 'de-DE');
+    localStorage.setItem('acetal.navigation', 'dual');
+    localStorage.setItem('acetal.rail', JSON.stringify({ labels: false, pinned: false }));
   });
   await legacyPage.goto('/user/login');
   await expect.poll(() => legacyPage.evaluate(() => ({

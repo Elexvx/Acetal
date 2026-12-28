@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { startOfficeWorker, stopOfficeWorker } from "./office-worker-runtime.mjs";
 
-const configuredUrl = process.env.LUMIRA_OFFICE_WORKER_URL;
-const configuredToken = process.env.LUMIRA_OFFICE_WORKER_TOKEN;
+const configuredUrl = process.env.ACETAL_OFFICE_WORKER_URL;
+const configuredToken = process.env.ACETAL_OFFICE_WORKER_TOKEN;
 if (Boolean(configuredUrl) !== Boolean(configuredToken))
   throw new Error("Set both Office worker test URL and token, or leave both unset to start an isolated test worker.");
 
@@ -53,8 +53,8 @@ try {
     cwd: process.cwd(),
     env: {
       ...process.env,
-      LUMIRA_OFFICE_WORKER_URL: worker.url,
-      LUMIRA_OFFICE_WORKER_TOKEN: worker.token,
+      ACETAL_OFFICE_WORKER_URL: worker.url,
+      ACETAL_OFFICE_WORKER_TOKEN: worker.token,
     },
     stdio: "inherit",
   });

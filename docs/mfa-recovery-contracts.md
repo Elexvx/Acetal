@@ -40,10 +40,10 @@ Passkey 使用 `POST /api/account/reauthentication/passkey/options {challengeId}
 
 当前恢复投递使用目标已验证邮箱的加密邮件队列。没有已验证邮箱时，部署操作者可明确指定权限0600的新临时票据文件进行受控交付；存在已验证邮箱时拒绝文件替代，不输出到标准输出或普通日志。此步骤仍需账号当前允许的主凭据和受限新因子确认，不能直接生成完整登录会话。恢复命令与清理必须在独立 QA 账号上演练后，才可以宣称强制 MFA 的恢复配套就绪。
 
-部署操作者在拥有数据库配置和部署密钥环的受控环境中运行以下命令。`LUMIRA_DB_URL`、`LUMIRA_DB_USER`、`LUMIRA_DB_PASSWORD`、`LUMIRA_SECRET_KEYS` 和 `LUMIRA_SECRET_ACTIVE_KEY` 使用部署已有配置，不能把密钥写入命令行或日志：
+部署操作者在拥有数据库配置和部署密钥环的受控环境中运行以下命令。`ACETAL_DB_URL`、`ACETAL_DB_USER`、`ACETAL_DB_PASSWORD`、`ACETAL_SECRET_KEYS` 和 `ACETAL_SECRET_ACTIVE_KEY` 使用部署已有配置，不能把密钥写入命令行或日志：
 
 ```sh
-java -jar "$LUMIRA_SERVER_JAR" --offline-mfa-recovery \
+java -jar "$ACETAL_SERVER_JAR" --offline-mfa-recovery \
   --username '<目标账号>' \
   --operator '<部署操作者>' \
   --reason '<至少8字的恢复原因>'

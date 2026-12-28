@@ -9,13 +9,13 @@ import tempfile
 import uuid
 
 root = Path(__file__).resolve().parents[1]
-database = "lumira_backup_qa_" + uuid.uuid4().hex
+database = "acetal_backup_qa_" + uuid.uuid4().hex
 psql = shutil.which("psql")
 subprocess.run([psql, "-X", "-v", "ON_ERROR_STOP=1", "-d", "postgres", "-c", 'CREATE DATABASE "' + database + '"'], check=True, capture_output=True)
-before = set(subprocess.check_output([psql, "-XAt", "-d", "postgres", "-c", "SELECT datname FROM pg_database WHERE datname LIKE 'lumira_restore_drill_%'"], text=True).splitlines())
+before = set(subprocess.check_output([psql, "-XAt", "-d", "postgres", "-c", "SELECT datname FROM pg_database WHERE datname LIKE 'acetal_restore_drill_%'"], text=True).splitlines())
 try:
     subprocess.run([psql, "-X", "-v", "ON_ERROR_STOP=1", "-d", database, "-c", "CREATE TABLE sample(id int PRIMARY KEY, value text); INSERT INTO sample VALUES(1,E'line\\n中文'),(2,'second'); CREATE TABLE empty_sample(id int)"], check=True, capture_output=True)
-    with tempfile.TemporaryDirectory(prefix="lumira-backup-check-", dir="/tmp") as temporary:
+    with tempfile.TemporaryDirectory(prefix="acetal-backup-check-", dir="/tmp") as temporary:
         directory = Path(temporary)
         bin_path = directory / "bin"
         bin_path.mkdir()
@@ -32,7 +32,7 @@ set -euo pipefail
         subprocess.run(["bash", str(root / "scripts/backup-restore-drill.sh"), database, str(directory / "backups")], env=env, check=True, timeout=300)
         count = subprocess.check_output([psql, "-XAt", "-d", database, "-c", "SELECT count(*) FROM sample"], text=True).strip()
         assert count == "3"
-        after = set(subprocess.check_output([psql, "-XAt", "-d", "postgres", "-c", "SELECT datname FROM pg_database WHERE datname LIKE 'lumira_restore_drill_%'"], text=True).splitlines())
+        after = set(subprocess.check_output([psql, "-XAt", "-d", "postgres", "-c", "SELECT datname FROM pg_database WHERE datname LIKE 'acetal_restore_drill_%'"], text=True).splitlines())
         assert after == before, "Restore scratch database was not cleaned up"
         print("PASS: real dump/restore, row-content digest, empty table, concurrent post-export mutation, scratch cleanup")
 finally:

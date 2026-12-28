@@ -31,6 +31,7 @@ export function LoginCodeForm({
   const { locale, t } = usePreferences();
   const [channel, setChannel] = useState<LoginCodeChannel>(channels[0] ?? "EMAIL");
   const [contact, setContact] = useState("");
+  const [contactError, setContactError] = useState<"invalidEmail" | "invalidPhone" | null>(null);
   const [code, setCode] = useState("");
   const [challenge, setChallenge] = useState<LoginCodeChallenge | null>(null);
   const [secondsUntilResend, setSecondsUntilResend] = useState(0);
@@ -74,13 +75,14 @@ export function LoginCodeForm({
   async function sendCode() {
     const normalized = contact.trim();
     if (channel === "EMAIL" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
-      action.setError("invalidEmail");
+      setContactError("invalidEmail");
       return;
     }
     if (channel === "SMS" && !/^\+[1-9]\d{6,14}$/.test(normalized)) {
-      action.setError("invalidPhone");
+      setContactError("invalidPhone");
       return;
     }
+    setContactError(null);
     await action.run(async () => {
       const outcome = await captchaProof.run("LOGIN_CODE_SEND", async captchaProofId => {
         return mutate<LoginCodeChallenge>("/auth/login-code/challenges", "POST", {
@@ -124,15 +126,19 @@ export function LoginCodeForm({
         <Radio.Group
           value={channel}
           disabled={action.pending || Boolean(challenge)}
-          onChange={event => { setChannel(event.target.value); setContact(""); setChallenge(null); setCode(""); action.setError(null); }}
+          onChange={event => { setChannel(event.target.value); setContact(""); setContactError(null); setChallenge(null); setCode(""); action.setError(null); }}
           options={channels.map(value => ({ value, label: t(value === "SMS" ? "registrationChannelSms" : "registrationChannelEmail") }))}
         />
       </Form.Item>}
-      <Form.Item label={t(channel === "SMS" ? "accountPhone" : "accountEmail")}>
+      <Form.Item
+        label={t(channel === "SMS" ? "accountPhone" : "accountEmail")}
+        validateStatus={contactError ? "error" : undefined}
+        help={contactError ? t(contactError) : undefined}
+      >
         <Input
           value={contact}
           disabled={action.pending || Boolean(challenge)}
-          onChange={event => setContact(event.target.value)}
+          onChange={event => { setContact(event.target.value); if (contactError) setContactError(null); }}
           autoComplete={channel === "SMS" ? "tel" : "email"}
           inputMode={channel === "SMS" ? "tel" : "email"}
           maxLength={channel === "SMS" ? 16 : 254}

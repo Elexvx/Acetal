@@ -5,7 +5,7 @@ import { loadQaRunContext } from './qa-run-guard.mjs';
 
 const { config, baseURL } = loadQaRunContext();
 const fixture = JSON.parse(readFileSync('.runtime/architecture-fix/directory-fixture.json', 'utf8'));
-assert.equal(fixture.runToken, config.LUMIRA_QA_RUN_TOKEN);
+assert.equal(fixture.runToken, config.ACETAL_QA_RUN_TOKEN);
 const browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_EXECUTABLE ? { executablePath: process.env.BROWSER_EXECUTABLE } : {}) });
 const context = await browser.newContext({ baseURL, viewport: { width: 1213, height: 886 } });
 const page = await context.newPage();
@@ -14,7 +14,7 @@ page.on('pageerror', error => failures.push(error.message));
 try {
   const csrf = await (await context.request.get('/api/auth/csrf')).json();
   const authenticated = await context.request.post('/api/auth/login', {
-    form: { username: 'admin', password: config.LUMIRA_BOOTSTRAP_PASSWORD },
+    form: { username: 'admin', password: config.ACETAL_BOOTSTRAP_PASSWORD },
     headers: { [csrf.headerName]: csrf.token },
   });
   assert.equal(authenticated.status(), 200);

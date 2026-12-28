@@ -29,11 +29,11 @@ ENV.setdefault("PGOPTIONS", "-c statement_timeout=90000 -c lock_timeout=15000")
 if sys.flags.optimize:
     raise RuntimeError("Assertions must remain enabled")
 assert ENV["PGHOST"] == "127.0.0.1"
-if ENV.get("LUMIRA_RECOVERY_QA") != "1":
-    raise RuntimeError("Set LUMIRA_RECOVERY_QA=1 only for a disposable QA cluster")
+if ENV.get("ACETAL_RECOVERY_QA") != "1":
+    raise RuntimeError("Set ACETAL_RECOVERY_QA=1 only for a disposable QA cluster")
 RUN = uuid.uuid4().hex
-SOURCE = "lumira_qa_restore_" + RUN + "_source"
-TARGET = "lumira_qa_restore_" + RUN + "_target"
+SOURCE = "acetal_qa_restore_" + RUN + "_source"
+TARGET = "acetal_qa_restore_" + RUN + "_target"
 RUNTIME = "qa_restore_run_" + RUN
 MIGRATOR = "qa_restore_mig_" + RUN
 JAR = ROOT / "backend/target/platform-server-0.1.0-SNAPSHOT.jar"
@@ -42,7 +42,7 @@ KEY = "primary=" + base64.b64encode(secrets.token_bytes(32)).decode()
 NEXT_KEY = "rotated=" + base64.b64encode(secrets.token_bytes(32)).decode()
 PASSWORD = "Qa9!" + secrets.token_urlsafe(24)
 BOOT = "Qa9!" + secrets.token_urlsafe(24)
-PORT = int(ENV.get("LUMIRA_RECOVERY_QA_PORT", "18092"))
+PORT = int(ENV.get("ACETAL_RECOVERY_QA_PORT", "18092"))
 BASE = f"http://127.0.0.1:{PORT}/api"
 PROCESS = None
 REPORT = {
@@ -111,7 +111,7 @@ def request(c, path, method="GET", data=None, form=False):
         me = json.load(c.open(BASE + "/auth/me", timeout=15))
         revision = me.get("authorizationContext", {}).get("revision")
         if revision:
-            headers["X-Lumira-Authorization-Context-Revision"] = revision
+            headers["X-Acetal-Authorization-Context-Revision"] = revision
     except urllib.error.HTTPError as e:
         assert e.code == 401
     if isinstance(data, bytes):
@@ -152,18 +152,18 @@ def start(db, files, key=KEY, active="primary"):
     probe.close()
     env = {
         **APP,
-        "LUMIRA_DB_URL": f'jdbc:postgresql://127.0.0.1:{ENV["PGPORT"]}/{db}',
-        "LUMIRA_FILES_LOCAL_ROOT": str(files),
-        "LUMIRA_PLUGINS_PATH": str(
+        "ACETAL_DB_URL": f'jdbc:postgresql://127.0.0.1:{ENV["PGPORT"]}/{db}',
+        "ACETAL_FILES_LOCAL_ROOT": str(files),
+        "ACETAL_PLUGINS_PATH": str(
             WORK / ("plugins-source" if db == SOURCE else "plugins-target")
         ),
-        "LUMIRA_PORT": str(PORT),
-        "LUMIRA_BIND": "127.0.0.1",
-        "LUMIRA_BOOTSTRAP_PASSWORD": BOOT,
-        "LUMIRA_SECRET_KEYS": key,
-        "LUMIRA_SECRET_ACTIVE_KEY": active,
-        "LUMIRA_COOKIE_SECURE": "false",
-        "LUMIRA_DB_REQUIRE_UNPRIVILEGED": "true",
+        "ACETAL_PORT": str(PORT),
+        "ACETAL_BIND": "127.0.0.1",
+        "ACETAL_BOOTSTRAP_PASSWORD": BOOT,
+        "ACETAL_SECRET_KEYS": key,
+        "ACETAL_SECRET_ACTIVE_KEY": active,
+        "ACETAL_COOKIE_SECURE": "false",
+        "ACETAL_DB_REQUIRE_UNPRIVILEGED": "true",
     }
     log = open(WORK / (db + ".log"), "w")
     PROCESS = subprocess.Popen(
@@ -171,7 +171,7 @@ def start(db, files, key=KEY, active="primary"):
             "java",
             "-jar",
             str(JAR),
-            "--lumira.events.poll-initial-delay-ms="
+            "--acetal.events.poll-initial-delay-ms="
             + ("600000" if db == SOURCE else "1000"),
         ],
         cwd=ROOT,
@@ -264,17 +264,17 @@ RESULT = ROOT / ".runtime/platform-restore-results.json"
 RESULT.parent.mkdir(exist_ok=True)
 REPORT["status"] = "running"
 RESULT.write_text(json.dumps(REPORT, indent=2))
-WORK = pathlib.Path(tempfile.mkdtemp(prefix="lumira-platform-restore-", dir="/tmp"))
+WORK = pathlib.Path(tempfile.mkdtemp(prefix="acetal-platform-restore-", dir="/tmp"))
 os.chmod(WORK, 0o700)
 APP = {
     **ENV,
-    "LUMIRA_DB_USER": RUNTIME,
-    "LUMIRA_DB_PASSWORD": secrets.token_urlsafe(32),
-    "LUMIRA_DB_MIGRATION_USER": MIGRATOR,
-    "LUMIRA_DB_MIGRATION_PASSWORD": secrets.token_urlsafe(32),
+    "ACETAL_DB_USER": RUNTIME,
+    "ACETAL_DB_PASSWORD": secrets.token_urlsafe(32),
+    "ACETAL_DB_MIGRATION_USER": MIGRATOR,
+    "ACETAL_DB_MIGRATION_PASSWORD": secrets.token_urlsafe(32),
 }
-APP_SQL = {**ENV, "PGUSER": RUNTIME, "PGPASSWORD": APP["LUMIRA_DB_PASSWORD"]}
-MIG_SQL = {**ENV, "PGUSER": MIGRATOR, "PGPASSWORD": APP["LUMIRA_DB_MIGRATION_PASSWORD"]}
+APP_SQL = {**ENV, "PGUSER": RUNTIME, "PGPASSWORD": APP["ACETAL_DB_PASSWORD"]}
+MIG_SQL = {**ENV, "PGUSER": MIGRATOR, "PGPASSWORD": APP["ACETAL_DB_MIGRATION_PASSWORD"]}
 try:
     sql("postgres", "CREATE DATABASE " + ident(SOURCE))
     run(
@@ -283,7 +283,7 @@ try:
             **APP,
             "POSTGRES_USER": ENV["PGUSER"],
             "POSTGRES_DB": SOURCE,
-            "LUMIRA_DB_APP_USER": RUNTIME,
+            "ACETAL_DB_APP_USER": RUNTIME,
         },
     )
     sourceFiles = WORK / "source-files"
@@ -353,9 +353,7 @@ try:
             "enabled": True,
             "dataScope": "SELF",
             "authorities": [
-                "platform:feedback:access",
-                "platform:feedback:create",
-                "platform:feedback:read",
+                "platform:audit:access",
             ],
         },
     )
@@ -371,28 +369,6 @@ try:
         )[0]
         == 200
     )
-    status, options = request(member, "/feedback/options")
-    assert status == 200
-    status, feedback = request(
-        member,
-        "/feedback",
-        "POST",
-        {
-            "title": "Restore fixture",
-            "detailHtml": "<p>synthetic recovery record</p>",
-            "priority": options["priorities"][0]["value"],
-            "category": options["categories"][0]["value"],
-        },
-    )
-    assert status == 201
-    feedbackId = feedback["id"]
-    eventId = sql(
-        SOURCE,
-        "SELECT id FROM platform_event_outbox WHERE payload->>'feedbackId'='"
-        + feedbackId
-        + "' AND status='PENDING'",
-    )
-    assert eventId and len(eventId) == 36
     # 从冻结发行包抽取实际类与依赖，使用真正 SecretStore 加密与解密。
     # Extract the frozen release classes/dependencies to exercise the actual SecretStore crypto.
     with zipfile.ZipFile(JAR) as archive:
@@ -409,8 +385,8 @@ try:
     )
     helper = WORK / "RestoreSecretProbe.java"
     helper.write_text(
-        """import com.lumira.platform.common.SecretKeys; import com.lumira.platform.settings.SecretStore; import java.util.Arrays; import org.springframework.jdbc.core.simple.JdbcClient; import org.springframework.jdbc.datasource.DriverManagerDataSource; import org.springframework.jdbc.datasource.DataSourceTransactionManager; import org.springframework.transaction.support.TransactionTemplate;
-class RestoreSecretProbe {public static void main(String[] args){var e=System.getenv();var ds=new DriverManagerDataSource(e.get("QA_URL"),e.get("LUMIRA_DB_USER"),e.get("LUMIRA_DB_PASSWORD"));var store=new SecretStore(JdbcClient.create(ds),new SecretKeys(e.get("LUMIRA_SECRET_KEYS"),e.getOrDefault("LUMIRA_SECRET_ACTIVE_KEY","primary")));byte[] expected="synthetic recovery evidence".getBytes(java.nio.charset.StandardCharsets.UTF_8);if(args[0].equals("seed"))new TransactionTemplate(new DataSourceTransactionManager(ds)).executeWithoutResult(s->store.save("qa:restore",0,expected));byte[] actual;try{actual=store.reveal("qa:restore").orElseThrow();}catch(IllegalStateException failure){if(args[0].equals("wrong-key") && "Secret cannot be decrypted".equals(failure.getMessage())){System.exit(42);return;}throw failure;}if(!Arrays.equals(actual,expected))throw new IllegalStateException();if(args[0].equals("rotate"))new TransactionTemplate(new DataSourceTransactionManager(ds)).executeWithoutResult(s->store.save("qa:restore",store.state("qa:restore").version(),actual));Arrays.fill(actual,(byte)0);Arrays.fill(expected,(byte)0);}}
+        """import com.acetal.platform.common.SecretKeys; import com.acetal.platform.settings.SecretStore; import java.util.Arrays; import org.springframework.jdbc.core.simple.JdbcClient; import org.springframework.jdbc.datasource.DriverManagerDataSource; import org.springframework.jdbc.datasource.DataSourceTransactionManager; import org.springframework.transaction.support.TransactionTemplate;
+class RestoreSecretProbe {public static void main(String[] args){var e=System.getenv();var ds=new DriverManagerDataSource(e.get("QA_URL"),e.get("ACETAL_DB_USER"),e.get("ACETAL_DB_PASSWORD"));var store=new SecretStore(JdbcClient.create(ds),new SecretKeys(e.get("ACETAL_SECRET_KEYS"),e.getOrDefault("ACETAL_SECRET_ACTIVE_KEY","primary")));byte[] expected="synthetic recovery evidence".getBytes(java.nio.charset.StandardCharsets.UTF_8);if(args[0].equals("seed"))new TransactionTemplate(new DataSourceTransactionManager(ds)).executeWithoutResult(s->store.save("qa:restore",0,expected));byte[] actual;try{actual=store.reveal("qa:restore").orElseThrow();}catch(IllegalStateException failure){if(args[0].equals("wrong-key") && "Secret cannot be decrypted".equals(failure.getMessage())){System.exit(42);return;}throw failure;}if(!Arrays.equals(actual,expected))throw new IllegalStateException();if(args[0].equals("rotate"))new TransactionTemplate(new DataSourceTransactionManager(ds)).executeWithoutResult(s->store.save("qa:restore",store.state("qa:restore").version(),actual));Arrays.fill(actual,(byte)0);Arrays.fill(expected,(byte)0);}}
 """
     )
 
@@ -420,8 +396,8 @@ class RestoreSecretProbe {public static void main(String[] args){var e=System.ge
             {
                 **APP,
                 "QA_URL": f'jdbc:postgresql://127.0.0.1:{ENV["PGPORT"]}/{db}',
-                "LUMIRA_SECRET_KEYS": key,
-                "LUMIRA_SECRET_ACTIVE_KEY": active,
+                "ACETAL_SECRET_KEYS": key,
+                "ACETAL_SECRET_ACTIVE_KEY": active,
             },
         )
 
@@ -615,13 +591,18 @@ class RestoreSecretProbe {public static void main(String[] args){var e=System.ge
         admin = client()
         assert login(admin, PASSWORD)[0] == 200
         assert request(admin, "/platform/users")[0] == 200
+        moduleStatus, modules = request(admin, "/platform/modules")
+        assert moduleStatus == 200
+        assert {m["id"] for m in modules if m.get("core")} >= {
+            "authentication-console",
+            "directory",
+            "navigation-console",
+            "profile-console",
+            "site-console",
+        }
         pluginStatus, plugins = request(admin, "/platform/modules/plugins")
         assert pluginStatus == 200
-        assert {p["id"] for p in plugins if p.get("installed")} >= {
-            "feedback",
-            "localization",
-            "sensitive-words",
-        }
+        assert plugins == []
         assert request(client(), "/platform/users")[0] == 401
         member = client()
         assert (
@@ -640,36 +621,6 @@ class RestoreSecretProbe {public static void main(String[] args){var e=System.ge
             == memberData
         )
         assert request(member, "/account/files/" + fid + "/content")[0] == 404
-        assert request(admin, "/feedback/manage/" + feedbackId)[0] == 200
-        assert request(member, "/feedback/" + feedbackId)[0] == 200
-        for _ in range(60):
-            if (
-                sql(
-                    TARGET,
-                    "SELECT status FROM platform_event_outbox WHERE id='"
-                    + eventId
-                    + "'",
-                )
-                == "DELIVERED"
-            ):
-                break
-            time.sleep(0.5)
-        assert (
-            sql(
-                TARGET,
-                "SELECT status FROM platform_event_outbox WHERE id='" + eventId + "'",
-            )
-            == "DELIVERED"
-        )
-        assert (
-            sql(
-                TARGET,
-                "SELECT count(*) FROM platform_notification WHERE event_id='"
-                + eventId
-                + "'",
-            )
-            == "1"
-        )
         status, body = request(admin, "/account/files/" + fid + "/content")
         assert status == 200 and body == data
         assert (

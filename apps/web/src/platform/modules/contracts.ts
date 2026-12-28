@@ -178,16 +178,18 @@ export function createFrontendPageRegistry(modules: readonly FrontendModule[]): 
         dynamicOwners.get(page.moduleId) === page.owner
         && dynamicPages.get(page.route.id) === page
       );
+      const isModuleEnabled = (moduleId: string) =>
+        context.enabledModules === undefined || context.enabledModules.includes(moduleId);
       const hasDynamicAccess = (routeId: string) => {
         const target = dynamicPages.get(routeId);
         if (!target) return dynamicPage.owner.routeIds.includes(routeId) ? false : null;
-        if (!isActive(dynamicPage) || !isActive(target)) return false;
+        if (!isActive(dynamicPage) || !isActive(target) || !isModuleEnabled(target.moduleId)) return false;
         return hasPageAccess(target.route, context);
       };
       const hasDynamicOperation = (routeId: string, actionId: string) => {
         const target = dynamicPages.get(routeId);
         if (!target) return dynamicPage.owner.routeIds.includes(routeId) ? false : null;
-        if (!isActive(dynamicPage) || !isActive(target)) return false;
+        if (!isActive(dynamicPage) || !isActive(target) || !isModuleEnabled(target.moduleId)) return false;
         return hasPageOperation(target.route, actionId, context);
       };
 

@@ -57,10 +57,11 @@ export function MarkdownEditor({ anchor, anchorEnabled = true, id, value = "", o
     { key: "markdownLink", icon: <LinkOutlined />, run: () => insert("[", "](https://)") },
     { key: "markdownCode", icon: <CodeOutlined />, run: () => insert("`", "`") },
   ];
-  const footer = <>
-    <Typography.Text type="secondary">{t("markdownHint")}</Typography.Text>
-    <Typography.Text type="secondary">{value.length} / {maxLength}</Typography.Text>
-  </>;
+  const counter = (
+    <Typography.Text type="secondary" className="editor-surface-counter">
+      {value.length} / {maxLength}
+    </Typography.Text>
+  );
 
   return <div className="markdown-editor">
     <AnchorTabs anchor={anchor} enabled={anchorEnabled} defaultActiveKey="edit" items={[
@@ -70,11 +71,11 @@ export function MarkdownEditor({ anchor, anchorEnabled = true, id, value = "", o
             <Button htmlType="button" size="small" aria-label={t(action.key)} icon={action.icon} disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={action.run} />
           </Tooltip>)}
         </Space>}
-        footer={footer}
+        toolbarExtra={counter}
       >
         <Input.TextArea className="editor-surface-editable markdown-editor-source" id={id} ref={input} rows={7} value={value} onChange={event => onChange?.(event.target.value)} disabled={disabled} maxLength={maxLength} placeholder={t("markdownHint")} />
       </EditorSurface> },
-      { key: "preview", label: t("markdownPreview"), children: <EditorSurface footer={footer}>
+      { key: "preview", label: t("markdownPreview"), children: <EditorSurface toolbarExtra={counter}>
         {value.trim() ? <MarkdownContent>{value}</MarkdownContent> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("markdownPreviewEmpty")} />}
       </EditorSurface> },
     ]} />

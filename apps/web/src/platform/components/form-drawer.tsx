@@ -2,11 +2,12 @@
 import { DrawerForm } from "@ant-design/pro-components";
 import { useLayoutEffect, useRef } from "react";
 import { DrawerFormActions } from "./drawer-actions";
+import { PLATFORM_DRAWER_WIDTH } from "./platform-drawer";
 
-export function FormDrawer({ open, title, pending, submitDisabled = false, size = 480, formId, onClose, children }: {
+export function FormDrawer({ open, title, pending, submitDisabled = false, size: _size, formId, onClose, children }: {
   open: boolean; title: string; pending: boolean; submitDisabled?: boolean; size?: number; formId: string; onClose: () => void; children: React.ReactNode;
 }) {
-  const width = size > 480 ? 720 : 480;
+  const width = PLATFORM_DRAWER_WIDTH;
   const launcher = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     if (open) {

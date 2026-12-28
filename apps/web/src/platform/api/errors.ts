@@ -16,6 +16,9 @@ export function messageKeyFor(
   const code = errorCode(error);
   if (code === "sensitiveContent") return "sensitiveContent";
   if (code === "passwordHashCapacity") return "passwordHashCapacity";
+  if (code === "idempotencyInProgress") return "idempotencyInProgress";
+  if (code === "idempotencyKeyConflict") return "idempotencyKeyConflict";
+  if (code === "invalidIdempotencyKey") return "invalidIdempotencyKey";
   if (Object.hasOwn(aliases, code)) return aliases[code];
   if (isMessageKey(code) && allowed.includes(code)) return code;
   return error instanceof ApiError && error.status === 403 ? "forbidden" : fallback;

@@ -1,6 +1,6 @@
 # 平台恢复验收 / Platform recovery verification
 
-运行 `LUMIRA_RECOVERY_QA=1 python3 scripts/verify-platform-recovery.py` 前，必须使用独立、可丢弃的 PostgreSQL 18 QA 集群，配置回环 `PGHOST=127.0.0.1`、`PGPORT`、`PGUSER`、`PGPASSWORD`。该管理账号只用于创建随机命名的两座 QA 数据库和迁移/运行角色，不能连接生产。脚本结束逐一清理本次数据库与角色，任何验收或清理失败均失败退出。需要 JDK 25、匹配的 PostgreSQL 客户端、当前宿主发行 JAR 与 `node scripts/build-plugins.mjs --no-host` 生成的插件制品。端口默认 18092，可用 `LUMIRA_RECOVERY_QA_PORT` 指定未占用端口。
+运行 `ACETAL_RECOVERY_QA=1 python3 scripts/verify-platform-recovery.py` 前，必须使用独立、可丢弃的 PostgreSQL 18 QA 集群，配置回环 `PGHOST=127.0.0.1`、`PGPORT`、`PGUSER`、`PGPASSWORD`。该管理账号只用于创建随机命名的两座 QA 数据库和迁移/运行角色，不能连接生产。脚本结束逐一清理本次数据库与角色，任何验收或清理失败均失败退出。需要 JDK 25、匹配的 PostgreSQL 客户端、当前宿主发行 JAR 与 `node scripts/build-plugins.mjs --no-host` 生成的插件制品。端口默认 18092，可用 `ACETAL_RECOVERY_QA_PORT` 指定未占用端口。
 
 Use only a disposable PostgreSQL 18 QA cluster. The explicit opt-in creates and removes two randomly named QA databases and migration/runtime roles. Never point this script at production. Current host JAR, trusted plugin artifacts, JDK 25 and matching PostgreSQL clients are prerequisites. Every verification and cleanup failure fails the run.
 
@@ -31,6 +31,6 @@ This small offline drill does not establish production capacity, cross-region re
 
 ## 专用迁移测试 / Isolated migration cases
 
-常规 Java 套件中六项会破坏 public schema 的测试仅在专用数据库变量存在时启用。CI 使用 `LUMIRA_RECOVERY_QA=1 python3 scripts/verify-isolated-migrations.py` 创建五个独立空库、设置 baseline 防误用标记，运行六项测试并清理。这覆盖当前 B52/插件初始化与幂等、权限最终化及历史校验保护，不证明任意历史生产库升级兼容。
+常规 Java 套件中六项会破坏 public schema 的测试仅在专用数据库变量存在时启用。CI 使用 `ACETAL_RECOVERY_QA=1 python3 scripts/verify-isolated-migrations.py` 创建五个独立空库、设置 baseline 防误用标记，运行六项测试并清理。这覆盖当前 B52/插件初始化与幂等、权限最终化及历史校验保护，不证明任意历史生产库升级兼容。
 
 Six destructive initialization/migration cases require dedicated databases. CI provisions five empty QA databases and a baseline guard marker, runs the six cases and cleans up. This verifies current baseline/plugin initialization and history protection, not arbitrary historical production upgrades.

@@ -9,9 +9,9 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 SUFFIX = uuid.uuid4().hex
-DATABASE = "lumira_deploy_qa_" + SUFFIX
-ROLE = "lumira_app_qa_" + SUFFIX
-MIGRATION_ROLE = "lumira_mig_qa_" + SUFFIX
+DATABASE = "acetal_deploy_qa_" + SUFFIX
+ROLE = "acetal_app_qa_" + SUFFIX
+MIGRATION_ROLE = "acetal_mig_qa_" + SUFFIX
 ADMIN = os.environ.copy()
 APP = {**ADMIN, "PGUSER": ROLE, "PGPASSWORD": secrets.token_urlsafe(32)}
 MIGRATION = {**ADMIN, "PGUSER": MIGRATION_ROLE, "PGPASSWORD": secrets.token_urlsafe(32)}
@@ -26,21 +26,15 @@ def psql(sql, env=ADMIN, database="postgres", file=None):
 psql('CREATE DATABASE "' + DATABASE + '"')
 try:
     env = {**ADMIN, "POSTGRES_USER": ADMIN["PGUSER"], "POSTGRES_DB": DATABASE,
-           "LUMIRA_DB_APP_USER": ROLE, "LUMIRA_DB_PASSWORD": APP["PGPASSWORD"],
-           "LUMIRA_DB_MIGRATION_USER": MIGRATION_ROLE, "LUMIRA_DB_MIGRATION_PASSWORD": MIGRATION["PGPASSWORD"]}
+           "ACETAL_DB_APP_USER": ROLE, "ACETAL_DB_PASSWORD": APP["PGPASSWORD"],
+           "ACETAL_DB_MIGRATION_USER": MIGRATION_ROLE, "ACETAL_DB_MIGRATION_PASSWORD": MIGRATION["PGPASSWORD"]}
     subprocess.run(["bash", str(ROOT / "deploy/database/10-application-role.sh")],
                    env=env, check=True, capture_output=True, text=True)
     flags = psql("SELECT rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls FROM pg_roles WHERE rolname=current_user", APP, DATABASE)
     assert flags == "f|f|f|f|f", flags
-    psql(None, MIGRATION, DATABASE, ROOT / "backend/src/main/resources/db/migration/B52__platform_initialization.sql")
+    psql(None, MIGRATION, DATABASE, ROOT / "backend/src/main/resources/db/migration/main.sql")
     migrations = sorted((ROOT / "plugins").glob("*/migrations/*__plugin_initialization.sql"))
-    # 支付提供方依赖支付核心；保持声明的数据库依赖顺序。
-    # Payment providers depend on payment-core; preserve database dependency ordering.
-    expected = {"payment-core", "feedback", "wechat-pay", "sensitive-words", "localization", "alipay-pay", "mfa"}
-    assert len(migrations) == 7 and {path.parent.parent.name for path in migrations} == expected, "Initialization coverage changed; review the expected set"
-    migrations.sort(key=lambda path: (path.parent.parent.name != "payment-core", str(path)))
-    for migration in migrations:
-        psql(None, MIGRATION, DATABASE, migration)
+    assert len(migrations) == 0, "Core modules must not ship optional plugin initialization SQL files"
     for sql in ("CREATE ROLE forbidden_qa", "CREATE DATABASE forbidden_qa",
                 'ALTER ROLE "' + ROLE + '" SUPERUSER', "SELECT * FROM pg_authid", "CREATE TABLE public.forbidden_qa(id int)",
                 "SET ROLE " + MIGRATION_ROLE, "TRUNCATE TABLE public.platform_user"):

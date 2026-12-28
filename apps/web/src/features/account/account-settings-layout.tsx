@@ -5,7 +5,7 @@ import type { MenuProps } from "antd";
 import { Link, useLocation } from "@umijs/max";
 import { useEffect, useRef, useState } from "react";
 import { usePreferences } from "@/platform/providers";
-import type { AccountSettingsRouteId } from "./manifest";
+import { ACCOUNT_SETTINGS_CANONICAL_ROUTE, accountSettingsTabByRoute, type AccountSettingsRouteId } from "./manifest";
 import "./account-settings-layout.css";
 
 type Props = {
@@ -112,7 +112,12 @@ export function AccountSettingsLayout({ routeId, rolePreviewAvailable, rolePrevi
 
   const link = (id: AccountSettingsRouteId, label: string, disabled = false) => disabled
     ? <span aria-disabled="true">{label}</span>
-    : <Link to={`/dashboard/${id}`} aria-current={routeId === id ? "page" : undefined}>{label}</Link>;
+    : <Link
+        to={`/dashboard/${ACCOUNT_SETTINGS_CANONICAL_ROUTE}#tab=${accountSettingsTabByRoute[id]}`}
+        aria-current={routeId === id ? "page" : undefined}
+      >
+        {label}
+      </Link>;
 
   const items: MenuProps["items"] = [
     { key: "account-security", label: link("account-security", t("profile")) },

@@ -27,10 +27,15 @@
   flex-wrap: wrap;
 }
 
+.file-preview-pdf-toolbar .ant-btn-icon-only {
+  width: var(--ant-control-height, 32px);
+}
+
 .file-preview-pdf-page,
 .file-preview-pdf-scale {
   color: var(--ant-color-text-secondary);
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1;
   white-space: nowrap;
 }
 

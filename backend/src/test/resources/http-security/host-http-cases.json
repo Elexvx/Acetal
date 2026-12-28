@@ -99,6 +99,73 @@
     "accessPermission": "platform:modules:access",
     "accessScope": "GLOBAL",
     "method": "GET",
+    "path": "/platform/modules/plugins/marketplace",
+    "allowedStatuses": [
+      200
+    ],
+    "legacyPermissions": [
+      "platform:settings:read",
+      "platform:settings:update",
+      "platform:audit:read",
+      "platform:users:read",
+      "platform:users:update",
+      "platform:users:delete",
+      "platform:roles:read",
+      "platform:organizations:read",
+      "platform:dictionaries:read",
+      "platform:files:read",
+      "platform:files:delete",
+      "platform:ai:read",
+      "platform:modules:read",
+      "platform:notifications:read"
+    ],
+    "operationPermission": null,
+    "operationScope": null,
+    "allowedOperationPermissions": []
+  },
+  {
+    "pageId": "modules",
+    "accessPermission": "platform:modules:access",
+    "accessScope": "GLOBAL",
+    "method": "POST",
+    "path": "/platform/modules/plugins/marketplace/permissions-matrix-nonexistent-plugin/download",
+    "allowedStatuses": [
+      200,
+      201,
+      204,
+      400,
+      404,
+      409,
+      422,
+      502
+    ],
+    "legacyPermissions": [
+      "platform:settings:read",
+      "platform:settings:update",
+      "platform:audit:read",
+      "platform:users:read",
+      "platform:users:update",
+      "platform:users:delete",
+      "platform:roles:read",
+      "platform:organizations:read",
+      "platform:dictionaries:read",
+      "platform:files:read",
+      "platform:files:delete",
+      "platform:ai:read",
+      "platform:modules:read",
+      "platform:notifications:read"
+    ],
+    "operationPermission": "platform:modules:install",
+    "operationScope": "GLOBAL",
+    "allowedOperationPermissions": [
+      "platform:modules:install"
+    ]
+  },
+  {
+    "pageId": "modules",
+    "accessPermission": "platform:modules:access",
+    "accessScope": "GLOBAL",
+    "method": "GET",
     "path": "/platform/modules/plugins/operations/00000000-0000-0000-0000-000000000001",
     "allowedStatuses": [
       200,

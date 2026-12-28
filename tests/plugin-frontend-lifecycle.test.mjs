@@ -28,7 +28,7 @@ function runtime() {
   return {
     update(next) { cleanup?.(); effects = []; data = next; context.run(); cleanup = effects[0](); },
     script(id = 'probe') { return context.requests.get(id)?.script; },
-    register(script, id = 'probe') { document.currentScript = script; context.window.__lumiraRegisterPlugin(id, { entry: {
+    register(script, id = 'probe') { document.currentScript = script; context.window.__acetalRegisterPlugin(id, { entry: {
       id, version: '1', required: false, dependencies: [], routes: [], pages: {},
       workspaceActions: [{ id: `inbox-${id}`, component: () => null }],
     } }); document.currentScript = null; },
@@ -122,7 +122,7 @@ test('an embedded editor preserves its completion callback and derives grants fr
   const access = 'platform:smtp:access', update = 'platform:smtp:update';
   const globals = new Set([access, update]);
   const context = { authorities: [access, update], hasGlobal: permission => globals.has(permission), hasRouteAccess: () => true, hasRouteOperation: () => true, hasOperation: () => true, embedded: { onSaved } };
-  const module = { id: 'delivery-settings', version: '1.0.0', required: false, dependencies: [], routes: [{ id: 'smtp', label: 'smtpSettings', permission: access, accessScope: 'global', operations: { update }, group: 'communication', order: 20 }], pages: { smtp: context => context } };
+  const module = { id: 'smtp-settings', version: '1.0.0', required: false, dependencies: [], routes: [{ id: 'smtp', label: 'smtpSettings', permission: access, accessScope: 'global', operations: { update }, group: 'communication', order: 20 }], pages: { smtp: context => context } };
   const remove = registry.registerPlugin(module);
   const old = registry.render('smtp', context);
   assert.equal(old.hasOperation('update'), true);

@@ -23,6 +23,6 @@ Changing the active key can invalidate active-only HMAC comparisons even while o
 
 ## 自动验收 / Automated checks
 
-`node --test tests/key-inventory.test.mjs` 验证子进程失败、超时、脱敏、全字段覆盖与零库存阻断。`LUMIRA_DISPOSABLE_QA=true python3 scripts/verify-key-inventory.py` 只允许显式隔离 QA，创建随机库/无登录读取角色，验证真实 B52+MFA 初始化后只读观测，以及合成 old/new、畸形载荷、缺表/缺列/权限不足。结束删除本次随机资源。该命令已进入后端 CI；不得指向生产或共享业务集群。
+`node --test tests/key-inventory.test.mjs` 验证子进程失败、超时、脱敏、全字段覆盖与零库存阻断。`ACETAL_DISPOSABLE_QA=true python3 scripts/verify-key-inventory.py` 只允许显式隔离 QA，创建随机库/无登录读取角色，验证真实 B52+MFA 初始化后只读观测，以及合成 old/new、畸形载荷、缺表/缺列/权限不足。结束删除本次随机资源。该命令已进入后端 CI；不得指向生产或共享业务集群。
 
 The integration check creates and removes disposable resources. It validates real schema compatibility and synthetic error cases, not production key custody or a completed rotation.

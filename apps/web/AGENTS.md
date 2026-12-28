@@ -1,4 +1,4 @@
-# Lumira Web
+# Acetal Web
 
 - The application framework is Umi Max and the bundler is Mako.
 - Keep browser routes in `.umirc.ts`; dashboard business pages remain lazy-loaded through the feature registry.

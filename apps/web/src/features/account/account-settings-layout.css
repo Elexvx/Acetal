@@ -1,6 +1,6 @@
 .account-settings-panel {
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
+  grid-template-columns: 160px minmax(0, 1fr);
   width: 100%;
   min-width: 0;
   color: var(--ant-color-text);
@@ -17,7 +17,7 @@
 
 .account-settings-nav::after {
   position: absolute;
-  inset-block: 16px;
+  inset-block: 0;
   inset-inline-end: 0;
   width: 1px;
   background: var(--ant-color-border-secondary);
@@ -30,15 +30,19 @@
   background: transparent;
 }
 
+.account-settings-menu.ant-menu-inline > .ant-menu-item {
+  padding-inline: 16px;
+}
+
 .account-settings-content {
   min-width: 0;
-  padding: 40px 24px;
+  padding: 20px 24px 32px;
 }
 
 .account-settings-title {
-  margin: 0 0 24px !important;
+  margin: 0 0 20px !important;
   font-size: 20px !important;
-  line-height: 28px !important;
+  line-height: 40px !important;
 }
 
 .account-settings-title:focus {

@@ -74,6 +74,7 @@ export type FrontendTabGroup = {
 
 export type FrontendPageContext = {
   readonly authorities: string[];
+  readonly enabledModules?: readonly string[];
   readonly hasGlobal: (permission: string) => boolean;
   readonly hasRouteAccess: (routeId: string) => boolean;
   readonly hasRouteOperation: (routeId: string, actionId: string) => boolean;

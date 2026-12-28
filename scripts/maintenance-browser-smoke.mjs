@@ -6,7 +6,7 @@ const config=JSON.parse(readFileSync('.runtime/local.json','utf8'));
 const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXECUTABLE?{executablePath:process.env.BROWSER_EXECUTABLE}:{})});
 const context=await browser.newContext({baseURL:'http://127.0.0.1:8010'});let changed=false;const prefix=`qa_picker_${Date.now()}`;let fixtures=false;
 try{
- const csrf=await(await context.request.get('/api/auth/csrf')).json();assert.equal((await context.request.post('/api/auth/login',{form:{username:'admin',password:config.LUMIRA_BOOTSTRAP_PASSWORD},headers:{[csrf.headerName]:csrf.token}})).status(),200);
+ const csrf=await(await context.request.get('/api/auth/csrf')).json();assert.equal((await context.request.post('/api/auth/login',{form:{username:'admin',password:config.ACETAL_BOOTSTRAP_PASSWORD},headers:{[csrf.headerName]:csrf.token}})).status(),200);
  assert.equal((await(await context.request.get('/api/platform/settings/maintenance')).json()).version,0,'Refuse to overwrite configured maintenance');
  execFileSync('python3',['-c',`from smoke_support import sql; import sys; prefix=sys.argv[1]; sql("INSERT INTO platform_role(id,code,name) SELECT gen_random_uuid(),'"+prefix+"_'||n,'"+prefix+" Role '||lpad(n::text,2,'0') FROM generate_series(1,12) n")`,prefix],{cwd:'scripts',stdio:'pipe'});fixtures=true;
  const page=await context.newPage();await page.goto('/dashboard/maintenance');await page.locator('#data_enabled').click();

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 test('core comments gate rejects missing bilingual method contracts without accepting a file header alone', () => {
-  const root = mkdtempSync(path.join(tmpdir(), 'lumira-comments-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'acetal-comments-'));
   try {
     mkdirSync(path.join(root, 'scripts'));
     mkdirSync(path.join(root, 'docs'));

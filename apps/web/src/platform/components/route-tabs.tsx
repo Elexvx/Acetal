@@ -16,19 +16,40 @@ export type RouteTab = {
   children: ReactNode;
 };
 
-/** Keep related pages in one workspace while preserving each tab's deep link. */
+/** Keep related views as in-page hash tabs on one canonical page path. */
 export function RouteTabs({ tabs, preserveContent = false }: { tabs: readonly RouteTab[]; preserveContent?: boolean }) {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const { t } = usePreferences();
-  const pathTab = tabs.find((tab) => tab.path === pathname) ?? tabs[0];
-  const [activeKey] = useTabAnchor("", tabs.map(tab => tab.key), pathTab?.key ?? "");
-  const activeTab = tabs.find(tab => tab.key === activeKey) ?? pathTab;
+  const pathSegment = pathname.split("/").filter(Boolean)[1] ?? "";
+  const pathTab =
+    tabs.find((tab) => tab.path === pathname)
+    ?? tabs.find((tab) => tab.key === pathSegment)
+    ?? tabs[0];
+  const canonicalPath = tabs[0]?.path ?? pathname;
+  const usesHashTabs = tabs.length > 1;
+  const [activeKey, setActiveKey] = useTabAnchor(
+    "",
+    tabs.map((tab) => tab.key),
+    pathTab?.key ?? "",
+    usesHashTabs && pathname === canonicalPath,
+  );
+  const activeKeyFromHash = new URLSearchParams(hash.replace(/^#/, "")).get("tab");
+  const resolvedKey = usesHashTabs
+    ? (pathname === canonicalPath
+        ? activeKey
+        : (activeKeyFromHash && tabs.some((tab) => tab.key === activeKeyFromHash) ? activeKeyFromHash : pathTab?.key ?? ""))
+    : (pathTab?.key ?? "");
+  const activeTab = tabs.find((tab) => tab.key === resolvedKey) ?? pathTab;
 
   useEffect(() => {
-    if (activeTab && activeTab.path !== pathname && window.location.pathname === pathname) {
-      history.replace(`${activeTab.path}${window.location.search}${updateFragment(window.location.hash, { tab: activeTab.key })}`);
+    if (!activeTab || window.location.pathname !== pathname) return;
+    const currentHash = window.location.hash;
+    const hasTabParam = new URLSearchParams(currentHash.replace(/^#/, "")).has("tab");
+    const nextHash = updateFragment(currentHash, { tab: usesHashTabs ? activeTab.key : null });
+    if (canonicalPath !== pathname || (!usesHashTabs && hasTabParam)) {
+      history.replace(`${canonicalPath}${window.location.search}${nextHash}`);
     }
-  }, [activeTab?.path, activeTab?.key, pathname]);
+  }, [activeTab?.key, canonicalPath, usesHashTabs, pathname, hash]);
 
   if (!activeTab) return null;
   if (tabs.length === 1) return <>{activeTab.children}</>;
@@ -39,7 +60,13 @@ export function RouteTabs({ tabs, preserveContent = false }: { tabs: readonly Ro
       destroyOnHidden={!preserveContent}
       onChange={(key) => {
         const next = tabs.find((tab) => tab.key === key);
-        if (next && next.path !== pathname) history.push(`${next.path}${window.location.search}${updateFragment(window.location.hash, { tab: next.key })}`);
+        if (!next) return;
+        if (pathname !== canonicalPath) {
+          const nextHash = updateFragment(window.location.hash, { tab: next.key });
+          history.replace(`${canonicalPath}${window.location.search}${nextHash}`);
+        } else {
+          setActiveKey(next.key);
+        }
       }}
       items={tabs.map((tab) => ({
         key: tab.key,

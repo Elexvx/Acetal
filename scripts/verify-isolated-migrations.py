@@ -9,16 +9,13 @@ import uuid
 
 root = Path(__file__).resolve().parents[1]
 env = os.environ.copy()
-if env.get("LUMIRA_RECOVERY_QA") != "1" or env.get("PGHOST") != "127.0.0.1":
+if env.get("ACETAL_RECOVERY_QA") != "1" or env.get("PGHOST") != "127.0.0.1":
     raise RuntimeError("Explicit disposable loopback QA cluster required")
 suffix = uuid.uuid4().hex
-env["LUMIRA_QA_RUN_TOKEN"] = str(uuid.uuid4())
+env["ACETAL_QA_RUN_TOKEN"] = str(uuid.uuid4())
 names = {
-    "LUMIRA_MIGRATION_TEST_DB": "lumira_api_docs_qa_",
-    "LUMIRA_FEEDBACK_PERMISSION_MIGRATION_TEST_DB": "lumira_feedback_permission_qa_",
-    "LUMIRA_PLUGIN_PERMISSION_FINALIZER_TEST_DB": "lumira_plugin_permissions_qa_",
-    "LUMIRA_PLUGIN_INITIALIZATION_TEST_DB": "lumira_plugin_init_partial_qa_",
-    "LUMIRA_DATABASE_BASELINE_TEST_DB": "lumira_qa_database_baseline_",
+    "ACETAL_MIGRATION_TEST_DB": "acetal_api_docs_qa_",
+    "ACETAL_DATABASE_BASELINE_TEST_DB": "acetal_qa_database_baseline_",
 }
 databases = [prefix + suffix for prefix in names.values()]
 
@@ -43,20 +40,20 @@ try:
             "-d",
             databases[-1],
             "-c",
-            "CREATE SCHEMA qa_guard; CREATE TABLE qa_guard.lumira_qa_fixture_guard(id boolean PRIMARY KEY CHECK(id),run_token uuid NOT NULL,purpose text NOT NULL); INSERT INTO qa_guard.lumira_qa_fixture_guard VALUES(true,'"
-            + env["LUMIRA_QA_RUN_TOKEN"]
+            "CREATE SCHEMA qa_guard; CREATE TABLE qa_guard.acetal_qa_fixture_guard(id boolean PRIMARY KEY CHECK(id),run_token uuid NOT NULL,purpose text NOT NULL); INSERT INTO qa_guard.acetal_qa_fixture_guard VALUES(true,'"
+            + env["ACETAL_QA_RUN_TOKEN"]
             + "','isolated-security-qa');",
         ],
         capture_output=True,
     )
-    maven = env.get("LUMIRA_QA_MAVEN", str(root / "backend/mvnw"))
+    maven = env.get("ACETAL_QA_MAVEN", str(root / "backend/mvnw"))
     execute(
         [
             maven,
             "-f",
             str(root / "backend/pom.xml"),
             "-B",
-            "-Dtest=ApiDocsNavigationMigrationTest,FeedbackPermissionMigrationDatabaseTest,MfaPluginPermissionFinalizerDatabaseTest,PluginInitializationDatabaseTest,DatabaseBaselineMigrationTest",
+            "-Dtest=ApiDocsNavigationMigrationTest,DatabaseBaselineMigrationTest",
             "test",
         ]
     )

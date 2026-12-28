@@ -3,10 +3,14 @@
 import {useLayoutEffect,useRef} from "react";
 import {Drawer,type DrawerProps} from "antd";
 
+export const PLATFORM_DRAWER_WIDTH=600;
+
 /** Restore the launcher even when a drawer closes before its entry animation finishes. */
-export function PlatformDrawer({open,...props}:DrawerProps){
+export function PlatformDrawer({open,size,width,...props}:DrawerProps){
  const launcher=useRef<HTMLElement|null>(null);
  const compositionEnded=useRef(0);
+ const horizontal=props.placement===undefined||props.placement==="right"||props.placement==="left";
+ const resolvedSize=horizontal?PLATFORM_DRAWER_WIDTH:(size??width);
  useLayoutEffect(()=>{
   if(open){
    launcher.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
@@ -30,7 +34,7 @@ export function PlatformDrawer({open,...props}:DrawerProps){
   window.addEventListener("compositionend",rememberComposition);
   return ()=>window.removeEventListener("compositionend",rememberComposition);
  },[open]);
- return <Drawer {...props} open={open}
+ return <Drawer {...props} open={open} size={resolvedSize}
  onKeyDown={event=>{
   props.onKeyDown?.(event);
   // A closing portal can still occupy the library's global Escape stack. Handle

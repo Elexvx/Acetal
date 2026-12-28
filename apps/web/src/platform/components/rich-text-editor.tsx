@@ -211,9 +211,18 @@ export function RichTextEditor({
     if (file) void insertImage(file);
   }, [insertImage]);
 
+  const statusExtra = imageBusy || imageError ? (
+    <>
+      {imageBusy && <Typography.Text type="secondary">{imageUploadingLabel}</Typography.Text>}
+      {imageError && <Typography.Text type="danger">{imageUploadError}</Typography.Text>}
+    </>
+  ) : undefined;
+
   return (
-    <EditorSurface toolbar={<Space wrap size={4}>
+    <EditorSurface
+      toolbar={<Space wrap size={4} role="toolbar">
         <Button
+          htmlType="button"
           size="small"
           icon={<BoldOutlined />}
           aria-label={t("editorBold")}
@@ -222,6 +231,7 @@ export function RichTextEditor({
           onClick={() => execute("bold")}
         />
         <Button
+          htmlType="button"
           size="small"
           icon={<ItalicOutlined />}
           aria-label={t("editorItalic")}
@@ -230,6 +240,7 @@ export function RichTextEditor({
           onClick={() => execute("italic")}
         />
         <Button
+          htmlType="button"
           size="small"
           icon={<UnorderedListOutlined />}
           aria-label={t("editorUnorderedList")}
@@ -238,6 +249,7 @@ export function RichTextEditor({
           onClick={() => execute("insertUnorderedList")}
         />
         <Button
+          htmlType="button"
           size="small"
           icon={<OrderedListOutlined />}
           aria-label={t("editorOrderedList")}
@@ -248,6 +260,7 @@ export function RichTextEditor({
         {imageUploadPath && (
           <>
             <Button
+              htmlType="button"
               size="small"
               icon={<PictureOutlined />}
               aria-label={imageButtonLabel}
@@ -267,10 +280,9 @@ export function RichTextEditor({
             />
           </>
         )}
-        <Typography.Text type="secondary">{placeholder}</Typography.Text>
-        {imageBusy && <Typography.Text type="secondary">{imageUploadingLabel}</Typography.Text>}
-        {imageError && <Typography.Text type="danger">{imageUploadError}</Typography.Text>}
-      </Space>}>
+      </Space>}
+      toolbarExtra={statusExtra}
+    >
       <div
         ref={editorRef}
         contentEditable={!disabled}

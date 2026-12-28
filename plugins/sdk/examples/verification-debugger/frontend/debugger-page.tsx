@@ -70,7 +70,7 @@ function providerRequestBody(provider: MockProvider, code: string) {
   if (provider === "aliyun") {
     return {
       PhoneNumbers: DEBUG_RECIPIENT,
-      SignName: "LumiraDebug",
+      SignName: "AcetalDebug",
       TemplateCode: "SMS_DEBUG",
       TemplateParam: JSON.stringify({ code }),
     };
@@ -79,7 +79,7 @@ function providerRequestBody(provider: MockProvider, code: string) {
     PhoneNumberSet: [DEBUG_RECIPIENT],
     SmsSdkAppId: "1400000000",
     TemplateId: "1234",
-    SignName: "LumiraDebug",
+    SignName: "AcetalDebug",
     TemplateParamSet: [code],
   };
 }
@@ -101,7 +101,7 @@ function curlSample(endpoint: string, accessKeyId: string, accessKeySecret: stri
   return [
     `curl --request POST ${shellQuote(endpoint)} \\`,
     "  --header 'Content-Type: application/json' \\",
-    `  --header ${shellQuote(`X-Lumira-Debug-Access-Key: ${accessKeyId}`)} \\`,
+    `  --header ${shellQuote(`X-Acetal-Debug-Access-Key: ${accessKeyId}`)} \\`,
     `  --header ${shellQuote(`Authorization: Bearer ${accessKeySecret}`)} \\`,
     `  --data ${shellQuote(JSON.stringify(body))}`,
   ].join("\n");
@@ -378,7 +378,7 @@ export function VerificationDebuggerPage({
       endpoint: settings.endpoint,
       headers: {
         "Content-Type": "application/json",
-        "X-Lumira-Debug-Access-Key": settings.accessKeyId,
+        "X-Acetal-Debug-Access-Key": settings.accessKeyId,
         Authorization: "Bearer [本地假凭据]",
       },
       body,

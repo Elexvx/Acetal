@@ -24,8 +24,8 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
 COPY . .
 RUN --mount=type=cache,target=/root/.m2/repository \
     ./backend/mvnw -f pom.xml -pl backend -am -B -DskipTests package
-RUN pnpm plugins:build --no-host
-RUN node scripts/plugin-runtime-lock.mjs --bundle backend/target/plugin-runtime/bundle
+RUN pnpm plugins:build --no-host --core-only
+RUN node scripts/plugin-runtime-lock.mjs --bundle --core-only backend/target/plugin-runtime/bundle
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app
@@ -40,21 +40,23 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
          sleep 3; \
        done \
     && rm -rf /var/lib/apt/lists/*
-COPY deploy/fonts/NotoSansCJKsc-Regular.otf /usr/local/share/fonts/lumira/NotoSansCJKsc-Regular.otf
+COPY deploy/fonts/NotoSansCJKsc-Regular.otf /usr/local/share/fonts/acetal/NotoSansCJKsc-Regular.otf
 RUN fc-cache -f
 COPY --from=build /workspace/backend/target/platform-server-0.1.0-SNAPSHOT.jar app.jar
 # Plugin bundles are part of the immutable release image; only extracted runtime state is writable.
 COPY --from=build /workspace/backend/target/plugin-runtime/bundle /app/plugins
 # The legacy local blob store is retained only for migration. Plugin extraction uses a private,
 # container-local directory and never shares a writable plugin package volume between nodes.
-RUN mkdir -p /data/files /tmp/lumira/plugins \
-    && chown -R 10001:10001 /data/files /tmp/lumira/plugins \
+RUN mkdir -p /data/files /data/plugins-artifacts /tmp/acetal/plugins \
+    && chown -R 10001:10001 /data/files /data/plugins-artifacts /tmp/acetal/plugins \
     && chmod -R a-w /app/plugins
 USER 10001:10001
-ENV LUMIRA_BIND=0.0.0.0 \
-    LUMIRA_FILES_LOCAL_ROOT=/data/files \
-    LUMIRA_PLUGINS_PATH=/tmp/lumira/plugins \
-    LUMIRA_PLUGINS_APPROVED_GRAPH=/app/plugins/approved-graph.json \
-    LUMIRA_PLUGINS_FIXED_GRAPH=true
+ENV ACETAL_BIND=0.0.0.0 \
+    ACETAL_FILES_LOCAL_ROOT=/data/files \
+    ACETAL_PLUGINS_PATH=/tmp/acetal/plugins \
+    ACETAL_PLUGINS_ARTIFACTS_PATH=/data/plugins-artifacts \
+    ACETAL_PLUGINS_APPROVED_GRAPH=/app/plugins/approved-graph.json \
+    ACETAL_PLUGINS_FIXED_GRAPH=false \
+    ACETAL_PLUGINS_AUTO_DISCOVER_BUNDLED=false
 EXPOSE 8090
 ENTRYPOINT ["java","-XX:MaxRAMPercentage=75","-jar","/app/app.jar"]

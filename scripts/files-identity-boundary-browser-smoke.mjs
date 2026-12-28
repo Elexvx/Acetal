@@ -9,10 +9,10 @@ import { loadLocaleMessages } from '../apps/web/src/platform/i18n/messages.ts';
 import { assertQaRunGuard } from './qa-run-guard.mjs';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const configuredPath = process.env.LUMIRA_SMOKE_CONFIG;
+const configuredPath = process.env.ACETAL_SMOKE_CONFIG;
 const baseURL = process.env.BASE_URL;
 if (!configuredPath || !baseURL) {
-  throw new Error('Set LUMIRA_SMOKE_CONFIG to a private isolated QA config and BASE_URL to its loopback origin.');
+  throw new Error('Set ACETAL_SMOKE_CONFIG to a private isolated QA config and BASE_URL to its loopback origin.');
 }
 const configPath = path.isAbsolute(configuredPath) ? configuredPath : path.resolve(projectRoot, configuredPath);
 assert.ok(existsSync(configPath), 'The explicitly selected smoke config must exist');
@@ -26,15 +26,15 @@ assert.equal(parsedBase.search, '');
 assert.equal(parsedBase.hash, '');
 const config = JSON.parse(readFileSync(configPath, 'utf8'));
 assertQaRunGuard({ projectRoot, configPath, config, baseURL });
-const c3Only = process.env.LUMIRA_FS01_C3_ONLY === '1';
-const holdStaleA401 = process.env.LUMIRA_HOLD_STALE_A_401 === '1';
-const databaseUrl = new URL(String(config.LUMIRA_DB_URL ?? '').replace(/^jdbc:/, ''));
+const c3Only = process.env.ACETAL_FS01_C3_ONLY === '1';
+const holdStaleA401 = process.env.ACETAL_HOLD_STALE_A_401 === '1';
+const databaseUrl = new URL(String(config.ACETAL_DB_URL ?? '').replace(/^jdbc:/, ''));
 const databaseName = decodeURIComponent(databaseUrl.pathname.replace(/^\//, ''));
 assert.equal(databaseUrl.protocol, 'postgresql:', 'Fixture SQL requires a PostgreSQL QA database');
 assert.ok(['127.0.0.1', 'localhost', '::1'].includes(databaseUrl.hostname), 'Fixture SQL must target a loopback PostgreSQL host');
-assert.match(databaseName, /^lumira_(?:security|qa|test|smoke)_[a-z0-9_]+$/, 'Fixture SQL requires the dedicated Lumira QA database namespace');
-const bootstrapUsername = process.env.LUMIRA_SMOKE_USERNAME ?? config.LUMIRA_BOOTSTRAP_USERNAME ?? config.username ?? 'admin';
-const password = config.LUMIRA_BOOTSTRAP_PASSWORD ?? config.bootstrapPassword ?? config.password;
+assert.match(databaseName, /^acetal_(?:security|qa|test|smoke)_[a-z0-9_]+$/, 'Fixture SQL requires the dedicated Acetal QA database namespace');
+const bootstrapUsername = process.env.ACETAL_SMOKE_USERNAME ?? config.ACETAL_BOOTSTRAP_USERNAME ?? config.username ?? 'admin';
+const password = config.ACETAL_BOOTSTRAP_PASSWORD ?? config.bootstrapPassword ?? config.password;
 assert.equal(typeof password, 'string');
 assert.ok(password.length > 0, 'The isolated QA config must provide a bootstrap password');
 
@@ -52,7 +52,7 @@ const fileIds = new Set();
 const sqlQuote = value => `'${String(value).replaceAll("'", "''")}'`;
 const sql = statement => execFileSync('python3', ['-c', 'import sys; from smoke_support import sql; print(sql(sys.stdin.read()))'], {
   cwd: path.join(projectRoot, 'scripts'),
-  env: { ...process.env, LUMIRA_SMOKE_CONFIG: configPath, BASE_URL: parsedBase.origin },
+  env: { ...process.env, ACETAL_SMOKE_CONFIG: configPath, BASE_URL: parsedBase.origin },
   input: statement,
   encoding: 'utf8',
   stdio: ['pipe', 'pipe', 'pipe'],
@@ -776,8 +776,8 @@ try {
     Object.defineProperty(window, '__fileIdentitySmoke', { value: boundary });
     const sessionApiTrace = [];
     Object.defineProperty(window, '__qaSessionApiTrace', { value: sessionApiTrace });
-    Object.defineProperty(window, '__lumiraSessionTrace', { value: entry => sessionApiTrace.push(entry) });
-    window.addEventListener('lumira:session-invalidated', () => { boundary.invalidations += 1; });
+    Object.defineProperty(window, '__acetalSessionTrace', { value: entry => sessionApiTrace.push(entry) });
+    window.addEventListener('acetal:session-invalidated', () => { boundary.invalidations += 1; });
   }, delayedName);
   const dictionaryPageA = await dictionaryContext.newPage();
   const dictionaryPageB = await dictionaryContext.newPage();
@@ -827,7 +827,7 @@ try {
   identitySwitchTrace.steps.push('Shared cookie cleared through /api/auth/logout; tab B logged in as synthetic QA B');
   const initialTabASwitch = await switchSharedCookieToB(dictionaryContext, dictionaryPageA, dictionaryPageB, identitySwitchTrace);
   assert.equal(initialTabASwitch.qaTabAOutcome, 'direct', 'The positive FS01-C2 control must accept B in place, without a login-page boundary or navigation');
-  identitySwitchTrace.steps.push('Tab A received /api/auth/me for synthetic QA B and lumira:session-invalidated');
+  identitySwitchTrace.steps.push('Tab A received /api/auth/me for synthetic QA B and acetal:session-invalidated');
   assert.equal(await dictionaryPageA.evaluate(() => window.__qaFileTextGate.sessionSignalAborted), true, 'The original A session signal must retire even if the feature page is unmounted');
   assert.equal(await dictionaryPageA.evaluate(() => window.__qaFileTextGate.scopedSignalAborted), true, 'The File.text operation scope must be aborted by the identity boundary');
   identitySwitchTrace.steps.push('Original A session signal and File.text operation signal observed aborted');
@@ -929,7 +929,7 @@ try {
   await settingsContext.addInitScript(() => {
     const boundary = { invalidations: 0 };
     Object.defineProperty(window, '__fileIdentitySmoke', { value: boundary });
-    window.addEventListener('lumira:session-invalidated', () => { boundary.invalidations += 1; });
+    window.addEventListener('acetal:session-invalidated', () => { boundary.invalidations += 1; });
   });
   const settingsPageA = await settingsContext.newPage();
   const settingsPageB = await settingsContext.newPage();
@@ -989,7 +989,7 @@ try {
   if (oldConfirmationVisible) await retentionConfirm.locator('.ant-modal-confirm-btns .ant-btn-primary').click();
   const retentionRevision = identityB.authorizationContext?.rolePreviewSupported === true ? identityB.authorizationContext.revision : null;
   const retentionRead = await settingsContext.request.get('/api/platform/settings/file-retention', {
-    headers: typeof retentionRevision === 'string' ? { 'X-Lumira-Authorization-Context-Revision': retentionRevision } : {},
+    headers: typeof retentionRevision === 'string' ? { 'X-Acetal-Authorization-Context-Revision': retentionRevision } : {},
   });
   assert.equal(retentionRead.status(), 200);
   const refreshedRetention = await retentionRead.json();
@@ -1025,15 +1025,15 @@ try {
     Object.defineProperty(window, '__fileIdentitySmoke', { value: boundary });
     const trace = [];
     Object.defineProperty(window, '__qaSessionApiTrace', { value: trace });
-    Object.defineProperty(window, '__lumiraSessionTrace', { value: entry => {
+    Object.defineProperty(window, '__acetalSessionTrace', { value: entry => {
       trace.push(entry);
       console.debug(`QA_SESSION_API_TRACE ${JSON.stringify(entry)}`);
     } });
-    window.addEventListener('lumira:session-invalidated', () => {
+    window.addEventListener('acetal:session-invalidated', () => {
       boundary.invalidations += 1;
       console.debug(`QA_SESSION_INVALIDATED ${boundary.invalidations}`);
     });
-    window.addEventListener('lumira:session-expired', () => console.debug('QA_SESSION_EXPIRED'));
+    window.addEventListener('acetal:session-expired', () => console.debug('QA_SESSION_EXPIRED'));
   });
   const filePageA = await fileContext.newPage();
   const filePageB = await fileContext.newPage();

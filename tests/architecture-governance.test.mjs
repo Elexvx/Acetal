@@ -57,19 +57,35 @@ test('all plugins are uniquely classified in plugins/module-tiers.json and boots
   const combined = [...core, ...optional];
 
   assert.equal(new Set(combined).size, combined.length, 'module-tiers.json must not duplicate plugin IDs');
-  assert.deepEqual([...combined].sort(), listPluginIds(), 'every plugin must be classified in module-tiers.json');
+  const localIds = listPluginIds();
+  assert.deepEqual(localIds, [...core].sort(), 'acetal plugins/ must contain only platformCore modules');
   assert.deepEqual([...bootstrap].sort(), [...core].sort(), 'plugins/bootstrap.json must boot only platformCore modules');
+
+  const runtimeSource = readFileSync(path.join(ROOT, 'backend/src/main/java/com/acetal/platform/plugins/PluginRuntime.java'), 'utf8');
+  assert.match(runtimeSource, /public List<View> list\(String actor\)[\s\S]*?!isCorePlugin\(view\.id\(\)\)/, 'PluginRuntime.list must exclude built-in core modules from plugin lists');
+  assert.match(runtimeSource, /if\s*\(!allowCoreBootstrap\s*&&\s*CORE_PLUGIN_IDS\.contains\(a\.manifest\(\)\.id\(\)\)\)\s*throw new IllegalArgumentException\("pluginCoreConflict"\)/, 'PluginRuntime.importArchive must block external uploads from overwriting built-in core modules');
+
+  const marketplaceSource = readFileSync(path.join(ROOT, 'backend/src/main/java/com/acetal/platform/plugins/PluginMarketplaceService.java'), 'utf8');
+  assert.match(marketplaceSource, /!plugins\.isCoreModule\(entry\.id\(\)\)/, 'PluginMarketplaceService must exclude built-in core modules from marketplace listings');
+
+  const modulesPageSource = readFileSync(path.join(ROOT, 'apps/web/src/features/modules/modules-page.tsx'), 'utf8');
+  for (const id of core) {
+    assert.match(modulesPageSource, new RegExp(`"${id}"`), `modules-page.tsx PLATFORM_CORE_MODULE_IDS must protect core module ${id}`);
+  }
 });
 
-test('production manifests enforce fixed module graph', () => {
-  for (const rel of [
-    'deploy/compose.yml',
-    'deploy/server.Dockerfile',
-    'deploy/kubernetes/kustomization.yaml',
-  ]) {
-    const text = readFileSync(path.join(ROOT, rel), 'utf8');
-    assert.match(text, /LUMIRA_PLUGINS_FIXED_GRAPH\s*[:=]\s*"?true"?/, `${rel} must pin LUMIRA_PLUGINS_FIXED_GRAPH=true`);
-  }
+test('production manifests configure module graph policy and artifact persistence', () => {
+  const kustomization = readFileSync(path.join(ROOT, 'deploy/kubernetes/kustomization.yaml'), 'utf8');
+  assert.match(kustomization, /ACETAL_PLUGINS_FIXED_GRAPH\s*[:=]\s*"?true"?/, 'deploy/kubernetes/kustomization.yaml must pin ACETAL_PLUGINS_FIXED_GRAPH=true');
+
+  const compose = readFileSync(path.join(ROOT, 'deploy/compose.yml'), 'utf8');
+  assert.match(compose, /ACETAL_PLUGINS_FIXED_GRAPH:\s*\$\{ACETAL_PLUGINS_FIXED_GRAPH:-false\}/, 'deploy/compose.yml must default ACETAL_PLUGINS_FIXED_GRAPH to false so single-node admins can manage modules');
+  assert.match(compose, /ACETAL_PLUGINS_ARTIFACTS_PATH:\s*\/data\/plugins-artifacts/, 'deploy/compose.yml must persist plugin artifacts outside tmpfs');
+  assert.match(compose, /plugins_artifacts:\/data\/plugins-artifacts/, 'deploy/compose.yml must mount plugins_artifacts volume');
+
+  const dockerfile = readFileSync(path.join(ROOT, 'deploy/server.Dockerfile'), 'utf8');
+  assert.match(dockerfile, /ACETAL_PLUGINS_FIXED_GRAPH=false/, 'deploy/server.Dockerfile must default ACETAL_PLUGINS_FIXED_GRAPH to false');
+  assert.match(dockerfile, /ACETAL_PLUGINS_ARTIFACTS_PATH=\/data\/plugins-artifacts/, 'deploy/server.Dockerfile must set ACETAL_PLUGINS_ARTIFACTS_PATH');
 });
 
 test('every plugin manifest uses a supported sdkVersion and declares well-formed apiRules', () => {
@@ -134,7 +150,7 @@ test('every plugin @RestController endpoint is covered by plugin.json apiRules',
       }
     }
   }
-  assert.ok(checkedEndpoints >= 50, `expected >= 50 plugin controller endpoints scanned, got ${checkedEndpoints}`);
+  assert.ok(checkedEndpoints >= 15, `expected >= 15 core plugin controller endpoints scanned, got ${checkedEndpoints}`);
 });
 
 test('kubernetes and compose deployments enforce non-root, network isolation, and backup schedules', () => {
@@ -144,8 +160,8 @@ test('kubernetes and compose deployments enforce non-root, network isolation, an
   assert.match(webYaml, /drop:\s*\[ALL\]/);
 
   const netpol = readFileSync(path.join(ROOT, 'deploy/kubernetes/network-policy.yaml'), 'utf8');
-  assert.match(netpol, /name:\s*lumira-server/);
-  assert.match(netpol, /name:\s*lumira-web/);
+  assert.match(netpol, /name:\s*acetal-server/);
+  assert.match(netpol, /name:\s*acetal-web/);
 
   const backup = readFileSync(path.join(ROOT, 'deploy/kubernetes/backup-cronjob.yaml'), 'utf8');
   assert.match(backup, /kind:\s*CronJob/);
@@ -158,7 +174,7 @@ test('kubernetes and compose deployments enforce non-root, network isolation, an
 
 test("database baseline isolates optional plugin tables and strips empty pg_dump data sections", () => {
   const baseline = readFileSync(
-    path.join(ROOT, "backend/src/main/resources/db/migration/B52__platform_initialization.sql"),
+    path.join(ROOT, "backend/src/main/resources/db/migration/main.sql"),
     "utf8",
   );
   const isolatedTables = [
@@ -183,15 +199,4 @@ test("database baseline isolates optional plugin tables and strips empty pg_dump
   const emptyDataSections = baseline.match(/-- Data for Name: [^\n]+\n\s*-- Data for Name:/g) || [];
   assert.equal(emptyDataSections.length, 0, "Host B52 baseline must not contain empty pg_dump TABLE DATA sections");
 
-  for (const [plugin, script, expectedTable] of [
-    ["ai", "V1__plugin_initialization.sql", "platform_ai_provider"],
-    ["localization", "V3__plugin_initialization.sql", "platform_localization_locale"],
-    ["sensitive-words", "V3__plugin_initialization.sql", "platform_sensitive_word"],
-  ]) {
-    const pluginSql = readFileSync(path.join(ROOT, `plugins/${plugin}/migrations/${script}`), "utf8");
-    const initJson = JSON.parse(readFileSync(path.join(ROOT, `plugins/${plugin}/migrations/initialization.json`), "utf8"));
-    assert.equal(initJson.pluginId, plugin);
-    assert.equal(initJson.script, script);
-    assert.match(pluginSql, new RegExp(`CREATE TABLE (?:IF NOT EXISTS )?public\\.${expectedTable}\\b`));
-  }
 });

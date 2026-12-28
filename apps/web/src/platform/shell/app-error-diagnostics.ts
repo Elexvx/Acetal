@@ -19,7 +19,7 @@ function text(value: unknown, limit = 500): string {
 /** Diagnostic links omit credentials, query values and fragments. */
 function resourcePath(value: string): string | undefined {
   try {
-    const url = new URL(value, "http://lumira.invalid");
+    const url = new URL(value, "http://acetal.invalid");
     return /^https?:$/.test(url.protocol) ? text(url.pathname) : undefined;
   } catch { return undefined; }
 }

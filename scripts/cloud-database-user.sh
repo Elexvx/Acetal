@@ -3,8 +3,8 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
 source scripts/cloud-env.sh
-[[ $EUID != 0 && ${LUMIRA_CLOUD_PG_MODE:-} == user && -x $LUMIRA_CLOUD_PG_HOME/bin/initdb ]]
-pg="$LUMIRA_CLOUD_PG_HOME/bin"
+[[ $EUID != 0 && ${ACETAL_CLOUD_PG_MODE:-} == user && -x $ACETAL_CLOUD_PG_HOME/bin/initdb ]]
+pg="$ACETAL_CLOUD_PG_HOME/bin"
 data="$root/.runtime/cloud-postgres/data"
 socket="$root/.runtime/cloud-postgres/socket"
 mkdir -p "$socket"

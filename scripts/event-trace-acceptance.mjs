@@ -11,14 +11,14 @@ import { loadQaRunContext } from './qa-run-guard.mjs';
 const { baseURL, projectRoot, configPath, databaseName } = loadQaRunContext();
 const messages = await loadLocaleMessages('zh-CN');
 const evidenceDirectory = path.join(projectRoot, '.runtime', 'event-trace-qa', 'evidence');
-const storageStatePath = process.env.LUMIRA_EVENT_TRACE_STORAGE_STATE
-  ? path.resolve(projectRoot, process.env.LUMIRA_EVENT_TRACE_STORAGE_STATE)
-  : '/root/.lumira/event-trace-qa/storage-state.json';
+const storageStatePath = process.env.ACETAL_EVENT_TRACE_STORAGE_STATE
+  ? path.resolve(projectRoot, process.env.ACETAL_EVENT_TRACE_STORAGE_STATE)
+  : '/root/.acetal/event-trace-qa/storage-state.json';
 const title = `QA event trace ${Date.now()}`;
 const body = `Private acceptance body ${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const escapedTitle = title.replaceAll("'", "''");
 const escapedBody = body.replaceAll("'", "''");
-const authorizationRevisionHeader = 'X-Lumira-Authorization-Context-Revision';
+const authorizationRevisionHeader = 'X-Acetal-Authorization-Context-Revision';
 const legacyEventId = randomUUID();
 const unrecordedEventId = randomUUID();
 const emptyAuditId = randomUUID();
@@ -39,7 +39,7 @@ function sql(statement) {
     ['-c', 'import sys; from smoke_support import sql; print(sql(sys.stdin.read()))'],
     {
       cwd: path.join(projectRoot, 'scripts'),
-      env: { ...process.env, LUMIRA_SMOKE_CONFIG: configPath, BASE_URL: baseURL },
+      env: { ...process.env, ACETAL_SMOKE_CONFIG: configPath, BASE_URL: baseURL },
       input: statement,
       encoding: 'utf8',
       timeout: 20_000,

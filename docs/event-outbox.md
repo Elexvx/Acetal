@@ -47,8 +47,8 @@
 
 “近五分钟新建”按 `created_at` 统计，“近五分钟已投递”按 `DELIVERED` 状态和 `delivered_at` 统计；带错误的待重试事件指 `PENDING` 且 `last_error` 非空。超期计数包括创建时间已超过五分钟的 `PENDING` 事件，以及租约为空或已过期的 `PROCESSING` 事件。当前 `2/2` 拓扑覆盖表示广播和工单通知这两种已声明事件类型都找到了消费者；它不代表外部消息总线、邮件、短信或其他网络副作用已接入。
 
-Java/PostgreSQL 验收应覆盖规范化 JSON、幂等和负载边界、旧令牌隔离、并发领取、退避、死信、租约恢复、重放状态 fencing，以及通知/工单业务写入与事件的共同提交或回滚、收件人快照和重复投递。配置独立数据库连接 `LUMIRA_TEST_DB_URL`、`LUMIRA_TEST_DB_USER` 和 `LUMIRA_TEST_DB_PASSWORD` 后运行 `pnpm test:java`，启用数据库回归。
+Java/PostgreSQL 验收应覆盖规范化 JSON、幂等和负载边界、旧令牌隔离、并发领取、退避、死信、租约恢复、重放状态 fencing，以及通知/工单业务写入与事件的共同提交或回滚、收件人快照和重复投递。配置独立数据库连接 `ACETAL_TEST_DB_URL`、`ACETAL_TEST_DB_USER` 和 `ACETAL_TEST_DB_PASSWORD` 后运行 `pnpm test:java`，启用数据库回归。
 
-浏览器验收应使用独立、带 QA 标记的本地数据库及显式私有配置，不要使用 `.runtime/local.json`。在服务已启动且 `LUMIRA_SMOKE_CONFIG`、`BASE_URL` 指向该 QA 环境后运行 `node scripts/monitoring-broadcast-acceptance.mjs`。该脚本检查空库 `IDLE`、两类业务事件的 `2/2` 拓扑、真实广播进入 `DELIVERED`、收件箱行关联同一 `event_id`、最终 `HEALTHY`，以及桌面和移动视口无横向溢出；证据写入 `.runtime/event-chain-qa`。外部消息总线、跨网络投递、保留清理和跨节点容量演练仍需独立接入与验收。
+浏览器验收应使用独立、带 QA 标记的本地数据库及显式私有配置，不要使用 `.runtime/local.json`。在服务已启动且 `ACETAL_SMOKE_CONFIG`、`BASE_URL` 指向该 QA 环境后运行 `node scripts/monitoring-broadcast-acceptance.mjs`。该脚本检查空库 `IDLE`、两类业务事件的 `2/2` 拓扑、真实广播进入 `DELIVERED`、收件箱行关联同一 `event_id`、最终 `HEALTHY`，以及桌面和移动视口无横向溢出；证据写入 `.runtime/event-chain-qa`。外部消息总线、跨网络投递、保留清理和跨节点容量演练仍需独立接入与验收。
 
 已投递事件按配置保留期分批清理，每批有上限。仍被重放审批引用的事件及其 payload 与审批人、原因记录一并保留，避免外键引用让整批清理回滚，也保留人工操作证据。它们会持续占用存储；只有后续明确归档方案和保留期限后，才可一并归档或删除。

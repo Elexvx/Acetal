@@ -1,0 +1,94 @@
+{
+  "formatVersion": 1,
+  "id": "captcha",
+  "name": "人机验证",
+  "version": "1.0.0",
+  "sdkVersion": "2",
+  "entryClass": "com.acetal.plugins.captcha.AcetalPlugin",
+  "backend": "backend/plugin.jar",
+  "frontend": "frontend/plugin.js",
+  "dependencies": [
+    {
+      "id": "identity",
+      "version": "1.0.0"
+    },
+    {
+      "id": "settings",
+      "version": "1.0.0"
+    }
+  ],
+  "permissions": [
+    "platform:security:captcha-access",
+    "platform:security:captcha-update"
+  ],
+  "routes": [
+    {
+      "id": "captcha",
+      "label": "captchaSettingsTitle",
+      "permission": "platform:security:captcha-access",
+      "group": "user-management",
+      "order": 65,
+      "hidden": true,
+      "global": true,
+      "operations": {
+        "update": "platform:security:captcha-update"
+      }
+    }
+  ],
+  "apiRules": [
+    {
+      "method": "GET",
+      "path": "/api/platform/settings/captcha",
+      "authorities": [
+        "platform:security:captcha-access"
+      ],
+      "allAuthorities": [
+        "platform:security:access"
+      ],
+      "authorityScopes": {
+        "platform:security:access": "global",
+        "platform:security:captcha-access": "global"
+      },
+      "publicAccess": false,
+      "previewReadOnly": true,
+      "global": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/platform/settings/captcha",
+      "authorities": [
+        "platform:security:captcha-update"
+      ],
+      "allAuthorities": [
+        "platform:security:access"
+      ],
+      "authorityScopes": {
+        "platform:security:access": "global",
+        "platform:security:captcha-update": "global"
+      },
+      "publicAccess": false,
+      "previewReadOnly": false,
+      "global": false
+    }
+  ],
+  "dataSets": [],
+  "permissionGroups": [
+    {
+      "id": "settings",
+      "title": "systemSettings",
+      "permissions": [
+        {
+          "code": "platform:security:captcha-access",
+          "label": "permissionCaptchaAccess"
+        },
+        {
+          "code": "platform:security:captcha-update",
+          "label": "permissionCaptchaUpdate",
+          "requires": [
+            "platform:security:captcha-access"
+          ]
+        }
+      ]
+    }
+  ]
+}

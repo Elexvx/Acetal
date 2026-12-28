@@ -15,31 +15,42 @@ if (localRuntime.pinned) {
   return;
 }
 mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-const config = existsSync(file)
+const existed = existsSync(file);
+const config = existed
   ? JSON.parse(readFileSync(file, "utf8"))
   : {
-      LUMIRA_DB_URL: "jdbc:postgresql://127.0.0.1:5432/lumira_next",
-      LUMIRA_DB_USER: "lumira_next",
-      LUMIRA_DB_PASSWORD: randomBytes(32).toString("hex"),
-      LUMIRA_BOOTSTRAP_PASSWORD: randomBytes(24).toString("base64url"),
-      LUMIRA_COOKIE_SECURE: "false",
+      ACETAL_DB_URL: "jdbc:postgresql://127.0.0.1:5432/acetal",
+      ACETAL_DB_USER: "acetal",
+      ACETAL_DB_PASSWORD: randomBytes(32).toString("hex"),
+      ACETAL_BOOTSTRAP_PASSWORD: randomBytes(24).toString("base64url"),
+      ACETAL_SECRET_KEYS: "primary=" + randomBytes(32).toString("base64"),
+      ACETAL_SECRET_ACTIVE_KEY: "primary",
+      ACETAL_COOKIE_SECURE: "false",
     };
-if (!existsSync(file))
+let mutated = !existed;
+if (!config.ACETAL_SECRET_KEYS) {
+  config.ACETAL_SECRET_KEYS = "primary=" + randomBytes(32).toString("base64");
+  config.ACETAL_SECRET_ACTIVE_KEY = config.ACETAL_SECRET_ACTIVE_KEY || "primary";
+  mutated = true;
+}
+if (mutated)
   writeFileSync(file, JSON.stringify(config, null, 2) + "\n", { mode: 0o600 });
 if (
-  config.LUMIRA_DB_URL !== "jdbc:postgresql://127.0.0.1:5432/lumira_next" ||
-  config.LUMIRA_DB_USER !== "lumira_next"
+  config.ACETAL_DB_URL !== "jdbc:postgresql://127.0.0.1:5432/acetal" ||
+  config.ACETAL_DB_USER !== "acetal"
 )
   throw new Error(
-    "db:prepare only prepares the fresh-clone default lumira_next database. For an existing custom database, adopt the running backend or use the guarded switch workflow; no SQL was run.",
+    "db:prepare only prepares the fresh-clone default acetal database. For an existing custom database, adopt the running backend or use the guarded switch workflow; no SQL was run.",
   );
 const psql = process.env.PSQL_BIN ?? config.PSQL_BIN ?? "psql";
-const dockerContainer = process.env.LUMIRA_PSQL_DOCKER_CONTAINER ?? config.LUMIRA_PSQL_DOCKER_CONTAINER;
+const dockerContainer = process.env.ACETAL_PSQL_DOCKER_CONTAINER ?? config.ACETAL_PSQL_DOCKER_CONTAINER;
 function sql(statement) {
   const command = dockerContainer ? "docker" : psql;
+  const host = process.env.PGHOST ?? "127.0.0.1";
+  const port = process.env.PGPORT ?? "5432";
   const args = dockerContainer
     ? ["exec", "-i", dockerContainer, "psql", "-X", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-At"]
-    : ["-X", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-At"];
+    : ["-X", "-h", host, "-p", port, "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-At"];
   const result = spawnSync(
     command,
     args,
@@ -52,13 +63,17 @@ function sql(statement) {
   return result.stdout.trim();
 }
 const literal = (s) => "'" + s.replaceAll("'", "''") + "'";
-if (!sql("SELECT 1 FROM pg_roles WHERE rolname='lumira_next'"))
+if (!sql("SELECT 1 FROM pg_roles WHERE rolname='acetal'"))
   sql(
-    `CREATE ROLE lumira_next LOGIN PASSWORD ${literal(config.LUMIRA_DB_PASSWORD)}`,
+    `CREATE ROLE acetal LOGIN PASSWORD ${literal(config.ACETAL_DB_PASSWORD)}`,
   );
-if (!sql("SELECT 1 FROM pg_database WHERE datname='lumira_next'"))
-  sql("CREATE DATABASE lumira_next OWNER lumira_next");
+else if (!existed)
+  sql(
+    `ALTER ROLE acetal LOGIN PASSWORD ${literal(config.ACETAL_DB_PASSWORD)}`,
+  );
+if (!sql("SELECT 1 FROM pg_database WHERE datname='acetal'"))
+  sql("CREATE DATABASE acetal OWNER acetal");
 console.log(
-  "Independent database lumira_next is ready. Local credentials: .runtime/local.json (mode 0600).",
+  "Independent database acetal is ready. Local credentials: .runtime/local.json (mode 0600).",
 );
 });

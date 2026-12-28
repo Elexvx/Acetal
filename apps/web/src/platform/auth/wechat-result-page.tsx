@@ -44,7 +44,7 @@ export function WechatResultPage() {
         client.invalidateQueries({ queryKey: ["authentication-policy"] }),
         client.invalidateQueries({ queryKey: ["wechat-result"] }),
       ]);
-      history.replace("/dashboard/account-wechat");
+      history.replace("/dashboard/account-security#tab=wechat");
     });
     setConfirming(false);
   }
@@ -79,7 +79,7 @@ export function WechatResultPage() {
         : value.purpose === "LOGIN" && value.status === "UNBOUND"
           ? <Space direction="vertical" className="w-full" style={{ alignItems: "stretch" }}><Button block onClick={() => history.replace("/user/login")}>{t("passwordLogin")}</Button><Button type="primary" block onClick={() => history.replace("/user/register")}>{t("publicRegistrationTitle")}</Button></Space>
             : value.purpose === "BIND"
-            ? <Button block onClick={() => history.replace("/dashboard/account-wechat")}>{t("accountSecurity")}</Button>
+            ? <Button block onClick={() => history.replace("/dashboard/account-security#tab=wechat")}>{t("accountSecurity")}</Button>
             : value.purpose === "REGISTRATION"
               ? <Button block onClick={() => history.replace("/user/register")}>{t("wechatReturnToRegistration")}</Button>
               : <Button block onClick={() => history.replace("/user/login")}>{t("passwordLogin")}</Button>;

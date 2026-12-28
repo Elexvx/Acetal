@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const output = process.env.LUMIRA_REACT_LINT_REPORT;
+const output = process.env.ACETAL_REACT_LINT_REPORT;
 const require = createRequire(path.join(root, 'package.json'));
 const { Linter } = require('eslint');
 const parser = require('@babel/eslint-parser');

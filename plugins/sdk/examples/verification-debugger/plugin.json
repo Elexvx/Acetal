@@ -4,7 +4,7 @@
   "name": "验证调试器",
   "version": "1.0.6",
   "sdkVersion": "1",
-  "entryClass": "com.lumira.plugins.verificationdebugger.VerificationDebuggerPlugin",
+  "entryClass": "com.acetal.plugins.verificationdebugger.VerificationDebuggerPlugin",
   "backend": "backend/plugin.jar",
   "frontend": "frontend/plugin.js",
   "dependencies": [

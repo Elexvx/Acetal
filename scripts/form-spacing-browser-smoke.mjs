@@ -35,7 +35,7 @@ try {
 
   const csrf = await (await context.request.get("/api/auth/csrf")).json();
   const login = await context.request.post("/api/auth/login", {
-    form: { username: "admin", password: config.LUMIRA_BOOTSTRAP_PASSWORD },
+    form: { username: "admin", password: config.ACETAL_BOOTSTRAP_PASSWORD },
     headers: { [csrf.headerName]: csrf.token },
   });
   assert.equal(login.status(), 200);

@@ -33,12 +33,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
          sleep 3; \
        done \
     && rm -rf /var/lib/apt/lists/*
-COPY deploy/fonts/NotoSansCJKsc-Regular.otf /usr/local/share/fonts/lumira/NotoSansCJKsc-Regular.otf
+COPY deploy/fonts/NotoSansCJKsc-Regular.otf /usr/local/share/fonts/acetal/NotoSansCJKsc-Regular.otf
 RUN fc-cache -f
 COPY --from=build /workspace/backend/target/platform-server-0.1.0-SNAPSHOT.jar /app/app.jar
-RUN mkdir -p /tmp/lumira-office && chown -R 10001:10001 /tmp/lumira-office
+RUN mkdir -p /tmp/acetal-office && chown -R 10001:10001 /tmp/acetal-office
 USER 10001:10001
-ENV LUMIRA_OFFICE_WORKER_JAR=/app/app.jar
+ENV ACETAL_OFFICE_WORKER_JAR=/app/app.jar
 EXPOSE 18091
 # LibreOffice's orphaned GPG helpers must be reaped in Docker and Kubernetes.
 ENTRYPOINT ["/usr/bin/tini","-g","--","java","-XX:ActiveProcessorCount=1","-XX:+UseSerialGC","-XX:CICompilerCount=2","-Xss512k","-Xms32m","-Xmx192m","-XX:MaxMetaspaceSize=160m","-XX:MaxDirectMemorySize=64m","-XX:ReservedCodeCacheSize=32m","-jar","/app/app.jar","--office-worker"]

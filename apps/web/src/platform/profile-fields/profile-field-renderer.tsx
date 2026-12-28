@@ -35,7 +35,7 @@ export function ProfileFieldRenderer({ fields, disabled = false, dictionarySelec
       name={field.key}
       label={localizeProfileFieldLabel(field, t)}
       extra={field.description || undefined}
-      rules={[{ required: field.required, message: t("invalidProfileValues") }, { validator: async (_, value: unknown) => {
+      rules={[{ required: field.required, message: t("fieldRequired") }, { validator: async (_, value: unknown) => {
         if (!profileFieldValueValid(field, value)) throw new Error(t("invalidProfileValues"));
       } }]}
       getValueFromEvent={field.type === "SELECT" || field.type === "NUMBER" ? (value: string | number | undefined | null) => value ?? "" : undefined}

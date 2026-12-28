@@ -76,5 +76,8 @@
   "@/platform/profile-fields/localization",
   "@/platform/auth/captcha-policy",
   "@/platform/forms/inferred-defaults",
-  "@/platform/forms/use-settings-draft"
+  "@/platform/forms/use-settings-draft",
+  "@/platform/components/media-upload",
+  "@/platform/files/file-rename-action",
+  "@/platform/forms/validation-rules"
 ]

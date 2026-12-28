@@ -6,7 +6,7 @@ const config=JSON.parse(readFileSync('.runtime/local.json','utf8'));
 const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXECUTABLE?{executablePath:process.env.BROWSER_EXECUTABLE}:{})});
 const context=await browser.newContext({baseURL:'http://127.0.0.1:8010'});let changed=false;
 try{
- const csrf=await(await context.request.get('/api/auth/csrf')).json();assert.equal((await context.request.post('/api/auth/login',{form:{username:'admin',password:config.LUMIRA_BOOTSTRAP_PASSWORD},headers:{[csrf.headerName]:csrf.token}})).status(),200);
+ const csrf=await(await context.request.get('/api/auth/csrf')).json();assert.equal((await context.request.post('/api/auth/login',{form:{username:'admin',password:config.ACETAL_BOOTSTRAP_PASSWORD},headers:{[csrf.headerName]:csrf.token}})).status(),200);
  assert.equal((await(await context.request.get('/api/platform/settings/agreements')).json()).version,0,'Refuse to overwrite configured agreements');
  const page=await context.newPage();await page.goto('/dashboard/agreements');
  assert.equal(await page.getByRole('main').getByRole('button',{name:'配置历史',exact:true}).count(),0);

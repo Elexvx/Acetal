@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baseline": "B52__platform_initialization.sql",
+  "baseline": "main.sql",
   "migrationOwners": {},
   "tableOwners": {
     "platform_account_draft": "identity",
@@ -17,8 +17,8 @@
     "platform_event_operation": "events",
     "platform_event_trace": "events",
     "platform_event_replay_approval": "events",
-    "platform_feedback": "feedback",
-    "platform_feedback_file": "feedback",
+    "platform_feedback": "files",
+    "platform_feedback_file": "files",
     "platform_branding_file": "settings",
     "platform_file": "files",
     "platform_file_blob_chunk": "files",
@@ -27,7 +27,7 @@
     "platform_module_revision": "platform",
     "platform_module_state": "platform",
     "platform_navigation_menu": "navigation",
-    "platform_notification": "notifications",
+    "platform_notification": "communication",
     "platform_organization": "directory",
     "platform_passkey_challenge": "identity",
     "platform_passkey_credential": "identity",
@@ -73,15 +73,14 @@
     "platform_mfa_offline_recovery_audit": "identity",
     "platform_role_preview_context": "identity",
     "platform_role_preview_resource_ticket": "identity",
-    "platform_print_template": "directory",
-    "platform_print_template_version": "directory",
     "platform_role_preview_bootstrap_audit": "identity",
     "platform_plugin_runtime_node": "platform",
     "platform_plugin_graph_approval": "platform",
     "platform_permission_legacy_mapping": "identity",
     "platform_permission_projection_component": "identity",
     "platform_permission_retired_authority": "identity",
-    "platform_permission_migration_archive": "identity"
+    "platform_permission_migration_archive": "identity",
+    "platform_role_custom_organization": "directory"
   },
   "objectOwners": {
     "platform_effective_authority": "identity",
@@ -96,6 +95,9 @@
     "platform_role_preview_visible_organizations": "identity",
     "platform_role_logical_authorities": "identity",
     "platform_visible_users_base": "identity",
-    "platform_normalize_legacy_permission_projections": "identity"
+    "platform_normalize_legacy_permission_projections": "identity",
+    "platform_organizations_module_active": "identity",
+    "platform_role_preview_visible_scope_groups": "identity",
+    "platform_visible_scope_groups": "identity"
   }
 }

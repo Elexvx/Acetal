@@ -8,11 +8,11 @@ node --input-type=module <<'JS'
 import { existsSync, readFileSync } from 'node:fs';
 if (existsSync('.runtime/local.json')) {
   const c = JSON.parse(readFileSync('.runtime/local.json', 'utf8'));
-  if (c.LUMIRA_DB_URL !== 'jdbc:postgresql://127.0.0.1:5432/lumira_next' || c.LUMIRA_DB_USER !== 'lumira_next')
-    throw new Error('Cloud startup requires the isolated local lumira_next development database.');
+  if (c.ACETAL_DB_URL !== 'jdbc:postgresql://127.0.0.1:5432/acetal' || c.ACETAL_DB_USER !== 'acetal')
+    throw new Error('Cloud startup requires the isolated local acetal development database.');
 }
 JS
-if [[ ${LUMIRA_CLOUD_PG_MODE:-system} == user ]]; then
+if [[ ${ACETAL_CLOUD_PG_MODE:-system} == user ]]; then
   exec bash scripts/cloud-database-user.sh
 fi
 as_root() { if [[ $EUID == 0 ]]; then "$@"; else sudo -n "$@"; fi; }

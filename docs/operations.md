@@ -6,11 +6,11 @@
 
 **请求关联。** `RequestCorrelationFilter` 为每个请求生成（或接受调用方提供的）关联 ID：写入 MDC 键 `requestId`，出现在每一行日志的前缀 `[<id>]`，并通过响应头 `X-Request-Id` 返回。调用方提供的 ID 只接受 `[A-Za-z0-9._-]{8,64}`，其余一律替换为新 UUID，防止日志伪造。调度线程和启动日志的 ID 为空。排查流程：用户报告或前端错误带出 `X-Request-Id` → 在日志系统按该 ID 检索整条请求链路。
 
-**指标。** `/actuator/prometheus` 已暴露，所有指标带 `application=lumira-platform` 标签；包含 JVM、Hikari 连接池、HTTP 服务端延迟等 Micrometer 默认指标。
+**指标。** `/actuator/prometheus` 已暴露，所有指标带 `application=acetal-platform` 标签；包含 JVM、Hikari 连接池、HTTP 服务端延迟等 Micrometer 默认指标。
 
-- 端点**默认不存在**：未设置 `LUMIRA_METRICS_TOKEN`（至少 32 字符）时返回 404。设置后，抓取方必须带 `Authorization: Bearer <token>`（`MetricsTokenFilter`，常量时间比较；缺失或错误返回 401）。Prometheus 示例：`authorization: { type: Bearer, credentials_file: /etc/prometheus/lumira.token }`。
+- 端点**默认不存在**：未设置 `ACETAL_METRICS_TOKEN`（至少 32 字符）时返回 404。设置后，抓取方必须带 `Authorization: Bearer <token>`（`MetricsTokenFilter`，常量时间比较；缺失或错误返回 401）。Prometheus 示例：`authorization: { type: Bearer, credentials_file: /etc/prometheus/acetal.token }`。
 - 纵深防御：边缘 Caddy 对 `/actuator/*` 一律返回 404，服务端口 8090 只在 compose 内网可达、不映射到宿主机；Prometheus 部署在同一内网抓取 `server:8090`。不要把 8090 直接暴露到公网，也不要经其他反向代理转发 `/actuator`。
-- **访问日志**：每个请求在 `lumira.access` 记录器输出一行 `METHOD path -> status in N ms`，带 requestId 前缀；不记录查询串（可能含令牌）。`/actuator/*` 探针降到 DEBUG，避免健康检查刷屏。
+- **访问日志**：每个请求在 `acetal.access` 记录器输出一行 `METHOD path -> status in N ms`，带 requestId 前缀；不记录查询串（可能含令牌）。`/actuator/*` 探针降到 DEBUG，避免健康检查刷屏。
 
 **建议的最小告警集**（阈值需按容量测试结果校准）：
 
@@ -39,22 +39,22 @@
 **恢复演练（可无人值守运行）：**
 
 ```sh
-PGHOST=... PGUSER=<有 CREATEDB 权限的角色> PGPASSWORD=... scripts/backup-restore-drill.sh lumira_next /var/backups/lumira
+PGHOST=... PGUSER=<有 CREATEDB 权限的角色> PGPASSWORD=... scripts/backup-restore-drill.sh acetal /var/backups/acetal
 ```
 
-脚本用同一导出快照执行 `pg_dump -Fc` 和源数据校验，恢复到一次性数据库，逐表比较行数及有序行内容的 SHA-256 摘要；空表清单、任一查询/导出/恢复失败或摘要不一致均返回非零。客户端流式计算摘要，数据库排序可能使用临时磁盘。检查结束清理临时库，成功时保留备份文件；只接受不带路径或 SQL 标点的简单数据库名。需要 Python 3 与匹配版本的 PostgreSQL 客户端，单条数据库语句最长10分钟、连接10秒，客户端每阶段默认15分钟（LUMIRA_BACKUP_TIMEOUT_SECONDS 可设为1–3600秒）；大库应在评估后采用合适的备份体系，而非删掉超时。该演练不包含对象所有权/授权恢复、密钥、legacy 文件、登录或业务链路验收，不能替代完整平台恢复。
+脚本用同一导出快照执行 `pg_dump -Fc` 和源数据校验，恢复到一次性数据库，逐表比较行数及有序行内容的 SHA-256 摘要；空表清单、任一查询/导出/恢复失败或摘要不一致均返回非零。客户端流式计算摘要，数据库排序可能使用临时磁盘。检查结束清理临时库，成功时保留备份文件；只接受不带路径或 SQL 标点的简单数据库名。需要 Python 3 与匹配版本的 PostgreSQL 客户端，单条数据库语句最长10分钟、连接10秒，客户端每阶段默认15分钟（ACETAL_BACKUP_TIMEOUT_SECONDS 可设为1–3600秒）；大库应在评估后采用合适的备份体系，而非删掉超时。该演练不包含对象所有权/授权恢复、密钥、legacy 文件、登录或业务链路验收，不能替代完整平台恢复。
 
 **建议的策略（需运维方按业务确认后落地）：**
 
 - **RPO / RTO**：建议起点 RPO ≤ 15 分钟（需要 WAL 归档/PITR，托管 PostgreSQL 通常自带）、RTO ≤ 1 小时。`pg_dump` 每日全量只能达到 RPO 24 小时，不足以满足上述目标。
 - 备份至少保留 30 天，且**异地/异账号**存放一份；备份文件含全部业务数据与加密后的密钥材料，权限须为 0600，传输和静态存储均需加密。
-- **`LUMIRA_SECRET_KEYS` 必须与数据库备份分开保管。** 库里的 SMTP/短信/AI 凭据是用它加密的，缺了它备份里的这些凭据无法解密；反之两者放在一起会使加密失去意义。
+- **`ACETAL_SECRET_KEYS` 必须与数据库备份分开保管。** 库里的 SMTP/短信/AI 凭据是用它加密的，缺了它备份里的这些凭据无法解密；反之两者放在一起会使加密失去意义。
 - 每季度至少执行一次演练，并把脚本输出留档；每次大版本升级前也应演练。
 
 ## 4. 供应链与 CI 门禁
 
 - `.github/dependabot.yml`：Maven、npm、GitHub Actions、Docker 基础镜像的更新 PR。
-- CI `images` 任务：构建生产镜像（server、web、office-worker、edge，以当前 workflow 为准）并用 Trivy 扫描 HIGH/CRITICAL（仅报告已有修复版本的漏洞）；另对标准部署的派生 `lumira-database:18.6` 执行相同镜像门禁并记录解析摘要；`dependencies` 任务扫描 `pom.xml` 与 pnpm 锁文件。发现问题会使 CI 失败，处理方式是升级依赖，或在评审中明确记录豁免理由。
+- CI `images` 任务：构建生产镜像（server、web、office-worker、edge，以当前 workflow 为准）并用 Trivy 扫描 HIGH/CRITICAL（仅报告已有修复版本的漏洞）；另对标准部署的派生 `acetal-database:18.6` 执行相同镜像门禁并记录解析摘要；`dependencies` 任务扫描 `pom.xml` 与 pnpm 锁文件。发现问题会使 CI 失败，处理方式是升级依赖，或在评审中明确记录豁免理由。
 - CI `web` 任务现在也执行 `pnpm build`，保证生产构建持续可用。
 
 ## 5. 架构护栏
@@ -82,7 +82,7 @@ PGHOST=... PGUSER=<有 CREATEDB 权限的角色> PGPASSWORD=... scripts/backup-r
 
 ## 数据库发行镜像 / Database distribution image
 
-部署使用 `deploy/database.Dockerfile` 构建的 `lumira-database:18.6`，保留官方 PostgreSQL 18.6 及其入口/数据目录/停机信号。基底固定 digest `sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336`；仅将官方 gosu 1.19 commit `6456aaa0f3c854d199d0f037f068eb97515b7513` 用 Go 1.26.9 静态重编译，保留 go.sum 和构建元数据。CI 扫描真正部署的派生镜像，且以同镜像运行真实浏览器/三角色初始化和故障恢复。原始 PostgreSQL 镜像仍作为隔离后端测试的同版本引擎和命令行客户端，不是本项目生产发行镜像。
+部署使用 `deploy/database.Dockerfile` 构建的 `acetal-database:18.6`，保留官方 PostgreSQL 18.6 及其入口/数据目录/停机信号。基底固定 digest `sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336`；仅将官方 gosu 1.19 commit `6456aaa0f3c854d199d0f037f068eb97515b7513` 用 Go 1.26.9 静态重编译，保留 go.sum 和构建元数据。CI 扫描真正部署的派生镜像，且以同镜像运行真实浏览器/三角色初始化和故障恢复。原始 PostgreSQL 镜像仍作为隔离后端测试的同版本引擎和命令行客户端，不是本项目生产发行镜像。
 
 CI79 对上游 gosu 旧 Go 标准库命中25项有修复的HIGH/CRITICAL及一个默认测试私钥；这是组件扫描发现，并非25条已实证可利用路径。没有以可达性分析豁免门禁。官方源码与说明：[gosu 1.19](https://github.com/tianon/gosu/tree/6456aaa0f3c854d199d0f037f068eb97515b7513)、[上游安全范围](https://github.com/tianon/gosu/blob/6456aaa0f3c854d199d0f037f068eb97515b7513/SECURITY.md)。最终是否通过以对应提交扫描结果为准。
 

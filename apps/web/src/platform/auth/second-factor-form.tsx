@@ -53,13 +53,18 @@ export function SecondFactorForm({
   return (
     <>
       <Typography.Paragraph>{t("mfaLoginHint")}</Typography.Paragraph>
-      <FeedbackBubble id="second-factor-error" content={action.error ? t(action.error) : undefined} />
+      <FeedbackBubble id="second-factor-error" content={action.error && action.error !== "secondFactorInvalid" ? t(action.error) : undefined} />
       <Form layout="vertical" requiredMark={false} size="large" onFinish={verify}>
-        <Form.Item label={t("mfaCode")} required>
+        <Form.Item
+          label={t("mfaCode")}
+          required
+          validateStatus={action.error === "secondFactorInvalid" ? "error" : undefined}
+          help={action.error === "secondFactorInvalid" ? t("secondFactorInvalid") : undefined}
+        >
           <Input
             aria-label={t("mfaCode")}
             value={code}
-            onChange={event => setCode(event.target.value)}
+            onChange={event => { setCode(event.target.value); if (action.error === "secondFactorInvalid") action.setError(null); }}
             autoFocus
             autoComplete="one-time-code"
             maxLength={64}

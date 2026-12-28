@@ -26,8 +26,8 @@ try {
   sql(`INSERT INTO platform_user(id,username,display_name,password_hash) SELECT '${id}','${username}','${displayName}',password_hash FROM platform_user WHERE username='admin'`);
   const admin = await browser.newContext({ baseURL: 'http://127.0.0.1:8010', viewport: { width: 1213, height: 886 } });
   const online = await browser.newContext({ baseURL: 'http://127.0.0.1:8010', viewport: { width: 1213, height: 886 } });
-  assert.equal((await login(admin, 'admin', config.LUMIRA_BOOTSTRAP_PASSWORD)).status(), 200);
-  assert.equal((await login(online, username, config.LUMIRA_BOOTSTRAP_PASSWORD)).status(), 200);
+  assert.equal((await login(admin, 'admin', config.ACETAL_BOOTSTRAP_PASSWORD)).status(), 200);
+  assert.equal((await login(online, username, config.ACETAL_BOOTSTRAP_PASSWORD)).status(), 200);
 
   const page = await admin.newPage();
   const errors = [];

@@ -8,7 +8,7 @@ from module_boundaries import parse_backend_modules, validate_backend_module_gra
 from plugin_boundaries import validate_plugin_sources
 
 ROOT = Path(__file__).resolve().parents[1]
-JAVA_ROOT = ROOT / "backend/src/main/java/com/lumira/platform"
+JAVA_ROOT = ROOT / "backend/src/main/java/com/acetal/platform"
 WEB_ROOT = ROOT / "apps/web/src"
 
 
@@ -22,16 +22,12 @@ try:
 except (ValueError, OSError, KeyError) as error:
     fail(str(error))
 
-PLUGIN_ROOTS = [p / "backend/src/main/java/com/lumira/platform" for p in (ROOT / "plugins").iterdir() if (p / "plugin.json").exists()]
-PLUGIN_ROOTS.append(ROOT / "plugins/directory/backend/src/main/java/com/lumira/plugins/directory")
-PLUGIN_ROOTS.append(ROOT / "plugins/file-retention/backend/src/main/java/com/lumira/plugins")
-PLUGIN_ROOTS.append(ROOT / "plugins/file-console/backend/src/main/java/com/lumira/plugins")
-PLUGIN_ROOTS.append(ROOT / "plugins/site-console/backend/src/main/java/com/lumira/plugins")
-PLUGIN_ROOTS.append(ROOT / "plugins/delivery-settings/backend/src/main/java/com/lumira/plugins")
-PLUGIN_ROOTS.append(ROOT / "plugins/profile-console/backend/src/main/java/com/lumira/plugins")
-PLUGIN_ROOTS.append(ROOT / "plugins/personal-files/backend/src/main/java/com/lumira/plugins")
-PLUGIN_ROOTS.append(ROOT / "plugins/authentication-console/backend/src/main/java/com/lumira/plugins")
-SDK_ROOTS = [p / "src/main/java/com/lumira/platform" for p in (ROOT / "framework").iterdir() if p.is_dir()]
+PLUGIN_ROOTS = [p / "backend/src/main/java/com/acetal/platform" for p in (ROOT / "plugins").iterdir() if (p / "plugin.json").exists()]
+PLUGIN_ROOTS.append(ROOT / "plugins/directory/backend/src/main/java/com/acetal/plugins/directory")
+PLUGIN_ROOTS.append(ROOT / "plugins/site-console/backend/src/main/java/com/acetal/plugins")
+PLUGIN_ROOTS.append(ROOT / "plugins/profile-console/backend/src/main/java/com/acetal/plugins")
+PLUGIN_ROOTS.append(ROOT / "plugins/authentication-console/backend/src/main/java/com/acetal/plugins")
+SDK_ROOTS = [p / "src/main/java/com/acetal/platform" for p in (ROOT / "framework").iterdir() if p.is_dir()]
 def java_relative(path):
     for base in [JAVA_ROOT, *PLUGIN_ROOTS, *SDK_ROOTS]:
         if path.is_relative_to(base): return path.relative_to(base)
@@ -40,7 +36,7 @@ def java_path(relative):
     for base in [JAVA_ROOT, *PLUGIN_ROOTS, *SDK_ROOTS]:
         if (base / relative).exists(): return base / relative
     if relative == "navigation/NavigationMenuService.java":
-        return ROOT / "plugins/navigation-console/backend/src/main/java/com/lumira/plugins/navigationconsole/NavigationMenuService.java"
+        return ROOT / "plugins/navigation-console/backend/src/main/java/com/acetal/plugins/navigationconsole/NavigationMenuService.java"
     return JAVA_ROOT / relative
 java_files = [p for base in [JAVA_ROOT, *PLUGIN_ROOTS, *SDK_ROOTS] for p in base.rglob("*.java")]
 for path in java_files:
@@ -117,11 +113,10 @@ migration_dir = ROOT / "backend/src/main/resources/db/migration"
 upgrade_dir = ROOT / "backend/src/main/resources/db/upgrade"
 baseline_name = ownership.get("baseline")
 active_migrations = {path.name for path in migration_dir.glob("*.sql")}
-if baseline_name != "B52__platform_initialization.sql":
-    fail(f"database baseline must be B52__platform_initialization.sql: {baseline_name}")
-baseline_files = {name for name in active_migrations if name.startswith("B")}
-if baseline_name not in active_migrations or baseline_files != {baseline_name}:
-    fail(f"database baseline is missing or not unique: {baseline_name}")
+if baseline_name != "main.sql":
+    fail(f"database baseline must be main.sql: {baseline_name}")
+if baseline_name not in active_migrations:
+    fail(f"database baseline is missing: {baseline_name}")
 if active_migrations != {baseline_name}:
     fail(f"global migration directory must contain only its initialization baseline: {sorted(active_migrations)}")
 if upgrade_dir.exists():
@@ -177,7 +172,8 @@ package_owners = {
     "fileretention": "file-retention",
     "fileconsole": "file-console",
     "siteconsole": "site-console",
-    "deliverysettings": "delivery-settings",
+    "smtpsettings": "smtp-settings",
+    "smssettings": "sms-settings",
     "profileconsole": "profile-console",
     "authenticationconsole": "authentication-console",
     "personalfiles": "personal-files",
@@ -186,7 +182,7 @@ package_owners = {
     "monitoring": "monitoring",
     "navigation": "navigation",
     "notifications": "notifications",
-    "organizations": "directory",
+    "organizations": "organizations",
     "roles": "directory",
     "settings": "settings",
     "users": "directory",
@@ -210,7 +206,7 @@ for path in java_files:
         fail(f"backend package has no module owner: {path.relative_to(ROOT)}")
     descriptor = backend_modules.get(source_owner)
     dependencies = set(descriptor[2]) if descriptor else set()
-    for target_package in set(re.findall(r"com\.lumira\.platform\.([a-z][a-z0-9_]*)\.", path.read_text())):
+    for target_package in set(re.findall(r"com\.acetal\.platform\.([a-z][a-z0-9_]*)\.", path.read_text())):
         target_owner = package_owners.get(target_package)
         if target_owner is None:
             fail(f"unknown backend package owner {target_package}: {path.relative_to(ROOT)}")
@@ -226,7 +222,7 @@ if "new PlatformModule(" in central:
 
 for path in [p for p in java_files if p.name.endswith("Controller.java")]:
     source = path.read_text()
-    owners = re.findall(r'@(?:com\.lumira\.platform\.modules\.)?ModuleEndpoint\("([^"]+)"\)', source)
+    owners = re.findall(r'@(?:com\.acetal\.platform\.modules\.)?ModuleEndpoint\("([^"]+)"\)', source)
     if not owners:
         fail(f"controller has no module owner: {path.relative_to(ROOT)}")
     unknown = set(owners) - descriptors
@@ -269,18 +265,14 @@ for api_root in (JAVA_ROOT / "identity/api", JAVA_ROOT / "dictionaries/api", JAV
 
 for path in (JAVA_ROOT / "identity").glob("*.java"):
     source = path.read_text()
-    if re.search(r"(?:import\s+com\.lumira\.platform\.(?:mail|sms)\.|com\.lumira\.platform\.(?:mail|sms)\.)", source):
+    if re.search(r"(?:import\s+com\.acetal\.platform\.(?:mail|sms)\.|com\.acetal\.platform\.(?:mail|sms)\.)", source):
         fail(f"identity depends on a concrete communication implementation: {path.relative_to(ROOT)}")
 
-for path in (ROOT / "plugins/feedback/backend/src/main/java/com/lumira/platform/feedback").rglob("*.java"):
-    source = path.read_text()
-    if re.search(r"(?:FileService|FileRepository|FileUploadRateLimiter|ImageNormalizer|SensitiveWordService|NotificationService|DictionaryLookupRepository)", source):
-        fail(f"feedback depends on a private cross-module implementation: {path.relative_to(ROOT)}")
 
 for package in ("mail", "sms"):
     for path in (JAVA_ROOT / package).glob("*.java"):
         source = path.read_text()
-        if re.search(r"(?:import\s+com\.lumira\.platform\.settings\.|com\.lumira\.platform\.settings\.)", source):
+        if re.search(r"(?:import\s+com\.acetal\.platform\.settings\.|com\.acetal\.platform\.settings\.)", source):
             fail(f"communication adapter depends on settings implementation: {path.relative_to(ROOT)}")
 
 # 身份是底层必需模块，其公开依赖只能来自内核契约或自身 api 包；否则描述符图看似独立，Java 却可能通过设置、文件或字典实现重建循环。
@@ -291,8 +283,8 @@ for package in ("mail", "sms"):
 for path in (JAVA_ROOT / "identity").glob("*.java"):
     source = path.read_text()
     forbidden = re.findall(
-        r"(?:import\s+com\.lumira\.platform\.([a-z][a-z0-9_]*)\.|"
-        r"com\.lumira\.platform\.([a-z][a-z0-9_]*)\.)",
+        r"(?:import\s+com\.acetal\.platform\.([a-z][a-z0-9_]*)\.|"
+        r"com\.acetal\.platform\.([a-z][a-z0-9_]*)\.)",
         source,
     )
     forbidden = {next(value for value in pair if value) for pair in forbidden}
@@ -308,7 +300,7 @@ for path in java_files:
     if "/identity/" in path.as_posix():
         continue
     source = path.read_text()
-    for target in re.findall(r"(?:import\s+)?com\.lumira\.platform\.identity\.([A-Za-z0-9_.]+)", source):
+    for target in re.findall(r"(?:import\s+)?com\.acetal\.platform\.identity\.([A-Za-z0-9_.]+)", source):
         if not target.startswith("api."):
             fail(f"feature imports private identity implementation {target}: {path.relative_to(ROOT)}")
 
@@ -321,9 +313,7 @@ required_adapters = {
     "SecurityPolicyPort": "settings/SecurityPolicyReader.java",
     "PasskeyPolicyPort": "settings/PasskeyPolicyReader.java",
     "MaintenancePolicyPort": "settings/MaintenanceReader.java",
-    "ContentPolicyPort": "sensitive/SensitiveWordService.java",
     "FileContentPort": "files/FileService.java",
-    "NotificationProducerPort": "notifications/NotificationService.java",
     "DictionaryLookupPort": "dictionaries/DictionaryKernelAdapter.java",
     "UploadRateLimitPort": "files/FileUploadRateLimiter.java",
     "MailConfigurationPort": "settings/SmtpConfigurationReader.java",
@@ -357,7 +347,7 @@ for relative in ("navigation/NavigationMenuService.java", "web/PlatformControlle
         fail(f"platform consumer depends on the module state storage implementation: {relative}")
 
 
-if "DictionaryLookupRepository" in (ROOT / "plugins/profile-console/backend/src/main/java/com/lumira/plugins/profileconsole/ProfileFieldsController.java").read_text():
+if "DictionaryLookupRepository" in (ROOT / "plugins/profile-console/backend/src/main/java/com/acetal/plugins/profileconsole/ProfileFieldsController.java").read_text():
     fail("settings controller depends on the dictionary storage implementation")
 
 if "ModuleStateStore" in java_path("moduleadmin/ModuleAdminController.java").read_text():
@@ -428,11 +418,6 @@ if re.search(r"(?:from|import)\s+[^\n]*(?:antd|react|resource-table)", paginatio
 # client bundle still pulled every feature into the workspace shell.
 for relative in (
     "platform/module.tsx",
-    "feedback/module.tsx",
-    "audit/module.tsx",
-    "sensitive/module.tsx",
-    "localization/module.tsx",
-    "communication/module.tsx",
 ):
     frontend_path = WEB_ROOT / "features" / relative
     if not frontend_path.exists():
@@ -462,7 +447,7 @@ for path in manifest_paths:
     frontend_modules[module["id"]] = descriptor
 if backend_modules != frontend_modules:
     fail(f"backend/frontend module descriptors drift: backend={sorted(backend_modules)} frontend={sorted(frontend_modules)}")
-for module_id in ("identity", "platform", "communication", "audit-console", "feedback", "sensitive-words", "localization"):
+for module_id in ("identity", "platform", "directory", "authentication-console", "navigation-console", "profile-console", "site-console"):
     if f'id: "{module_id}"' not in registry and f'id: "{module_id}"' not in "".join(
         (path.read_text() for path in (WEB_ROOT / "features").rglob("module.tsx"))
     ) + manifest_sources:

@@ -7,10 +7,10 @@ import { chromium } from '@playwright/test';
 // This runner is deliberately tied to ordinary_user_closeout's isolated QA copy.
 // It authenticates through the visible login page; the private handoff file is
 // read once into memory and is never printed, copied, or included in a trace.
-const metadataPath = process.env.LUMIRA_SETTINGS_CLOSEOUT_META
-  ?? '/tmp/lumira-ordinary-user-closeout-20260930-mhb5vdfj/.runtime/ordinary-environment.json';
-const privatePath = process.env.LUMIRA_SETTINGS_CLOSEOUT_PRIVATE
-  ?? '/tmp/lumira-ordinary-user-closeout-20260930-mhb5vdfj/.runtime/ordinary-qa-private.json';
+const metadataPath = process.env.ACETAL_SETTINGS_CLOSEOUT_META
+  ?? '/tmp/acetal-ordinary-user-closeout-20260930-mhb5vdfj/.runtime/ordinary-environment.json';
+const privatePath = process.env.ACETAL_SETTINGS_CLOSEOUT_PRIVATE
+  ?? '/tmp/acetal-ordinary-user-closeout-20260930-mhb5vdfj/.runtime/ordinary-qa-private.json';
 const metadata = JSON.parse(readFileSync(metadataPath, 'utf8'));
 const privateMode = statSync(privatePath).mode & 0o777;
 assert.equal(privateMode, 0o600, 'Private QA handoff must be mode 0600');
@@ -178,8 +178,8 @@ async function fillSettingData(page, data) {
 async function testAgreements() {
   agreementsSnapshot = await settingSnapshot(adminContext, 'agreements');
   await adminPage.goto('/dashboard/agreements');
-  const userMarker = `Lumira QA agreement ${randomUUID()}`;
-  const privacyMarker = `Lumira QA privacy ${randomUUID()}`;
+  const userMarker = `Acetal QA agreement ${randomUUID()}`;
+  const privacyMarker = `Acetal QA privacy ${randomUUID()}`;
   await adminPage.locator('#data_userAgreementMarkdown').fill(`# ${userMarker}\n\n**Visible UI fixture.**`);
   await adminPage.locator('#data_privacyAgreementMarkdown').fill(`# ${privacyMarker}\n\n**Visible UI fixture.**`);
   await saveSettings(adminPage, 'agreements');
@@ -268,16 +268,16 @@ async function testSms() {
   await adminPage.goto('/dashboard/sms');
   await setSwitch(adminPage.locator('#data_enabled'), true);
   await adminPage.locator('#data_endpoint').fill(`http://127.0.0.1:${smsReceiverPort}/send`);
-  await adminPage.locator('#data_sender').fill('Lumira QA');
-  await adminPage.locator('#data_template').fill('Lumira QA code: {code}');
+  await adminPage.locator('#data_sender').fill('Acetal QA');
+  await adminPage.locator('#data_template').fill('Acetal QA code: {code}');
   await pickOption(adminPage, adminPage.getByRole('combobox', { name: localized(['访问密钥操作', '存取金鑰操作', 'Access key action']), exact: true }), labels.replaceKey);
   await adminPage.locator('.settings-form input[type="password"]').fill(credential);
   await saveSettings(adminPage, 'sms');
   smsChanged = true;
   await adminPage.reload();
   assert.equal(await adminPage.locator('#data_endpoint').inputValue(), `http://127.0.0.1:${smsReceiverPort}/send`);
-  assert.equal(await adminPage.locator('#data_sender').inputValue(), 'Lumira QA');
-  assert.equal(await adminPage.locator('#data_template').inputValue(), 'Lumira QA code: {code}');
+  assert.equal(await adminPage.locator('#data_sender').inputValue(), 'Acetal QA');
+  assert.equal(await adminPage.locator('#data_template').inputValue(), 'Acetal QA code: {code}');
   assert.equal(await adminPage.locator('.settings-form input[type="password"]').count(), 0, 'Write-only provider key must not reappear in the UI');
 
   const send = await adminPage.evaluate(async () => {
@@ -294,8 +294,8 @@ async function testSms() {
   assert.equal(received.path, '/send');
   assert.equal(received.authorizationMatches, true);
   assert.equal(received.to, '+15555550123');
-  assert.equal(received.sender, 'Lumira QA');
-  assert.equal(received.message, 'Lumira local SMS transport test. No account code is included.');
+  assert.equal(received.sender, 'Acetal QA');
+  assert.equal(received.message, 'Acetal local SMS transport test. No account code is included.');
 
   await adminPage.goto('/dashboard/audit');
   await adminPage.locator('.ant-table').first().waitFor();
@@ -320,12 +320,12 @@ async function testSms() {
 async function testWatermark() {
   watermarkSnapshot = await settingSnapshot(adminContext, 'watermark');
   assert.equal(watermarkSnapshot.data.enabled, false, 'Watermark QA precondition requires disabled watermark');
-  const marker = `Lumira QA watermark ${randomUUID()}`;
+  const marker = `Acetal QA watermark ${randomUUID()}`;
   await adminPage.addInitScript(() => {
-    window.__lumiraQAWatermarks = [];
+    window.__acetalQAWatermarks = [];
     const original = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
-      window.__lumiraQAWatermarks.push(String(text));
+      window.__acetalQAWatermarks.push(String(text));
       return original.call(this, text, ...args);
     };
   });
@@ -336,11 +336,11 @@ async function testWatermark() {
   await saveSettings(adminPage, 'watermark');
   watermarkChanged = true;
   await adminPage.goto('/dashboard/home');
-  await adminPage.waitForFunction(text => window.__lumiraQAWatermarks?.includes(text), marker, { timeout: 15000 });
+  await adminPage.waitForFunction(text => window.__acetalQAWatermarks?.includes(text), marker, { timeout: 15000 });
   await adminPage.locator('.platform-watermark').waitFor();
   assert.equal(await adminPage.locator('.platform-watermark').evaluate(element => getComputedStyle(element).pointerEvents), 'none');
   await adminPage.reload();
-  await adminPage.waitForFunction(text => window.__lumiraQAWatermarks?.includes(text), marker, { timeout: 15000 });
+  await adminPage.waitForFunction(text => window.__acetalQAWatermarks?.includes(text), marker, { timeout: 15000 });
   await adminPage.goto('/dashboard/watermark');
   await adminPage.locator('#data_textLines').waitFor();
   assert.ok((await adminPage.locator('#data_textLines').inputValue()).includes(marker));
@@ -746,7 +746,7 @@ async function testMaintenanceLast() {
   maintenanceSnapshot = await settingSnapshot(adminContext, 'maintenance');
   assert.equal(maintenanceSnapshot.data.enabled, false, 'Maintenance QA precondition requires maintenance disabled');
   await adminPage.goto('/dashboard/maintenance');
-  await adminPage.locator('#data_title').fill('Lumira QA maintenance window');
+  await adminPage.locator('#data_title').fill('Acetal QA maintenance window');
   await adminPage.locator('#data_message').fill('Temporary local maintenance acceptance');
   await setSwitch(adminPage.locator('#data_enabled'), true);
   await saveSettings(adminPage, 'maintenance');

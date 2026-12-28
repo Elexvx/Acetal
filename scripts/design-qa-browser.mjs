@@ -88,7 +88,7 @@ try {
   const context = await browser.newContext({ baseURL: "http://127.0.0.1:8010", viewport: { width: 1440, height: 1000 } });
   const csrf = await (await context.request.get("/api/auth/csrf")).json();
   const loginResponse = await context.request.post("/api/auth/login", {
-    form: { username: "admin", password: config.LUMIRA_BOOTSTRAP_PASSWORD },
+    form: { username: "admin", password: config.ACETAL_BOOTSTRAP_PASSWORD },
     headers: { [csrf.headerName]: csrf.token },
   });
   assert.equal(loginResponse.status(), 200, await loginResponse.text());

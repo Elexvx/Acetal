@@ -2,7 +2,7 @@
 
 ## 目录与构建
 
-Java公开契约位于 `framework/platform-contracts`、`framework/plugin-sdk` 和 `framework/payment-sdk`，前端清单与样例位于 `plugins/sdk/`；`plugins/feedback/`、`plugins/localization/`、`plugins/sensitive-words/`、`plugins/mfa/`、`plugins/diffuse-avatar/`、`plugins/payment-core/`、`plugins/wechat-pay/`、`plugins/alipay-pay/` 各自包含 README、plugin.json、backend、frontend、migrations 和构建生成的 dist。每个 README 明确其插件用途、依赖、构建和安装方法。MFA 的认证状态与接口见 [二次认证说明](mfa.md)；扫码支付的模块边界、REST API、安全和运营限制见 [支付插件说明](payments.md)。
+Java公开契约位于 `framework/platform-contracts`、`framework/plugin-sdk` 和 `framework/payment-sdk`，前端清单与样例位于 `plugins/sdk/`。仓库内 `plugins/` 目录仅包含 `plugins/bootstrap.json` 所列的 5 个平台内置核心控制台模块（不归入插件管理列表或插件市场），所有可选扩展插件均独立于核心仓库维护并通过标准 `.acetal-plugin.zip` 安装包接入。
 
 使用 Node 24、pnpm 10.33.0、JDK 25：
 
@@ -15,7 +15,7 @@ pnpm plugins:build sdk/examples/hotplug-probe
 
 构建命令先编译版本化 SDK 和显式三方依赖（不编译宿主实现），再 javac 编译插件、生成 PF4J JAR、编译共享 React/Ant Design 的页面入口、复制迁移并生成 SHA-256 文件清单。构建 ZIP/JAR 固定时间戳，以便相同源码重复构建产生相同包。编译产物被 Git 忽略。
 
-私有 Java 依赖放 `backend/lib/*.jar`；构建时加入编译类路径并复制到包。前端私有库由 esbuild 打包，宿主模块清单见 `plugins/sdk/frontend-modules.json`。存在于 `plugins/<dependency-id>/plugin.json` 的插件依赖会先构建并递归放进 `dependencies/*.lumira-plugin.zip`；核心依赖无需打包。离线依赖版本必须精确匹配清单。
+私有 Java 依赖放 `backend/lib/*.jar`；构建时加入编译类路径并复制到包。前端私有库由 esbuild 打包，宿主模块清单见 `plugins/sdk/frontend-modules.json`。存在于 `plugins/<dependency-id>/plugin.json` 的插件依赖会先构建并递归放进 `dependencies/*.acetal-plugin.zip`；核心依赖无需打包。离线依赖版本必须精确匹配清单。
 
 宿主框架和 SDK 由平台提供，安装包不能重复覆盖。插件仅通过独立开发包中列出的 common 与各模块 api 类型调用平台，禁止引用其他插件实现。SDK v1 包括认证、全局范围、权限、JdbcClient/事务、审计、文件、通知、字典、AI 文本生成、支付渠道 SPI 和可选扩展调用。安装清单格式 v2 要求每个授权页面使用本插件独有的访问权限，并通过 `route.operations` 显式映射该页操作；页面权限和操作权限不能跨页复用。格式 v1 继续读取历史清单，但不会推测或补齐它没有声明的操作映射。前后端 SDK 应按兼容契约演进。
 
@@ -50,6 +50,8 @@ AI 工作台由 `ai` 包提供，目录操作依赖 `directory`，本地化 1.0.
 | GET | `/operations/{uuid}` | 任务状态、当前步骤和失败原因 |
 | GET | `/frontend` | 当前可用前端插件 |
 | GET | `/assets/{digest}/{file}` | 当前已发布的前端文件 |
+| GET | `/marketplace` | 拉取远程应用市场插件目录（支持 `?refresh=true` 强制刷新） |
+| POST | `/marketplace/{id}/download` | 从远程应用市场按拓扑序下载目标插件及其缺失依赖并校验 SHA-256 后导入 |
 
 管理操作执行认证、CSRF、模块权限和全局范围检查。动态 Controller 必须声明自己的 `@ModuleEndpoint`，HTTP 方法及授权规则必须在 manifest 登记；实际业务服务继续执行自己的数据范围检查。公开接口只允许显式登记的 GET。唯一例外是供支付机构服务器通知使用的 `signedCallback: true`：它必须是 POST、精确的字面路径 `/api/plugins/{本插件ID}/callbacks/{小写短横线标识}`，且只能在该插件已启用时绕过 CSRF 和登录授权；卸载或停用后立即失效。普通公开 GET 规则不变，也不得使用通配符、路径模板或登记其他插件/平台路径。页面权限与模块状态共同控制导航，动态页面不授予任何权限。
 
@@ -77,11 +79,11 @@ PF4J 为每个插件创建独立类加载器，框架与 SDK 从宿主加载。`
 
 插件执行上下文绑定插件 ID、制品摘要、模块状态版本和节点身份，并传递给宿主提供的数据源。插件须通过该数据源访问平台业务数据；同一平台集群的节点连接同一主库。显式事务在同一物理连接上持有数据库围栏，直到提交或回滚；自动提交语句也在受围栏保护的短事务中执行。安装、停用和卸载提交需要取得受影响插件的排他围栏，节点心跳失效不能代替事务排空。只读判断使用数据库实际的 `transaction_read_only`，不依赖可能被驱动忽略的只读提示。事务边界和保存点须通过 JDBC/Spring API 管理；SQL 文本可以包含多条业务语句，但不能自行提交、回滚或建立保存点。原生 PostgreSQL 连接接口须在显式事务中使用。
 
-数据库围栏是集群协调的前置条件。默认配置（`LUMIRA_PLUGINS_CLUSTER_ENABLED=false`）仍保持多健康节点在线变更限制；仅在共享不可变制品目录（`LUMIRA_PLUGINS_ARTIFACTS_PATH`）、安装并启用可选基础设施插件 `cluster-runtime`（`1.3.0`，`V4__plugin_initialization.sql`，声明 `protocol_version = 2`）且显式开启 `LUMIRA_PLUGINS_CLUSTER_ENABLED=true` 时，宿主才启用多节点两阶段在线装卸与启停协调。
+数据库围栏是集群协调的前置条件。默认配置（`ACETAL_PLUGINS_CLUSTER_ENABLED=false`）仍保持多健康节点在线变更限制；仅在共享不可变制品目录（`ACETAL_PLUGINS_ARTIFACTS_PATH`）、安装并启用可选基础设施插件 `cluster-runtime`（`1.3.0`，`V4__plugin_initialization.sql`，声明 `protocol_version = 2`）且显式开启 `ACETAL_PLUGINS_CLUSTER_ENABLED=true` 时，宿主才启用多节点两阶段在线装卸与启停协调。
 
 `cluster-runtime` 独立管理协调日志、参与节点与协议准入表，不在默认业务初始化清单中自动启用。宿主的 `ClusterOperationJournal` 与 `ClusterRuntimeCoordinator` 在宿主数据源读已提交事务中记录原操作者账号 UUID、目标制品摘要、目标图版本及冻结的参与节点集合，并通过 `execution_fenced` / `prepared_fenced` 实施执行期围栏：准备阶段验证并排空受影响插件后确认原图，领导者收齐确认后在排他生命周期围栏内提交权威图元数据并推进至 `COMMITTED`，随后各参与节点加载或卸载本地运行时并确认目标图，直至进入 `COMPLETED`；任一节点否决或超时则转入 `ABORTING` 并在全员清理确认后收束至 `ABORTED`，租约过期后可由存活节点递增所有权代次接管。未完成协调期间普通装卸与模块开关返回 `pluginClusterOperationActive`，且禁止卸载 `cluster-runtime` 或通过删表/删日志解锁。
 
-协议准入通过向前迁移独立维护（V1→V4 保留全部已发布迁移记录与校验和）。激活事务锁定准入记录，核验全部存活节点的 `protocol_version = 2` 声明、就绪状态与已加载图版本后冻结参与集合，并发注册与心跳等待同一准入锁。冷替换或重启的新节点在就绪前执行 `recoverLocalNodeIfNeeded`：提交前故障按中止路径排空并否决未决操作，提交后故障先收敛至权威已批准插件图再确认完成。在线 `POST /api/platform/modules/plugins/import` 仍要求单活跃节点（`activeNodeCount() <= 1`）或事先通过共享 `LUMIRA_PLUGINS_ARTIFACTS_PATH` 分发制品。
+协议准入通过向前迁移独立维护（V1→V4 保留全部已发布迁移记录与校验和）。激活事务锁定准入记录，核验全部存活节点的 `protocol_version = 2` 声明、就绪状态与已加载图版本后冻结参与集合，并发注册与心跳等待同一准入锁。冷替换或重启的新节点在就绪前执行 `recoverLocalNodeIfNeeded`：提交前故障按中止路径排空并否决未决操作，提交后故障先收敛至权威已批准插件图再确认完成。在线 `POST /api/platform/modules/plugins/import` 仍要求单活跃节点（`activeNodeCount() <= 1`）或事先通过共享 `ACETAL_PLUGINS_ARTIFACTS_PATH` 分发制品。
 
 固定清单启动将制品目录、安装状态、模块版本、导航接管和图批准放在同一元数据事务中，插件加载及健康检查失败会回滚这些元数据；提交成功后才发布节点就绪。镜像移除模块也按数据库中变更前的依赖关系和配置引用检查，即使依赖双方同时从新镜像移除，仍须手动按顺序解除依赖。提交前在既有管理恢复屏障内重新检查配置引用，使用读已提交隔离级别读取已经完成的写入。
 
@@ -115,7 +117,7 @@ MFA `1.0.9` 的 `V7` 可处理插件自身已有的旧 `mfa:read`/`mfa:manage` �
 
 ### 本地启动与换库插件清单
 
-本地服务只读取 `.runtime/local.json` 这一份 canonical 配置；历史配置文件不会被自动发现或合并。`LUMIRA_DB_URL` 必须明确指向 loopback 上的 `lumira_*` 数据库，`LUMIRA_PLUGINS_PATH` 指向该服务自己的插件运行目录。数据库地址、角色和密码保存在本机运行时配置中，不硬编码进仓库；密码只通过 `PGPASSWORD` 环境传给 PostgreSQL 客户端，不放入命令行参数。
+本地服务只读取 `.runtime/local.json` 这一份 canonical 配置；历史配置文件不会被自动发现或合并。`ACETAL_DB_URL` 必须明确指向 loopback 上的 `acetal_*` 数据库，`ACETAL_PLUGINS_PATH` 指向该服务自己的插件运行目录。数据库地址、角色和密码保存在本机运行时配置中，不硬编码进仓库；密码只通过 `PGPASSWORD` 环境传给 PostgreSQL 客户端，不放入命令行参数。
 
 首次接管由 `node scripts/local-runtime.mjs adopt --pid <PID>` 捕获固定清单 `.runtime/local-plugin-inventory.json`；有意完成插件安装、版本升级或启停后，先检查预期状态，再显式运行 `pnpm plugin-inventory:capture`。捕获会只读查询 B52 数据库，记录数据库身份和每个制品的 ID、版本、归档摘要、manifest 摘要、安装状态、显式安装状态和模块启用状态；同时校验运行目录中的制品目录、数据库与磁盘 manifest、JAR 及 manifest 中登记的每个文件摘要。清单缺失、表缺失、空制品清单、数据库不可达或任何制品校验失败都会拒绝捕获。若现有清单发生变化，捕获还需要明确理由，例如 `node scripts/local-runtime.mjs capture --accept-changes "批准升级头像插件"`，并会先备份旧清单；数据库 endpoint、名称、OID 或角色变化不能用 capture 重新认领，必须切库。
 
@@ -123,15 +125,15 @@ MFA `1.0.9` 的 `V7` 可处理插件自身已有的旧 `mfa:read`/`mfa:manage` �
 
 换库前先停止服务并确保源、目标数据库没有其他客户端连接。默认连接检查复用应用角色，并要求该角色拥有 `pg_read_all_stats` 可见性；若源、目标使用同一个本地 PostgreSQL Docker 容器，可显式传入 `--activity-audit-docker-admin true`，由容器的 `POSTGRES_USER` 仅执行只读连接活动审计，插件清单及数据库身份仍由 canonical app role 查询，应用角色权限和 inventory identity 不变。该参数只接受小写 `true`；无法确认所有角色的连接状态时会拒绝切换。用 `node scripts/local-runtime.mjs switch --target-config <目标配置>`（可选 `--activity-audit-docker-admin true`）验证当前源库仍符合 pin、目标是不同数据库、源与目标插件清单逐项相同且两侧运行制品完整；流程会串行化启动、配置接管和其他本地 runtime 更新，然后逐个原子写入 canonical 配置、pin 和固定清单，写后复核。发生异常时会逐个尝试恢复所有原文件并报告恢复失败项。多文件更新不具备断电原子性；中断遗留的 `.runtime/local-runtime.lock` 会阻止后续受锁操作，须先检查配置、pin、清单与备份并确认没有进程仍在更新，再移除锁。目标清单缺少插件（包括 `diffuse-avatar`）、版本、摘要、安装状态或启停状态不一致时会列出差异并拒绝切换；换库护栏只读验证，不导入、安装或修改插件数据。
 
-找不到原生 `psql` 时，可在 canonical 本机配置中提供 `PSQL_BIN` 或 `LUMIRA_PSQL_DOCKER_CONTAINER` 指定客户端；仓库不固定本机容器名。不得将 BookKin 或其他业务库作为目标。
+找不到原生 `psql` 时，可在 canonical 本机配置中提供 `PSQL_BIN` 或 `ACETAL_PSQL_DOCKER_CONTAINER` 指定客户端；仓库不固定本机容器名。不得将 BookKin 或其他业务库作为目标。
 
 升级流程为预检卸载旧版本、导入新版本、预检安装。修改已发布插件时提高 patch 版本，不要用相同版本号导入不同摘要；当前运行时通过卸载、导入、安装新包升级，没有原位替换已安装制品的路径。默认 `PRESERVE` 会保留业务表和已保存角色权限，插件权限目录则在卸载时撤下、安装新包后按新 manifest 重建。向前迁移为新细粒度 authority 添加授权；已发布迁移不可改写。旧权限若要求多个来源共同成立，迁移应把每个旧授权来源分别保存为唯一的 `platform:__v50:<slug>` 隐藏 authority，并在 `platform_permission_projection_component` 注册逻辑权限所需的组合及全局/目标范围；不能将旧组合直接复制成宽泛的新操作。逻辑权限之后的显式新授权保持独立，只有废弃的旧代码才进入退役列表。MFA 升级前要确认可承受短暂卸载期间服务不可用，并按插件说明保留恢复状态；不要为了升级手工删除 MFA 状态或数据库权限记录。移除任何被安装消费者依赖的插件会被阻止，即使消费者已停用。卸载计划只包含明确请求移除的插件；即使某个提供者原先随依赖自动安装、目前已无引用，也会保留它的数据和运行状态，必须对其另行预检并显式卸载。失败任务显示具体阶段，迁移与业务数据保留。
 
 ### 固定发布图部署
 
-生产镜像启用 `LUMIRA_PLUGINS_FIXED_GRAPH=true`，插件 ZIP 与 `approved-graph.json` 随同服务器镜像只读发布；`LUMIRA_PLUGINS_APPROVED_GRAPH` 指向该文件，`LUMIRA_PLUGINS_PATH` 指向当前容器私有的可写运行目录。仓库 Docker 配置使用 `/app/plugins/approved-graph.json` 与 `/tmp/lumira/plugins`。PF4J 的 `loaded/` 必须由各节点独占，不能挂载为共享运行目录。
+生产镜像启用 `ACETAL_PLUGINS_FIXED_GRAPH=true`，插件 ZIP 与 `approved-graph.json` 随同服务器镜像只读发布；`ACETAL_PLUGINS_APPROVED_GRAPH` 指向该文件，`ACETAL_PLUGINS_PATH` 指向当前容器私有的可写运行目录。仓库 Docker 配置使用 `/app/plugins/approved-graph.json` 与 `/tmp/acetal/plugins`。PF4J 的 `loaded/` 必须由各节点独占，不能挂载为共享运行目录。
 
-制品默认仍放在原有 `<LUMIRA_PLUGINS_PATH>/artifacts`，不迁移或删除已有文件。可选 `LUMIRA_PLUGINS_ARTIFACTS_PATH` 指向各节点共同挂载的制品目录；它只存放按 ZIP 摘要寻址的不可变解包内容，不能包含或位于任一节点的 `loaded/` 内。导入先在同一制品文件系统的临时目录完整校验，再发布摘要目录；已有目录及并发发布的结果必须重新通过文件摘要与类兼容性校验，失败时保留原目录并拒绝复用。共享目录不能由外部程序原地改写。已有安装切换路径前，必须先将对应摘要的完整制品复制并校验到目标目录；缺失或损坏会阻止恢复，不会自动覆盖旧数据。共享挂载的可见性、目录重命名与故障恢复需在目标存储上验证。
+制品默认仍放在原有 `<ACETAL_PLUGINS_PATH>/artifacts`，不迁移或删除已有文件。可选 `ACETAL_PLUGINS_ARTIFACTS_PATH` 指向各节点共同挂载的制品目录；它只存放按 ZIP 摘要寻址的不可变解包内容，不能包含或位于任一节点的 `loaded/` 内。导入先在同一制品文件系统的临时目录完整校验，再发布摘要目录；已有目录及并发发布的结果必须重新通过文件摘要与类兼容性校验，失败时保留原目录并拒绝复用。共享目录不能由外部程序原地改写。已有安装切换路径前，必须先将对应摘要的完整制品复制并校验到目标目录；缺失或损坏会阻止恢复，不会自动覆盖旧数据。共享挂载的可见性、目录重命名与故障恢复需在目标存储上验证。
 
 共享制品允许新节点从同一目录恢复已有插件图，不能替代集群在线变更的准备、排空、提交和恢复协议。运行时按本节点心跳租约校验请求与生命周期操作，其他节点的健康心跳不能代替本节点；请求内的就绪缓存也受剩余租约期限限制。租约过期后停止接收新请求，成功续期后重新检查插件图。已取得执行租约的请求仍须完成或排空。
 
@@ -146,7 +148,7 @@ MFA `1.0.9` 的 `V7` 可处理插件自身已有的旧 `mfa:read`/`mfa:manage` �
 }
 ```
 
-对应 ZIP 放在批准文件旁的 `<id>/dist/<id>-<version>.lumira-plugin.zip`，原始 `plugin.json` 放在 `<id>/plugin.json`。Docker 构建从当前源码生成包和批准文件，并将其复制进服务器镜像。固定图模式下，HTTP 导入、安装、启用、停用、卸载和普通模块状态变更均被拒绝，必须通过发布更新；管理界面会说明这一限制。非固定图的开发运行时仍需单节点；检测到多个活跃节点时会拒绝在线生命周期变更。
+对应 ZIP 放在批准文件旁的 `<id>/dist/<id>-<version>.acetal-plugin.zip`，原始 `plugin.json` 放在 `<id>/plugin.json`。Docker 构建从当前源码生成包和批准文件，并将其复制进服务器镜像。固定图模式下，HTTP 导入、安装、启用、停用、卸载和普通模块状态变更均被拒绝，必须通过发布更新；管理界面会说明这一限制。非固定图的开发运行时仍需单节点；检测到多个活跃节点时会拒绝在线生命周期变更。
 
 发布包含包图或插件状态变化的新镜像前，先停止并排空旧运行节点，再启动新图。B52 初始化基线已经包含 `platform_plugin_runtime_node` 节点心跳表及插件操作的 owner lease 字段；每个节点登记心跳和已加载图摘要，只有 owner 节点续租自己的任务。新镜像在数据库中发现不同的已就绪旧图时不会覆盖共享插件目录或接受请求，节点健康/业务 API 会保持失败关闭。运行时会将 owner lease 已过期、或无 owner 且超过 5 分钟未更新的排队/运行任务标记为中断；这是当前运行时恢复逻辑。每个应用节点必须使用独立的插件解包根目录；QA 第二节点示例根目录为 `.runtime/role-authentication/node-b/plugins`，只复制同一批准的包与锁文件，不共享另一个节点的可写解包目录。
 
@@ -156,15 +158,33 @@ MFA `1.0.9` 的 `V7` 可处理插件自身已有的旧 `mfa:read`/`mfa:manage` �
 
 `scripts/mfa-smoke.py` 及其 `--passkey-only`、浏览器夹具选项属于历史 MFA 验收工具。新版首次绑定、恢复票据和再次验证已经改变其前提，运行前必须复核端点和隔离环境；不能将旧脚本通过视为新版完整验收，也不能在主库真实账号上运行凭据变更测试。合成 WebAuthn assertion 与实体认证器、真实投递和多节点验收分别记录。详见 [MFA 说明](mfa.md)。
 
+### 默认零可选插件与远程应用市场
+
+平台默认开启最小化启动边界：`acetal.plugins.auto-discover-bundled` 默认为 `false`（可通过 `ACETAL_PLUGINS_AUTO_DISCOVER_BUNDLED=true` 在本地全量调试时恢复自动扫描）。首次启动仅导入并安装 `plugins/bootstrap.json` 声明的 5 个 L0 核心控制台插件（`authentication-console`、`directory`、`navigation-console`、`profile-console`、`site-console`），所有可选业务插件默认不随启动自动导入、也不默认安装；已有数据库中的持久化安装记录保持不变。
+
+镜像构建默认仅打包核心插件：`pnpm plugins:build --no-host --core-only` 与 `node scripts/plugin-runtime-lock.mjs --bundle --core-only <输出目录>` 仅编译和打包 L0 核心插件，`deploy/server.Dockerfile` 已切换为该模式并将 `ACETAL_PLUGINS_AUTO_DISCOVER_BUNDLED=false` 写入镜像默认环境。
+
+可选插件以独立静态应用市场分发，实现按需下载与安装：
+
+```sh
+# 1. 构建静态应用市场目录（catalog.json + packages/<id>-<version>.acetal-plugin.zip）
+pnpm plugins:marketplace --base-url <CDN或静态站点根地址>
+
+# 2. 本地联调：直接构建并启动本地静态 HTTP 应用市场（默认端口 4179）
+pnpm plugins:marketplace --serve 4179
+```
+
+服务端配置 `ACETAL_PLUGINS_MARKETPLACE_URL`（指向已托管的 `catalog.json`，本地联调时指向 `127.0.0.1:4179/catalog.json`）后，管理员可在「系统管理 → 模块与插件 → 应用市场」标签页浏览、搜索、按分类筛选并点击「下载并安装」。后端 `PluginMarketplaceService` 强制要求 HTTPS（仅回环地址或显式开启 `acetal.plugins.marketplace.allow-insecure-http=true` 时允许 HTTP）、校验重定向目标与 64 MiB 体积上限、强制核对目录声明的 SHA-256 摘要，并按拓扑顺序自动下载缺失的传递依赖包后复用原有导入与安装流水线。
+
 ## 插件事件消费者与排空
 
 插件子容器中的 `DurableEventConsumerPort` Bean 在加载时自动加入平台事件注册表；同一次注册原子发布，重复事件类型会使安装失败并撤销已发布资源。插件卸载时撤销注册，运行中的消费持有该次插件加载的租约，直到数据库消费事务和 Outbox 确认完成。停用或排空期间不接纳新消费，事件按无消费者策略保留待后续处理。消费者不得在数据库事务中产生无法回滚的外部网络副作用。
 
 前端脚本注册绑定实际脚本元素与账号授权 revision。卸载、制品替换、授权切换和最后一个运行时订阅者退出会取消待加载注册，迟到的旧脚本不能完成新的加载；15 秒加载超时释放 pending 状态，后续成功轮询可重新加载。多个页面共享运行时，其中一个页面退出不会撤销其他页面正在使用的插件。已发布页面仍以服务端模块状态和独立授权为准。
 
-`pnpm test:plugin-events` 使用与其他 smoke 相同的显式私有 QA 配置和数据库标记，验证真实插件子容器中的消费者注册、积压处理、消费事务期间卸载、无消费者保留和重装恢复。该脚本会生成隔离夹具，不能使用业务数据库；无消费者事件默认延后五分钟，测试只提前其自身夹具的重试时间。可通过 `LUMIRA_PLUGIN_SMOKE_WORK` 为插件夹具选择独立目录；使用独立 Linux 后端进程时，`LUMIRA_SMOKE_BACKEND_PID` 可将装卸前后身份检查绑定到数据库配置一致的 QA 进程。
+`pnpm test:plugin-events` 使用与其他 smoke 相同的显式私有 QA 配置和数据库标记，验证真实插件子容器中的消费者注册、积压处理、消费事务期间卸载、无消费者保留和重装恢复。该脚本会生成隔离夹具，不能使用业务数据库；无消费者事件默认延后五分钟，测试只提前其自身夹具的重试时间。可通过 `ACETAL_PLUGIN_SMOKE_WORK` 为插件夹具选择独立目录；使用独立 Linux 后端进程时，`ACETAL_SMOKE_BACKEND_PID` 可将装卸前后身份检查绑定到数据库配置一致的 QA 进程。
 
-Outbox 每个并发槽在队列非空时连续领取任务，轮询间隔仅用于空闲后的唤醒。`lumira.events.concurrency` 默认为 8，允许 1–64；部署时须与数据库连接池、HTTP 请求和其他 worker 的连接预算一起设置，而不是单纯增大线程数。
+Outbox 每个并发槽在队列非空时连续领取任务，轮询间隔仅用于空闲后的唤醒。`acetal.events.concurrency` 默认为 8，允许 1–64；部署时须与数据库连接池、HTTP 请求和其他 worker 的连接预算一起设置，而不是单纯增大线程数。
 
 单节点生命周期操作按受影响插件集合限制接入。运行中的调用仍受实例租约和排空计数保护；受影响插件的新 HTTP、扩展、任务和事件调用暂不可用。其他插件可继续服务，但运行时持续校验未变更部分的数据库指纹、批准记录和心跳；检测到计划外变化仍会停止接入。此机制不解除固定图或多节点的在线变更限制。
 
@@ -174,11 +194,11 @@ HTTP 接入对批准图的数据库校验限定在单次 servlet dispatch 内复
 
 `pnpm test:plugin-concurrency` 在带 QA 标记的独立数据库上记录有界闭环 HTTP 基线，并在反复装卸期间验证另一个插件的响应。输出包含并发、请求数、吞吐和 P95/P99；它不是生产混合负载、长时间稳定性或故障切换验收。
 
-绑定 `LUMIRA_SMOKE_BACKEND_PID` 时，该测试还在清理夹具后触发 QA JVM 的 GC，检查插件类加载器数量回到基线且两个夹具的类均消失。撤销路由后，运行时会清理 Spring MVC 中属于已排空类加载器的控制器、参数、响应与异常解析缓存，并通过 Jackson 2/3 官方 API 清空转换器类型缓存，释放 Swagger 的类型名缓存。参数转换服务的软引用查询缓存也会清理，已注册转换器保留；不依赖内存压力触发插件回收。API 文档完成后再次清理其类型缓存，覆盖与卸载并发的文档生成。MVC/Swagger 尚无对应公开逐插件释放 API，版本相关字段集中在 `PluginFrameworkCaches`，加载前检查兼容性；升级 Spring/Swagger 必须通过其真实 MVC 回归和 HTTP 回收测试。缓存重建可能带来短暂冷启动开销。
+绑定 `ACETAL_SMOKE_BACKEND_PID` 时，该测试还在清理夹具后触发 QA JVM 的 GC，检查插件类加载器数量回到基线且两个夹具的类均消失。撤销路由后，运行时会清理 Spring MVC 中属于已排空类加载器的控制器、参数、响应与异常解析缓存，并通过 Jackson 2/3 官方 API 清空转换器类型缓存，释放 Swagger 的类型名缓存。参数转换服务的软引用查询缓存也会清理，已注册转换器保留；不依赖内存压力触发插件回收。API 文档完成后再次清理其类型缓存，覆盖与卸载并发的文档生成。MVC/Swagger 尚无对应公开逐插件释放 API，版本相关字段集中在 `PluginFrameworkCaches`，加载前检查兼容性；升级 Spring/Swagger 必须通过其真实 MVC 回归和 HTTP 回收测试。缓存重建可能带来短暂冷启动开销。
 
-在专用 64 名额 QA 配置中设置 `LUMIRA_ADMISSION_SMOKE=1`，额外验证过载拒绝、恢复，以及 1000 个并发客户端完成总计 10000 次合成探针请求。成功 RPS 和包含拒绝的总响应 RPS 分开报告。这是闭环、公开合成接口测试，不代表 1000 个已登录用户，不是每秒 10000 次混合业务操作；不要在业务环境运行该场景。
+在专用 64 名额 QA 配置中设置 `ACETAL_ADMISSION_SMOKE=1`，额外验证过载拒绝、恢复，以及 1000 个并发客户端完成总计 10000 次合成探针请求。成功 RPS 和包含拒绝的总响应 RPS 分开报告。这是闭环、公开合成接口测试，不代表 1000 个已登录用户，不是每秒 10000 次混合业务操作；不要在业务环境运行该场景。
 
-HTTP 接入在鉴权和运行时数据库检查之前受 `LUMIRA_HTTP_MAX_IN_FLIGHT` 限制，默认 256，允许 1–4096。超额请求尚未执行，返回 503、`serverBusy` 和 `Retry-After: 1`；客户端不得无限立即重试。异步/流式请求保留名额直至完成，异常退出释放名额。健康探针不占用业务名额。指标 `lumira.http.admission.active` 与 `lumira.http.admission.rejected` 分别反映在途量与拒绝数；过载拒绝不能计入成功吞吐。该上限须与每节点数据库连接、内存和下游预算一起调整。
+HTTP 接入在鉴权和运行时数据库检查之前受 `ACETAL_HTTP_MAX_IN_FLIGHT` 限制，默认 256，允许 1–4096。超额请求尚未执行，返回 503、`serverBusy` 和 `Retry-After: 1`；客户端不得无限立即重试。异步/流式请求保留名额直至完成，异常退出释放名额。健康探针不占用业务名额。指标 `acetal.http.admission.active` 与 `acetal.http.admission.rejected` 分别反映在途量与拒绝数；过载拒绝不能计入成功吞吐。该上限须与每节点数据库连接、内存和下游预算一起调整。
 
 ## 卸载数据选择
 
@@ -216,6 +236,6 @@ HTTP 接入在鉴权和运行时数据库检查之前受 `LUMIRA_HTTP_MAX_IN_FLI
 
 `site-console` 拥有品牌上传、站点配置、水印、协议发布和维护管理，以及各自的历史和回滚。内核保留已发布配置的只读接口、品牌资源读取、协议快照和维护登录判定；卸载编辑器不改变已生效的业务规则。维护允许角色的查询和校验属于插件；协议回滚沿用正常发布的事务锁。
 
-`delivery-settings` 拥有 SMTP、短信渠道配置、凭据变更、历史回滚和本地测试操作，依赖 `settings`、`communication`。加密凭据保持原存储上下文，回滚必须明确选择 KEEP、REPLACE 或 CLEAR；配置历史只保存非秘密字段。内核只读配置读取器、原始传输和持久化投递队列不依赖编辑器，管理插件卸载后继续使用已保存的配置。
+`smtp-settings` 与 `sms-settings` 分别作为独立的邮箱（SMTP）渠道插件与短信渠道插件，各自拥有对应渠道的配置管理、凭据变更、历史回滚和本地测试操作，均依赖 `settings`、`communication`。加密凭据保持原存储上下文，回滚必须明确选择 KEEP、REPLACE 或 CLEAR；配置历史只保存非秘密字段。安装并启用后，其配置页会动态插入「消息渠道」页面的对应标签页，并在独立「发布通知」页面开放对应渠道勾选；内核只读配置读取器、原始传输和持久化投递队列不依赖编辑器，管理插件卸载后继续使用已保存的配置。
 
 认证配置弹窗通过通用嵌入路由调用可选编辑器。`FrontendPageContext.embedded` 要求页面单独呈现，并可携带保存完成回调；编辑器的安装、卸载和替换会更新注册生命周期，不能在宿主中静态导入插件页面。编辑器保存后由认证工作流重新读取服务端可用性；登录策略仍需单独保存。

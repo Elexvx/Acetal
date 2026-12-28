@@ -6,14 +6,13 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sources = [
-  "backend/src/main/java/com/lumira/platform/identity/AccountLocaleRepository.java",
-  "backend/src/main/java/com/lumira/platform/identity/AccountSecurityService.java",
-  "backend/src/main/java/com/lumira/platform/identity/SecondFactorLoginService.java",
-  "plugins/mfa/backend/src/main/java/com/lumira/platform/mfa/MfaStore.java",
+  "backend/src/main/java/com/acetal/platform/identity/AccountLocaleRepository.java",
+  "backend/src/main/java/com/acetal/platform/identity/AccountSecurityService.java",
+  "backend/src/main/java/com/acetal/platform/identity/SecondFactorLoginService.java",
 ];
 
 test("platform_user soft deletion is present in the initialization baseline", () => {
-  const baseline = readFileSync(path.join(root, "backend/src/main/resources/db/migration/B52__platform_initialization.sql"), "utf8");
+  const baseline = readFileSync(path.join(root, "backend/src/main/resources/db/migration/main.sql"), "utf8");
   const userTable = baseline.match(/CREATE TABLE public\.platform_user \([\s\S]*?^\);/mu)?.[0];
   assert.ok(userTable, "B52 must define platform_user");
   assert.match(userTable, /^\s+deleted_at timestamp with time zone,/mu);

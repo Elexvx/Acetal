@@ -37,7 +37,7 @@ import {
 const temporaryRoots = [];
 
 function fixture() {
-  const root = mkdtempSync(path.join(os.tmpdir(), "lumira-local-runtime-test-"));
+  const root = mkdtempSync(path.join(os.tmpdir(), "acetal-local-runtime-test-"));
   temporaryRoots.push(root);
   mkdirSync(path.join(root, ".runtime", "files"), { recursive: true });
   mkdirSync(path.join(root, ".runtime", "plugins"), { recursive: true });
@@ -46,24 +46,24 @@ function fixture() {
 
 function configFor(root, overrides = {}) {
   return {
-    LUMIRA_DB_URL: "jdbc:postgresql://127.0.0.1:5432/quota_test",
-    LUMIRA_DB_USER: "quota_test_user",
-    LUMIRA_DB_PASSWORD: "fixture-db-secret",
-    LUMIRA_BOOTSTRAP_PASSWORD: "fixture-bootstrap-secret",
-    LUMIRA_SECRET_KEYS: "fixture-key-one,fixture-key-two",
-    LUMIRA_SECRET_ACTIVE_KEY: "fixture-key-two",
-    LUMIRA_FILES_LOCAL_ROOT: path.join(root, ".runtime", "files"),
-    LUMIRA_PLUGINS_PATH: path.join(root, ".runtime", "plugins"),
-    LUMIRA_PORT: "8090",
-    LUMIRA_BIND: "127.0.0.1",
-    LUMIRA_COOKIE_SECURE: "false",
-    LUMIRA_API_ORIGIN: "http://127.0.0.1:8090",
-    LUMIRA_LOCAL_RUNTIME_PIN_VERSION: "1",
+    ACETAL_DB_URL: "jdbc:postgresql://127.0.0.1:5432/quota_test",
+    ACETAL_DB_USER: "quota_test_user",
+    ACETAL_DB_PASSWORD: "fixture-db-secret",
+    ACETAL_BOOTSTRAP_PASSWORD: "fixture-bootstrap-secret",
+    ACETAL_SECRET_KEYS: "fixture-key-one,fixture-key-two",
+    ACETAL_SECRET_ACTIVE_KEY: "fixture-key-two",
+    ACETAL_FILES_LOCAL_ROOT: path.join(root, ".runtime", "files"),
+    ACETAL_PLUGINS_PATH: path.join(root, ".runtime", "plugins"),
+    ACETAL_PORT: "8090",
+    ACETAL_BIND: "127.0.0.1",
+    ACETAL_COOKIE_SECURE: "false",
+    ACETAL_API_ORIGIN: "http://127.0.0.1:8090",
+    ACETAL_LOCAL_RUNTIME_PIN_VERSION: "1",
     PSQL_BIN: "psql",
     SPRING_FLYWAY_ENABLED: "true",
     SPRING_FLYWAY_VALIDATE_ON_MIGRATE: "true",
     SPRING_FLYWAY_BASELINE_ON_MIGRATE: "false",
-    SPRING_FLYWAY_BASELINE_VERSION: "52",
+    SPRING_FLYWAY_BASELINE_VERSION: "1",
     CUSTOM_PRESERVED_FIELD: "preserve-me",
     ...overrides,
   };
@@ -102,30 +102,30 @@ test("adoption takes active runtime identity while preserving unrelated canonica
   const root = fixture();
   const existing = {
     CUSTOM_PRESERVED_FIELD: "keep this value",
-    LUMIRA_DB_URL: "jdbc:postgresql://127.0.0.1:5432/old_database",
+    ACETAL_DB_URL: "jdbc:postgresql://127.0.0.1:5432/old_database",
     PSQL_BIN: "stale-client",
-    LUMIRA_PSQL_DOCKER_CONTAINER: "stale-container",
+    ACETAL_PSQL_DOCKER_CONTAINER: "stale-container",
   };
   const active = {
-    LUMIRA_DB_URL: "jdbc:postgresql://127.0.0.1:5432/current_database",
-    LUMIRA_DB_USER: "current_user",
-    LUMIRA_DB_PASSWORD: "current-secret",
-    LUMIRA_FILES_LOCAL_ROOT: path.join(root, ".runtime", "files"),
-    LUMIRA_PLUGINS_PATH: path.join(root, ".runtime", "plugins"),
-    LUMIRA_BIND: "127.0.0.1",
+    ACETAL_DB_URL: "jdbc:postgresql://127.0.0.1:5432/current_database",
+    ACETAL_DB_USER: "current_user",
+    ACETAL_DB_PASSWORD: "current-secret",
+    ACETAL_FILES_LOCAL_ROOT: path.join(root, ".runtime", "files"),
+    ACETAL_PLUGINS_PATH: path.join(root, ".runtime", "plugins"),
+    ACETAL_BIND: "127.0.0.1",
   };
 
   const adopted = buildAdoptedRuntimeConfig(existing, active, {
-    psqlDockerContainer: "lumira-postgres",
+    psqlDockerContainer: "acetal-postgres",
   });
 
   assert.equal(adopted.CUSTOM_PRESERVED_FIELD, "keep this value");
-  assert.equal(adopted.LUMIRA_DB_URL, active.LUMIRA_DB_URL);
-  assert.equal(adopted.LUMIRA_DB_PASSWORD, active.LUMIRA_DB_PASSWORD);
-  assert.equal(adopted.LUMIRA_PSQL_DOCKER_CONTAINER, "lumira-postgres");
+  assert.equal(adopted.ACETAL_DB_URL, active.ACETAL_DB_URL);
+  assert.equal(adopted.ACETAL_DB_PASSWORD, active.ACETAL_DB_PASSWORD);
+  assert.equal(adopted.ACETAL_PSQL_DOCKER_CONTAINER, "acetal-postgres");
   assert.equal(Object.hasOwn(adopted, "PSQL_BIN"), false);
-  assert.equal(adopted.LUMIRA_API_ORIGIN, "http://127.0.0.1:8090");
-  assert.equal(adopted.LUMIRA_LOCAL_RUNTIME_PIN_VERSION, "1");
+  assert.equal(adopted.ACETAL_API_ORIGIN, "http://127.0.0.1:8090");
+  assert.equal(adopted.ACETAL_LOCAL_RUNTIME_PIN_VERSION, "1");
 });
 
 test("canonical pin is shared by startup readers and rejects identity drift without printing secrets", () => {
@@ -138,22 +138,22 @@ test("canonical pin is shared by startup readers and rejects identity drift with
 
   const runtime = readLocalRuntime(root);
   assert.equal(runtime.pinned, true);
-  assert.equal(runtime.config.LUMIRA_DB_URL, config.LUMIRA_DB_URL);
+  assert.equal(runtime.config.ACETAL_DB_URL, config.ACETAL_DB_URL);
   assert.equal(runtime.pin.configSha256, configFingerprint(config));
   assert.equal(runtime.database.database, "quota_test");
   assert.equal(JSON.stringify(sanitizeConfigForDisplay(config)).includes("fixture-db-secret"), false);
-  assert.equal(sanitizeConfigForDisplay(config).LUMIRA_DB_PASSWORD, "[redacted]");
+  assert.equal(sanitizeConfigForDisplay(config).ACETAL_DB_PASSWORD, "[redacted]");
 
   writeLocalJson(root, ".runtime/local.json", {
     ...config,
-    LUMIRA_DB_URL: "jdbc:postgresql://127.0.0.1:5432/other_database",
+    ACETAL_DB_URL: "jdbc:postgresql://127.0.0.1:5432/other_database",
   });
   assert.throws(() => readLocalRuntime(root), { code: "LOCAL_RUNTIME_CONFIG_DRIFT" });
 });
 
 test("a canonical pin marker without metadata fails closed", () => {
   const root = fixture();
-  writeLocalJson(root, ".runtime/local.json", { LUMIRA_LOCAL_RUNTIME_PIN_VERSION: "1" });
+  writeLocalJson(root, ".runtime/local.json", { ACETAL_LOCAL_RUNTIME_PIN_VERSION: "1" });
   assert.throws(() => readLocalRuntime(root, { requireConfig: false }), {
     code: "LOCAL_RUNTIME_PIN_MISSING",
   });
@@ -162,67 +162,67 @@ test("a canonical pin marker without metadata fails closed", () => {
 test("pinned backend port comes from the pin even when the parent environment differs", () => {
   const root = fixture();
   const config = configFor(root);
-  delete config.LUMIRA_PORT;
+  delete config.ACETAL_PORT;
   const pin = createPinMetadata(root, config);
   writeLocalJson(root, ".runtime/local.json", config);
   writeLocalJson(root, ".runtime/local-runtime.json", pin);
 
   const runtime = readLocalRuntime(root);
   assert.equal(runtime.backendPort, 8090);
-  assert.equal(resolveLocalBackendPort(runtime, { LUMIRA_PORT: "8091" }), 8090);
-  assert.equal(resolveLocalBackendPort({ pinned: false, config: {} }, { LUMIRA_PORT: "8091" }), 8091);
+  assert.equal(resolveLocalBackendPort(runtime, { ACETAL_PORT: "8091" }), 8090);
+  assert.equal(resolveLocalBackendPort({ pinned: false, config: {} }, { ACETAL_PORT: "8091" }), 8091);
 });
 
 test("pinned web environment keeps only public app settings and strips unknown backend secrets", () => {
   const root = fixture();
   const config = configFor(root, {
-    LUMIRA_OFFICE_WORKER_URL: "http://127.0.0.1:18091",
-    LUMIRA_OFFICE_WORKER_TOKEN: "fixture-office-secret",
-    LUMIRA_METRICS_TOKEN: "config-metrics-token",
+    ACETAL_OFFICE_WORKER_URL: "http://127.0.0.1:18091",
+    ACETAL_OFFICE_WORKER_TOKEN: "fixture-office-secret",
+    ACETAL_METRICS_TOKEN: "config-metrics-token",
     UNKNOWN_CONFIG_SECRET: "config-unknown-secret",
     EXTERNAL_SERVICE_TOKEN: "config-external-token",
   });
   const base = {
-    LUMIRA_DB_URL: "jdbc:postgresql://127.0.0.1:5432/wrong_database",
-    LUMIRA_DB_PASSWORD: "inherited-secret",
-    LUMIRA_BOOTSTRAP_PASSWORD: "inherited-bootstrap-secret",
-    LUMIRA_OFFICE_WORKER_TOKEN: "inherited-office-secret",
-    LUMIRA_METRICS_TOKEN: "inherited-metrics-token",
+    ACETAL_DB_URL: "jdbc:postgresql://127.0.0.1:5432/wrong_database",
+    ACETAL_DB_PASSWORD: "inherited-secret",
+    ACETAL_BOOTSTRAP_PASSWORD: "inherited-bootstrap-secret",
+    ACETAL_OFFICE_WORKER_TOKEN: "inherited-office-secret",
+    ACETAL_METRICS_TOKEN: "inherited-metrics-token",
     UNKNOWN_CONFIG_SECRET: "inherited-unknown-secret",
     EXTERNAL_SERVICE_TOKEN: "inherited-external-token",
     SPRING_DATASOURCE_URL: "jdbc:postgresql://127.0.0.1:5432/wrong_database",
     SPRING_FLYWAY_URL: "jdbc:postgresql://127.0.0.1:5432/wrong_database",
     SPRING_CONFIG_IMPORT: "optional:file:wrong.properties",
     PSQL_BIN: "private-client-path",
-    LUMIRA_PSQL_DOCKER_CONTAINER: "private-container-name",
+    ACETAL_PSQL_DOCKER_CONTAINER: "private-container-name",
     JAVA_TOOL_OPTIONS: "-Xmx3g",
   };
 
   const backend = buildChildEnvironment(base, config, { pinned: true, service: "backend" });
-  assert.equal(backend.LUMIRA_DB_URL, config.LUMIRA_DB_URL);
-  assert.equal(backend.LUMIRA_DB_PASSWORD, config.LUMIRA_DB_PASSWORD);
-  assert.equal(backend.LUMIRA_OFFICE_WORKER_TOKEN, config.LUMIRA_OFFICE_WORKER_TOKEN);
+  assert.equal(backend.ACETAL_DB_URL, config.ACETAL_DB_URL);
+  assert.equal(backend.ACETAL_DB_PASSWORD, config.ACETAL_DB_PASSWORD);
+  assert.equal(backend.ACETAL_OFFICE_WORKER_TOKEN, config.ACETAL_OFFICE_WORKER_TOKEN);
   assert.equal(backend.JAVA_TOOL_OPTIONS, "-Xmx3g");
   assert.equal(Object.hasOwn(backend, "SPRING_DATASOURCE_URL"), false);
   assert.equal(Object.hasOwn(backend, "SPRING_FLYWAY_URL"), false);
   assert.equal(Object.hasOwn(backend, "SPRING_CONFIG_IMPORT"), false);
   assert.equal(Object.hasOwn(backend, "PSQL_BIN"), false);
-  assert.equal(Object.hasOwn(backend, "LUMIRA_LOCAL_RUNTIME_PIN_VERSION"), false);
-  assert.equal(Object.hasOwn(backend, "LUMIRA_API_ORIGIN"), false);
+  assert.equal(Object.hasOwn(backend, "ACETAL_LOCAL_RUNTIME_PIN_VERSION"), false);
+  assert.equal(Object.hasOwn(backend, "ACETAL_API_ORIGIN"), false);
 
   const web = buildChildEnvironment(base, config, {
     pinned: true,
     service: "web",
-    extra: { LUMIRA_COOKIE_SECURE: config.LUMIRA_COOKIE_SECURE, PORT: "8010", HOST: "127.0.0.1" },
+    extra: { ACETAL_COOKIE_SECURE: config.ACETAL_COOKIE_SECURE, PORT: "8010", HOST: "127.0.0.1" },
   });
-  assert.equal(web.LUMIRA_API_ORIGIN, config.LUMIRA_API_ORIGIN);
-  assert.equal(web.LUMIRA_COOKIE_SECURE, config.LUMIRA_COOKIE_SECURE);
+  assert.equal(web.ACETAL_API_ORIGIN, config.ACETAL_API_ORIGIN);
+  assert.equal(web.ACETAL_COOKIE_SECURE, config.ACETAL_COOKIE_SECURE);
   assert.equal(web.PORT, "8010");
   assert.equal(web.HOST, "127.0.0.1");
   for (const key of [
-    "LUMIRA_DB_URL", "LUMIRA_DB_PASSWORD", "LUMIRA_BOOTSTRAP_PASSWORD", "LUMIRA_OFFICE_WORKER_TOKEN",
-    "LUMIRA_METRICS_TOKEN", "UNKNOWN_CONFIG_SECRET", "EXTERNAL_SERVICE_TOKEN", "SPRING_DATASOURCE_URL",
-    "SPRING_FLYWAY_URL", "SPRING_CONFIG_IMPORT", "PSQL_BIN", "LUMIRA_PSQL_DOCKER_CONTAINER",
+    "ACETAL_DB_URL", "ACETAL_DB_PASSWORD", "ACETAL_BOOTSTRAP_PASSWORD", "ACETAL_OFFICE_WORKER_TOKEN",
+    "ACETAL_METRICS_TOKEN", "UNKNOWN_CONFIG_SECRET", "EXTERNAL_SERVICE_TOKEN", "SPRING_DATASOURCE_URL",
+    "SPRING_FLYWAY_URL", "SPRING_CONFIG_IMPORT", "PSQL_BIN", "ACETAL_PSQL_DOCKER_CONTAINER",
   ])
     assert.equal(Object.hasOwn(web, key), false);
   assert.deepEqual(environmentDrift(config, web, { service: "web" }), []);
@@ -265,7 +265,7 @@ test("pinned startup strips inherited server binding overrides and rejects confi
     pinned: true,
     service: "backend",
   }), { code: "SPRING_RUNTIME_OVERRIDE" });
-  assert.throws(() => validatePinnedConfig(root, { ...config, LUMIRA_BIND: "0.0.0.0" }), {
+  assert.throws(() => validatePinnedConfig(root, { ...config, ACETAL_BIND: "0.0.0.0" }), {
     code: "BACKEND_NOT_LOCAL",
   });
 });
@@ -286,20 +286,20 @@ test("adoption and status inspect proc identity overrides without copying their 
   symlinkSync(root, path.join(procProcess, "cwd"), "dir");
   writeFileSync(path.join(procProcess, "cmdline"), `java\0-jar\0${jar}\0`);
   const procEnvironment = [
-    "LUMIRA_DB_URL=jdbc:postgresql://127.0.0.1:5432/quota_test",
-    "LUMIRA_DB_USER=quota_test_user",
-    "LUMIRA_DB_PASSWORD=fixture-db-secret",
-    `LUMIRA_FILES_LOCAL_ROOT=${path.join(root, ".runtime", "files")}`,
-    `LUMIRA_PLUGINS_PATH=${path.join(root, ".runtime", "plugins")}`,
-    "LUMIRA_PORT=8090",
-    "LUMIRA_BIND=127.0.0.1",
+    "ACETAL_DB_URL=jdbc:postgresql://127.0.0.1:5432/quota_test",
+    "ACETAL_DB_USER=quota_test_user",
+    "ACETAL_DB_PASSWORD=fixture-db-secret",
+    `ACETAL_FILES_LOCAL_ROOT=${path.join(root, ".runtime", "files")}`,
+    `ACETAL_PLUGINS_PATH=${path.join(root, ".runtime", "plugins")}`,
+    "ACETAL_PORT=8090",
+    "ACETAL_BIND=127.0.0.1",
     "SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/other_database",
     'SPRING_APPLICATION_JSON={"spring.datasource.url":"jdbc:postgresql://127.0.0.1:5432/another_database"}',
   ].join("\0") + "\0";
   writeFileSync(path.join(procProcess, "environ"), procEnvironment);
 
   const inspected = readProcEnvironment(pid, procRoot, { includeJvmOptions: true });
-  assert.equal(inspected.LUMIRA_DB_URL.endsWith("/quota_test"), true);
+  assert.equal(inspected.ACETAL_DB_URL.endsWith("/quota_test"), true);
   assert.equal(inspected.SPRING_DATASOURCE_URL.endsWith("/other_database"), true);
   assert.equal(Object.hasOwn(inspected, "SPRING_APPLICATION_JSON"), true);
   assert.throws(
@@ -322,31 +322,31 @@ test("environment drift is reported by key name without serializing configured s
   const config = configFor(root);
   const drift = environmentDrift(config, {
     ...config,
-    LUMIRA_DB_PASSWORD: "different-secret",
-    LUMIRA_API_ORIGIN: config.LUMIRA_API_ORIGIN,
+    ACETAL_DB_PASSWORD: "different-secret",
+    ACETAL_API_ORIGIN: config.ACETAL_API_ORIGIN,
   });
-  assert.deepEqual(drift, ["LUMIRA_DB_PASSWORD"]);
+  assert.deepEqual(drift, ["ACETAL_DB_PASSWORD"]);
   assert.equal(JSON.stringify(drift).includes("fixture-db-secret"), false);
 });
 
 test("web status treats a missing false cookie flag as its default but still requires the API origin", () => {
   const root = fixture();
-  const config = configFor(root, { LUMIRA_COOKIE_SECURE: "false" });
+  const config = configFor(root, { ACETAL_COOKIE_SECURE: "false" });
 
   assert.deepEqual(
-    environmentDrift(config, { LUMIRA_API_ORIGIN: config.LUMIRA_API_ORIGIN }, { service: "web" }),
+    environmentDrift(config, { ACETAL_API_ORIGIN: config.ACETAL_API_ORIGIN }, { service: "web" }),
     [],
   );
   assert.deepEqual(
-    environmentDrift(config, { LUMIRA_COOKIE_SECURE: "false" }, { service: "web" }),
-    ["LUMIRA_API_ORIGIN"],
+    environmentDrift(config, { ACETAL_COOKIE_SECURE: "false" }, { service: "web" }),
+    ["ACETAL_API_ORIGIN"],
   );
   assert.deepEqual(
     environmentDrift(config, {
-      LUMIRA_API_ORIGIN: config.LUMIRA_API_ORIGIN,
-      LUMIRA_COOKIE_SECURE: "true",
+      ACETAL_API_ORIGIN: config.ACETAL_API_ORIGIN,
+      ACETAL_COOKIE_SECURE: "true",
     }, { service: "web" }),
-    ["LUMIRA_COOKIE_SECURE"],
+    ["ACETAL_COOKIE_SECURE"],
   );
 });
 
@@ -388,7 +388,7 @@ test("pinned backend artifacts reject file and parent symlinks that escape the w
     return;
   }
   const root = fixture();
-  const outsideRoot = mkdtempSync(path.join(os.tmpdir(), "lumira-runtime-artifact-outside-"));
+  const outsideRoot = mkdtempSync(path.join(os.tmpdir(), "acetal-runtime-artifact-outside-"));
   temporaryRoots.push(outsideRoot);
   const outsideFile = path.join(outsideRoot, "platform-server.jar");
   writeFileSync(outsideFile, "outside artifact");
@@ -427,7 +427,7 @@ test("workspace containment accepts two WSL mounts of the same Windows checkout"
   const result = resolveWorkspaceDirectory(
     root,
     path.join(alternateRoot, ".runtime", "plugins"),
-    "LUMIRA_PLUGINS_PATH",
+    "ACETAL_PLUGINS_PATH",
   );
   assert.equal(result.relativePath, path.join(".runtime", "plugins"));
 });
@@ -464,9 +464,9 @@ test("runtime lock refuses a symlinked .runtime directory without creating files
     t.skip("physical symlink checks require WSL/Linux");
     return;
   }
-  const root = mkdtempSync(path.join(os.tmpdir(), "lumira-runtime-lock-symlink-"));
+  const root = mkdtempSync(path.join(os.tmpdir(), "acetal-runtime-lock-symlink-"));
   temporaryRoots.push(root);
-  const outsideRoot = mkdtempSync(path.join(os.tmpdir(), "lumira-runtime-lock-outside-"));
+  const outsideRoot = mkdtempSync(path.join(os.tmpdir(), "acetal-runtime-lock-outside-"));
   temporaryRoots.push(outsideRoot);
   const outsideRuntime = path.join(outsideRoot, "runtime-created-by-escape");
   symlinkSync(outsideRuntime, path.join(root, ".runtime"), "dir");

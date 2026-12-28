@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
 const config = JSON.parse(readFileSync(".runtime/local.json", "utf8"));
-const baseURL = process.env.LUMIRA_WEB_BASE_URL ?? "http://127.0.0.1:8010";
+const baseURL = process.env.ACETAL_WEB_BASE_URL ?? "http://127.0.0.1:8010";
 const artifacts = ".runtime/no-change-reason";
 mkdirSync(artifacts, { recursive: true });
 
@@ -147,20 +147,20 @@ async function saveSameValues(page, path, label, form, submit, afterReloadSelect
 
 try {
   await context.addCookies([{
-    name: "lumira-next.preferences",
+    name: "acetal.preferences",
     value: encodeURIComponent(JSON.stringify({ locale: "zh-CN" })),
     url: baseURL,
   }]);
   const csrf = await (await context.request.get("/api/auth/csrf")).json();
   const login = await context.request.post("/api/auth/login", {
-    form: { username: "admin", password: config.LUMIRA_BOOTSTRAP_PASSWORD },
+    form: { username: "admin", password: config.ACETAL_BOOTSTRAP_PASSWORD },
     headers: { [csrf.headerName]: csrf.token },
   });
   assert.equal(login.status(), 200, "Browser regression must use the real admin account");
   const authMe = await (await context.request.get("/api/auth/me")).json();
   const authorization = authMe.authorizationContext;
   if (authorization?.rolePreviewSupported && authorization.revision) {
-    authorizationHeaders = { "X-Lumira-Authorization-Context-Revision": authorization.revision };
+    authorizationHeaders = { "X-Acetal-Authorization-Context-Revision": authorization.revision };
   }
 
   const page = await context.newPage();

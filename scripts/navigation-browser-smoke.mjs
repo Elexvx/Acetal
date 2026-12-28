@@ -11,9 +11,9 @@ let context;
 try {
   context = await browser.newContext({ baseURL, viewport: { width: 1213, height: 886 } });
   const csrf = await (await context.request.get('/api/auth/csrf')).json();
-  assert.equal((await context.request.post('/api/auth/login', { form: { username: 'admin', password: config.LUMIRA_BOOTSTRAP_PASSWORD }, headers: { [csrf.headerName]: csrf.token } })).status(), 200);
+  assert.equal((await context.request.post('/api/auth/login', { form: { username: 'admin', password: config.ACETAL_BOOTSTRAP_PASSWORD }, headers: { [csrf.headerName]: csrf.token } })).status(), 200);
   const identity=await(await context.request.get('/api/auth/me')).json();
-  await context.setExtraHTTPHeaders({'X-Lumira-Authorization-Context-Revision':identity.authorizationContext.revision});
+  await context.setExtraHTTPHeaders({'X-Acetal-Authorization-Context-Revision':identity.authorizationContext.revision});
   const runtime = await context.request.get('/api/platform/navigation');
   assert.equal(runtime.status(), 200);
   const runtimeNodes = await runtime.json();

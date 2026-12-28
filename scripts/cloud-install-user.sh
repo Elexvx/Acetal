@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # User-space toolchains for disposable Ubuntu/Debian cloud VMs without sudo.
 set -euo pipefail
-[[ $(uname -s) == Linux && ${LUMIRA_CLOUD_DEV:-} == 1 && $EUID != 0 ]] || {
+[[ $(uname -s) == Linux && ${ACETAL_CLOUD_DEV:-} == 1 && $EUID != 0 ]] || {
   echo 'User-space installation requires an unprivileged disposable Linux VM.' >&2; exit 1;
 }
 source /etc/os-release
 [[ ${ID:-} == ubuntu || ${ID:-} == debian ]] || { echo 'Ubuntu or Debian is required.' >&2; exit 1; }
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
-default_tools="$HOME/.local/share/lumira-cloud"
-[[ ! -d /workspace || ! -w /workspace ]] || default_tools=/workspace/lumira-tools/linux
-tools=${LUMIRA_CLOUD_TOOLS_DIR:-$default_tools}
+default_tools="$HOME/.local/share/acetal-cloud"
+[[ ! -d /workspace || ! -w /workspace ]] || default_tools=/workspace/acetal-tools/linux
+tools=${ACETAL_CLOUD_TOOLS_DIR:-$default_tools}
 mkdir -p "$tools"
 tools=$(cd "$tools" && pwd)
 case "$tools/" in "$root/"*) echo 'Keep cloud toolchains outside the source checkout.' >&2; exit 1 ;; esac
@@ -63,7 +63,7 @@ source_font="$font_package_root/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"
 [[ -s $source_font && -s "$font_package_root/usr/share/doc/fonts-wqy-zenhei/copyright" ]] || {
   echo 'The downloaded WQY font package is missing its font or license.' >&2; exit 1;
 }
-font_target="$HOME/.fonts/lumira-wqy-zenhei.ttc"
+font_target="$HOME/.fonts/acetal-wqy-zenhei.ttc"
 font_marker="$tools/font-packages/fonts-wqy-zenhei/user-font.sha256"
 mkdir -p "$HOME/.fonts"
 new_font_sha=$(sha256sum "$source_font" | awk '{print $1}')
@@ -137,20 +137,20 @@ if [[ ! -x $tools/postgresql/bin/postgres ]] || [[ $("$tools/postgresql/bin/post
   curl -fsSL --retry 3 https://ftp.postgresql.org/pub/source/v18.6/postgresql-18.6.tar.bz2 -o "$work/postgresql.tar.bz2"
   printf '555610c24d53e4316da5b7d3fc25c279d96856d5e0e23ee308c328c5fa881d9f  %s\n' "$work/postgresql.tar.bz2" | sha256sum -c -
   tar -xjf "$work/postgresql.tar.bz2" -C "$work"
-  (cd "$work/postgresql-18.6" && ./configure --prefix="$tools/postgresql" --without-icu --without-readline && make -j "${LUMIRA_CLOUD_BUILD_JOBS:-4}" && make install)
+  (cd "$work/postgresql-18.6" && ./configure --prefix="$tools/postgresql" --without-icu --without-readline && make -j "${ACETAL_CLOUD_BUILD_JOBS:-4}" && make install)
 fi
 mkdir -p .runtime
 chmod 700 .runtime
 touch .runtime/cloud-development
 node_bin=$(dirname "$(readlink -f "$(command -v node)")")
-printf 'export JAVA_HOME=%q\nexport PATH=%q:"$PATH"\nexport LUMIRA_CLOUD_PG_MODE=user\nexport LUMIRA_CLOUD_PG_HOME=%q\nexport PSQL_BIN=%q\n' "$JAVA_HOME" "$tools/pnpm/bin:$node_bin:$JAVA_HOME/bin:$tools/postgresql/bin" "$tools/postgresql" "$tools/postgresql/bin/psql" > .runtime/cloud.env
+printf 'export JAVA_HOME=%q\nexport PATH=%q:"$PATH"\nexport ACETAL_CLOUD_PG_MODE=user\nexport ACETAL_CLOUD_PG_HOME=%q\nexport PSQL_BIN=%q\n' "$JAVA_HOME" "$tools/pnpm/bin:$node_bin:$JAVA_HOME/bin:$tools/postgresql/bin" "$tools/postgresql" "$tools/postgresql/bin/psql" > .runtime/cloud.env
 # Keep the prepared workspace's existing store rather than forcing a reinstall.
 pnpm_store=$(python3 scripts/cloud-pnpm-store.py node_modules/.modules.yaml "$tools/pnpm-store")
 mkdir -p "$tools/cache" "$tools/npm-cache" "$tools/pnpm-cache" "$tools/maven/repository"
 printf 'export XDG_CACHE_HOME=%q\nexport npm_config_cache=%q\nexport npm_config_cache_dir=%q\nexport npm_config_store_dir=%q\n' "$tools/cache" "$tools/npm-cache" "$tools/pnpm-cache" "$pnpm_store" >> .runtime/cloud.env
-printf 'export MAVEN_USER_HOME=%q\nexport LUMIRA_CLOUD_MAVEN_REPO=%q\n' "$tools/maven" "$tools/maven/repository" >> .runtime/cloud.env
-maven_mirror=${LUMIRA_CLOUD_MAVEN_MIRROR:-https://maven-central.storage-download.googleapis.com/maven2}
-printf 'export MVNW_REPOURL=%q\nexport LUMIRA_CLOUD_MAVEN_SETTINGS=%q\n' "$maven_mirror" "$tools/maven/settings.xml" >> .runtime/cloud.env
+printf 'export MAVEN_USER_HOME=%q\nexport ACETAL_CLOUD_MAVEN_REPO=%q\n' "$tools/maven" "$tools/maven/repository" >> .runtime/cloud.env
+maven_mirror=${ACETAL_CLOUD_MAVEN_MIRROR:-https://maven-central.storage-download.googleapis.com/maven2}
+printf 'export MVNW_REPOURL=%q\nexport ACETAL_CLOUD_MAVEN_SETTINGS=%q\n' "$maven_mirror" "$tools/maven/settings.xml" >> .runtime/cloud.env
 chmod 600 .runtime/cloud.env
 source scripts/cloud-env.sh
 pnpm install --frozen-lockfile

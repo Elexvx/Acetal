@@ -36,7 +36,7 @@ async function restoreOriginalBranding() {
 try {
   const csrf = await (await context.request.get("/api/auth/csrf")).json();
   assert.equal((await context.request.post("/api/auth/login", {
-    form: { username: "admin", password: config.LUMIRA_BOOTSTRAP_PASSWORD },
+    form: { username: "admin", password: config.ACETAL_BOOTSTRAP_PASSWORD },
     headers: { [csrf.headerName]: csrf.token },
   })).status(), 200);
 
@@ -46,7 +46,7 @@ try {
   const authMe = await authMeResponse.json();
   const authorization = authMe.authorizationContext;
   if (authorization?.rolePreviewSupported && authorization.revision) {
-    authorizationHeaders = { "X-Lumira-Authorization-Context-Revision": authorization.revision };
+    authorizationHeaders = { "X-Acetal-Authorization-Context-Revision": authorization.revision };
   }
 
   const initialResponse = await context.request.get(brandingPath, { headers: authorizationHeaders });

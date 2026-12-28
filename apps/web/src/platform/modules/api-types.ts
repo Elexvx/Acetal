@@ -4,8 +4,18 @@ export interface ModuleInfo {
   enabled: boolean;
   required: boolean;
   stateVersion: number;
+  suspendedByDependency?: boolean;
   id: string;
   name: string;
+  description?: string | null;
   version: string;
   dependencies: string[];
+}
+
+export interface ModuleStateChangeResult {
+  moduleId: string;
+  enabled: boolean;
+  version: number;
+  suspendedByDependency?: boolean;
+  cascadedModules?: string[];
 }

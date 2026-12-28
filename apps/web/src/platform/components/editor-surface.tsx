@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 type EditorSurfaceProps = {
   children: ReactNode;
   toolbar?: ReactNode;
+  toolbarExtra?: ReactNode;
   footer?: ReactNode;
   className?: string;
   contentClassName?: string;
@@ -12,6 +13,7 @@ type EditorSurfaceProps = {
 export function EditorSurface({
   children,
   toolbar,
+  toolbarExtra,
   footer,
   className,
   contentClassName,
@@ -21,7 +23,12 @@ export function EditorSurface({
 
   return (
     <div className={rootClassName}>
-      {toolbar != null && <div className="editor-surface-toolbar">{toolbar}</div>}
+      {(toolbar != null || toolbarExtra != null) && (
+        <div className="editor-surface-toolbar">
+          {toolbar != null && <div className="editor-surface-toolbar-main">{toolbar}</div>}
+          {toolbarExtra != null && <div className="editor-surface-toolbar-extra">{toolbarExtra}</div>}
+        </div>
+      )}
       <div className={bodyClassName}>{children}</div>
       {footer != null && <div className="editor-surface-footer">{footer}</div>}
     </div>

@@ -6,7 +6,7 @@
 
 读取规范本身要求登录账号具有全局 `platform:api-docs:access`。Spring Security 先处理认证和 authority，再由 `ApiDocsAccessPolicy` 查询当前全局权限；匿名请求返回 401，缺权限或仅有组织/个人范围权限时返回 403。每次读取都重新校验权限，响应沿用安全头配置的 `Cache-Control: no-store`，不会被浏览器或共享代理复用。
 
-受保护的业务接口通过 HttpOnly `LUMIRA_NEXT_SESSION` 会话 Cookie 认证。状态变更请求还要提交 CSRF token。客户端应先调用 `GET /api/auth/csrf`，使用响应中的 `headerName` 与 `token`；当前 header 名为 `X-CSRF-TOKEN`。公开的找回密码等写接口也需要 CSRF token。
+受保护的业务接口通过 HttpOnly `ACETAL_SESSION` 会话 Cookie 认证。状态变更请求还要提交 CSRF token。客户端应先调用 `GET /api/auth/csrf`，使用响应中的 `headerName` 与 `token`；当前 header 名为 `X-CSRF-TOKEN`。公开的找回密码等写接口也需要 CSRF token。
 
 OpenAPI 中的 cookie 与 CSRF schemes 描述传输方式。接口是否还要求某项平台 authority、全局范围或用户数据范围，仍由各接口的服务端规则决定；规范不声称完整反映逐路由 ACL。登录与退出由认证过滤器处理，不属于 Spring MVC `HandlerMethod`，不会作为自动扫描的 operations 出现。
 

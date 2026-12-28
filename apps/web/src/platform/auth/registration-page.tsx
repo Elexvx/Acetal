@@ -32,7 +32,7 @@ type RegistrationConfig = {
   policyVersion: number;
   passwordRules: PasswordRules;
   codePolicy: { expiresInSeconds: number; cooldownSeconds: number };
-  agreements: { version: number; userAgreementMarkdown: string; privacyAgreementMarkdown: string };
+  agreements: { version: number; userAgreementMarkdown: string; privacyAgreementMarkdown: string } | null;
 };
 type RegistrationChallenge = { challengeId: string; expiresAt: string; resendAt: string };
 type VerifiedRegistrationProof = { proofId: string; expiresAt: string };
@@ -207,8 +207,10 @@ export function RegistrationPage() {
   const proofId = localProof?.proofId ?? restored?.proofId ?? null;
   const resendAt = localChallenge?.resendAt ?? restored?.resendAt ?? null;
   const fields = useMemo(() => mapPublicFields(profileSchema.data), [profileSchema.data]);
+  const channels = config.data?.channels ?? [];
   const registrationSupported = authMethods.data?.registration.supported === true;
   const registrationOpen = Boolean(config.data?.available && registrationSupported && authMethods.data?.registration.available);
+  const directMode = registrationOpen && channels.length === 0;
   const wechatResult = useQuery({
     queryKey: ["wechat-result", proofId ?? null],
     queryFn: ({ signal }) => api<WechatResult>("/auth/wechat/result", { signal }),
@@ -220,10 +222,12 @@ export function RegistrationPage() {
     ? wechatResult.data.wechatRegistrationProofId
     : null;
   const registrationCaptchaRequired = Boolean(
-    authMethods.data?.captcha.alwaysActions.some(actionName => ["REGISTRATION_SEND", "REGISTRATION_VERIFY", "REGISTRATION_COMPLETE"].includes(actionName)),
+    authMethods.data?.captcha.alwaysActions.some(actionName =>
+      (directMode ? ["REGISTRATION_COMPLETE"] : ["REGISTRATION_SEND", "REGISTRATION_VERIFY", "REGISTRATION_COMPLETE"]).includes(actionName),
+    ),
   );
   const captchaBlocksRegistration = registrationCaptchaRequired && !authMethods.data?.capabilities.captcha;
-  const accountFormVisible = Boolean(proofId && registrationOpen && !config.error && !receipt && !captchaBlocksRegistration);
+  const accountFormVisible = Boolean((directMode || proofId) && registrationOpen && !config.error && !receipt && !captchaBlocksRegistration);
 
   useEffect(() => {
     if (restored?.channel) setChannel(restored.channel);
@@ -307,7 +311,7 @@ export function RegistrationPage() {
   };
 
   const completeRegistration = async (values: Record<string, unknown>) => {
-    if (!proofId || !config.data || !registrationOpen) return;
+    if ((!directMode && !proofId) || !config.data || !registrationOpen) return;
     const completionRequestId = requestId ?? crypto.randomUUID();
     await action.run(async () => {
       const outcome = await captchaProof.run("REGISTRATION_COMPLETE", async captchaProofId => {
@@ -317,14 +321,18 @@ export function RegistrationPage() {
           if (value !== undefined && value !== null && String(value).trim() !== "") profileValues[field.key] = String(value);
         }
         setRequestId(completionRequestId);
+        const username = String(values.username ?? "").trim();
+        const rawDisplayName = typeof values.displayName === "string" ? values.displayName.trim() : "";
         const body: Record<string, unknown> = {
-          proofId,
-          username: values.username,
-          displayName: values.displayName,
+          ...(proofId ? { proofId } : {}),
+          username,
+          displayName: rawDisplayName || username,
           password: values.password,
           policyVersion: config.data.policyVersion,
-          agreementVersion: config.data.agreements.version,
-          acceptAgreements: values.acceptAgreements === true,
+          ...(config.data.agreements ? {
+            agreementVersion: config.data.agreements.version,
+            acceptAgreements: values.acceptAgreements === true,
+          } : {}),
           requestId: completionRequestId,
           ...(captchaProofId ? { captchaProofId } : {}),
           ...(wechatRegistrationProofId ? { wechatRegistrationProofId } : {}),
@@ -365,7 +373,6 @@ export function RegistrationPage() {
     });
   };
 
-  const channels = config.data?.channels ?? [];
   const completedReceipt = receipt;
 
   return <AuthPageLayout>
@@ -382,11 +389,11 @@ export function RegistrationPage() {
         </> : captchaBlocksRegistration ? <>
           <Alert type="warning" showIcon title={t("captchaRequiredUnavailable")} />
           <Button className="mt-4" block onClick={() => history.replace(loginPath)}>{t("mfaBack")}</Button>
-        </> : proofId ? <>
-          <Typography.Paragraph>{t("registrationVerifiedContact", { contact: restored?.maskedContact ?? "" })}</Typography.Paragraph>
-          <Typography.Paragraph type="secondary">{t("registrationAccountDetailsHint")}</Typography.Paragraph>
+        </> : (directMode || proofId) ? <>
+          {proofId && <Typography.Paragraph>{t("registrationVerifiedContact", { contact: restored?.maskedContact ?? "" })}</Typography.Paragraph>}
+          {!directMode && <Typography.Paragraph type="secondary">{t("registrationAccountDetailsHint")}</Typography.Paragraph>}
           {fields === null && <Alert type="warning" showIcon title={t(profileSchema.error ? "registrationProfileSchemaUnavailable" : "registrationOptionalFieldsUnavailable")} className="mb-4" />}
-          {authMethods.data?.capabilities.wechat === true && <section className="mb-4" aria-label={t("wechatBinding")}>
+          {proofId && authMethods.data?.capabilities.wechat === true && <section className="mb-4" aria-label={t("wechatBinding")}>
             <Typography.Text strong>{t("wechatRegistrationOptional")}</Typography.Text>
             <Typography.Paragraph type="secondary">{t("wechatRegistrationOptionalHint")}</Typography.Paragraph>
             {wechatResult.isError && <Alert className="mb-3" type="warning" showIcon title={t("wechatRegistrationAttemptUnavailable")} />}
@@ -405,28 +412,30 @@ export function RegistrationPage() {
             <Form.Item name="username" label={t("username")} rules={[{ required: true, whitespace: true, min: 3, max: 100, pattern: /^[A-Za-z0-9][A-Za-z0-9_.-]{2,99}$/, message: t("invalidRegistrationUsername") }]}>
               <Input autoComplete="username" maxLength={100} />
             </Form.Item>
-            <Form.Item name="displayName" label={t("displayName")} rules={[{ required: true, whitespace: true, max: 200, message: t("invalidRegistrationDisplayName") }]}>
+            {!directMode && <Form.Item name="displayName" label={t("displayName")} rules={[{ required: true, whitespace: true, max: 200, message: t("invalidRegistrationDisplayName") }]}>
               <Input autoComplete="name" maxLength={200} />
-            </Form.Item>
+            </Form.Item>}
             <NewPasswordFields rules={config.data.passwordRules} passwordName="password" passwordLabel="password" />
             {fields?.length ? <>
               <Typography.Title level={5}>{t("registrationAdditionalFields")}</Typography.Title>
               <Typography.Paragraph type="secondary">{t("profilePlacementRegistrationOptionalHint")}</Typography.Paragraph>
               <ProfileFieldRenderer fields={fields} disabled={action.pending} />
             </> : null}
-            <Space wrap className="mb-3">
-              <Button type="link" onClick={() => setAgreementOpen("user")}>{t("registrationUserAgreement")}</Button>
-              <Button type="link" onClick={() => setAgreementOpen("privacy")}>{t("registrationPrivacyAgreement")}</Button>
-            </Space>
-            <Form.Item name="acceptAgreements" valuePropName="checked" rules={[{ validator: (_, value) => value === true ? Promise.resolve() : Promise.reject(new Error(t("registrationAgreementRequired"))) }]}>
-              <Checkbox>{t("registrationAgreementAccept")}</Checkbox>
-            </Form.Item>
-            <AsyncButton htmlType="submit" type="primary" block pending={action.pending} disabled={!proofId || !registrationOpen} label={t("registrationCreateAccount")} />
+            {config.data.agreements && <>
+              <Space wrap className="mb-3">
+                <Button type="link" onClick={() => setAgreementOpen("user")}>{t("registrationUserAgreement")}</Button>
+                <Button type="link" onClick={() => setAgreementOpen("privacy")}>{t("registrationPrivacyAgreement")}</Button>
+              </Space>
+              <Form.Item name="acceptAgreements" valuePropName="checked" rules={[{ validator: (_, value) => value === true ? Promise.resolve() : Promise.reject(new Error(t("registrationAgreementRequired"))) }]}>
+                <Checkbox>{t("registrationAgreementAccept")}</Checkbox>
+              </Form.Item>
+            </>}
+            <AsyncButton htmlType="submit" type="primary" block pending={action.pending} disabled={(!directMode && !proofId) || !registrationOpen} label={t("registrationCreateAccount")} />
             </fieldset>
           </Form>
-          <Modal open={agreementOpen !== null} title={t(agreementOpen === "privacy" ? "registrationPrivacyAgreement" : "registrationUserAgreement")} onCancel={() => setAgreementOpen(null)} footer={<Button onClick={() => setAgreementOpen(null)}>{t("close")}</Button>}>
+          {config.data.agreements && <Modal open={agreementOpen !== null} title={t(agreementOpen === "privacy" ? "registrationPrivacyAgreement" : "registrationUserAgreement")} onCancel={() => setAgreementOpen(null)} footer={<Button onClick={() => setAgreementOpen(null)}>{t("close")}</Button>}>
             <div style={{ maxHeight: "65dvh", overflowY: "auto" }}><MarkdownContent>{agreementOpen === "privacy" ? config.data.agreements.privacyAgreementMarkdown : config.data.agreements.userAgreementMarkdown}</MarkdownContent></div>
-          </Modal>
+          </Modal>}
           <Button type="link" className="mt-3" onClick={() => history.replace(loginPath)}>{t("mfaBack")}</Button>
         </> : <>
           <Typography.Paragraph>{t("registrationContactHint")}</Typography.Paragraph>

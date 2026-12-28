@@ -2,8 +2,8 @@
 # 只在一次性容器内测试降权、默认启动、快停重启和逻辑恢复。
 # Verify privilege drop, default startup, fast restart and logical restore in a disposable container only.
 set -euo pipefail
-image=${1:-lumira-database:ci}
-[[ $image == lumira-database:ci ]]
+image=${1:-acetal-database:ci}
+[[ $image == acetal-database:ci ]]
 test "$(docker image inspect "$image" --format '{{json .Config.Entrypoint}}')" = '["docker-entrypoint.sh"]'
 test "$(docker image inspect "$image" --format '{{json .Config.Cmd}}')" = '["postgres"]'
 docker run --rm -i --entrypoint bash "$image" -euc '

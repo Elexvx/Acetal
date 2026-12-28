@@ -10,8 +10,8 @@ import { isDashboardSection } from "../routing/dashboard-section.ts";
 export function safeReturnPath(value: string | null | undefined): string {
   if (!value || /[\\\r\n]/.test(value)) return "/dashboard/home";
   try {
-    const url = new URL(value, "https://lumira.invalid");
-    if (url.origin !== "https://lumira.invalid" || !url.pathname.startsWith("/dashboard/") || !isDashboardSection(url.pathname.slice("/dashboard/".length))) return "/dashboard/home";
+    const url = new URL(value, "https://acetal.invalid");
+    if (url.origin !== "https://acetal.invalid" || !url.pathname.startsWith("/dashboard/") || !isDashboardSection(url.pathname.slice("/dashboard/".length))) return "/dashboard/home";
     return url.pathname + url.search + url.hash;
   } catch { return "/dashboard/home"; }
 }

@@ -7,14 +7,14 @@ import { assertQaRunGuard, qaMarkerMatches, qaTargetBindingMatches, validateQaRu
 
 const token = 'd42ca763-c6ea-49cc-b826-e2c799c90de4';
 
-function withPrivateConfig(run, { databaseName = 'lumira_qa_security_smoke', mode = 0o600 } = {}) {
-  const projectRoot = mkdtempSync(path.join(os.tmpdir(), 'lumira-qa-guard-'));
+function withPrivateConfig(run, { databaseName = 'acetal_qa_security_smoke', mode = 0o600 } = {}) {
+  const projectRoot = mkdtempSync(path.join(os.tmpdir(), 'acetal-qa-guard-'));
   const configPath = path.join(projectRoot, 'qa-config.json');
   writeFileSync(configPath, '{}', { mode });
   chmodSync(configPath, mode);
   const config = {
-    LUMIRA_DB_URL: `jdbc:postgresql://127.0.0.1:5432/${databaseName}`,
-    LUMIRA_QA_RUN_TOKEN: token,
+    ACETAL_DB_URL: `jdbc:postgresql://127.0.0.1:5432/${databaseName}`,
+    ACETAL_QA_RUN_TOKEN: token,
   };
   try {
     return run({
@@ -29,11 +29,11 @@ function withPrivateConfig(run, { databaseName = 'lumira_qa_security_smoke', mod
   }
 }
 
-test('accepts an explicit private config in the strict Lumira QA namespace', () => {
+test('accepts an explicit private config in the strict Acetal QA namespace', () => {
   withPrivateConfig(input => {
     assert.deepEqual(validateQaRunConfig(input), {
       configPath: input.configPath,
-      databaseName: 'lumira_qa_security_smoke',
+      databaseName: 'acetal_qa_security_smoke',
       runToken: token,
     });
   });
@@ -52,8 +52,8 @@ test('refuses missing explicit config and the legacy local config', () => {
 
 test('rejects weak database names, absent marker tokens, and public config permissions', () => {
   withPrivateConfig(input => {
-    assert.throws(() => validateQaRunConfig({ ...input, config: { ...input.config, LUMIRA_DB_URL: 'jdbc:postgresql://127.0.0.1:5432/security-prod' } }), /dedicated lumira/);
-    assert.throws(() => validateQaRunConfig({ ...input, config: { LUMIRA_DB_URL: input.config.LUMIRA_DB_URL } }), /LUMIRA_QA_RUN_TOKEN/);
+    assert.throws(() => validateQaRunConfig({ ...input, config: { ...input.config, ACETAL_DB_URL: 'jdbc:postgresql://127.0.0.1:5432/security-prod' } }), /dedicated acetal/);
+    assert.throws(() => validateQaRunConfig({ ...input, config: { ACETAL_DB_URL: input.config.ACETAL_DB_URL } }), /ACETAL_QA_RUN_TOKEN/);
   });
   withPrivateConfig(input => {
     assert.throws(() => validateQaRunConfig(input), /private to its owner/);
@@ -63,7 +63,7 @@ test('rejects weak database names, absent marker tokens, and public config permi
 test('rejects non-loopback web or database targets', () => {
   withPrivateConfig(input => {
     assert.throws(() => validateQaRunConfig({ ...input, baseURL: 'https://example.com' }), /loopback origin/);
-    assert.throws(() => validateQaRunConfig({ ...input, config: { ...input.config, LUMIRA_DB_URL: 'jdbc:postgresql://db.example.com:5432/lumira_qa_security_smoke' } }), /loopback PostgreSQL/);
+    assert.throws(() => validateQaRunConfig({ ...input, config: { ...input.config, ACETAL_DB_URL: 'jdbc:postgresql://db.example.com:5432/acetal_qa_security_smoke' } }), /loopback PostgreSQL/);
   });
 });
 
@@ -87,13 +87,13 @@ test('checks the marker before requiring Python to bind the app session to that 
       },
     });
 
-    assert.equal(databaseName, 'lumira_qa_security_smoke');
+    assert.equal(databaseName, 'acetal_qa_security_smoke');
     assert.equal(calls.length, 2);
-    assert.ok(calls[0].options.input.includes('lumira_qa_fixture_guard'));
+    assert.ok(calls[0].options.input.includes('acetal_qa_fixture_guard'));
     assert.ok(calls[1].args[1].includes('ensure_qa_target_binding'));
     assert.equal(calls[1].options.timeout, 30_000);
     assert.equal(calls[1].options.env.BASE_URL, input.baseURL);
-    assert.equal(calls[1].options.env.LUMIRA_SMOKE_CONFIG, input.configPath);
+    assert.equal(calls[1].options.env.ACETAL_SMOKE_CONFIG, input.configPath);
   });
 });
 

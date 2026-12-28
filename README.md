@@ -1,12 +1,22 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/acetal-logo-white.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/acetal-logo-black.png" />
+    <img alt="Acetal Logo" src="docs/assets/acetal-logo-black.png" width="96" />
+  </picture>
+</p>
+
+<h1 align="center">Acetal</h1>
+
 ## 开发入口
 
 目录职责、独立 SDK 与构建见 [框架开发约束](docs/framework-development.md)，演进门槛见 [路线图](docs/evolution-plan.md)，生产交付见 [准入清单](docs/production-readiness.md)。编码参考：[后端规范](docs/reference/backend-standard.md)、[前端规范](docs/reference/frontend-standard.md)。核心双语注释清单见 docs/core-file-inventory.json。
 
-# Lumira 新脚手架
+## 项目概览
 
-与旧系统并行开发的独立底座。前端 8010，后端 8090，数据库 lumira_next；旧前端 8000 与旧后端不受影响。
+与旧系统并行开发的独立企业级平台底座。前端 8010，后端 8090，数据库 acetal；旧前端 8000 与旧后端不受影响。
 
-新克隆仍由 `scripts/init-local.mjs` 生成默认 `.runtime/local.json` 并使用 `lumira_next`；历史本地配置不会被自动发现或合并。接管已运行服务后，使用 canonical 配置和运行时 pin，并按[本地启动与插件清单换库护栏](docs/database-initialization.md#本地启动与换库插件清单护栏)检查启动和数据库切换。启动、状态和停止入口分别是 `node scripts/start.mjs`、`node scripts/status.mjs`、`node scripts/stop.mjs`。
+新克隆仍由 `scripts/init-local.mjs` 生成默认 `.runtime/local.json` 并使用 `acetal`；历史本地配置不会被自动发现或合并。接管已运行服务后，使用 canonical 配置和运行时 pin，并按[本地启动与插件清单换库护栏](docs/database-initialization.md#本地启动与换库插件清单护栏)检查启动和数据库切换。启动、状态和停止入口分别是 `node scripts/start.mjs`、`node scripts/status.mjs`、`node scripts/stop.mjs`。
 
 换电脑后的分支构建、本地配置和重复验收步骤见[跨机器测试说明](docs/cloud-development.md)。
 
@@ -18,7 +28,7 @@ Umi Max 4.7.20 / Mako / React 19.2.8 / Ant Design 6.6.3 / TypeScript 7.0.2；Jav
 
 ## 启动
 
-Codex 云端开发使用独立 Ubuntu 或 Debian 环境，安装入口为 `LUMIRA_CLOUD_DEV=1 bash scripts/cloud-install.sh`，任务启动入口为 `bash scripts/cloud-start.sh`。完整配置见 [云端开发说明](docs/cloud-development.md)。下列 Homebrew 命令用于本机 macOS。
+Codex 云端开发使用独立 Ubuntu 或 Debian 环境，安装入口为 `ACETAL_CLOUD_DEV=1 bash scripts/cloud-install.sh`，任务启动入口为 `bash scripts/cloud-start.sh`。完整配置见 [云端开发说明](docs/cloud-development.md)。下列 Homebrew 命令用于本机 macOS。
 
 前置：原生 Node.js 26.x（要求 `>=26.15.1 <27`，含 CVE-2026-143945 与 CVE-2026-111497 修复）、JDK 25、PostgreSQL 18、pnpm 10.33.0，以及运行中的 Docker Engine 和 Docker Compose v2。当前用户必须能访问 Docker daemon。DOC/DOCX/XLS/XLSX 解析只在 Docker Office worker 中执行；Docker 不可用时本地和云端启动均会失败，不会回退到宿主 JVM。macOS 可用 Homebrew 安装系统运行时：
 
@@ -44,22 +54,22 @@ node scripts/start.mjs
 node scripts/stop.mjs
 ```
 
-本地默认使用 Umi Max 开发服务器和 Mako 增量构建。完成 `pnpm build` 后，可用 `LUMIRA_WEB_MODE=production node scripts/start.mjs` 验证 `apps/web/dist` 静态产物。
+本地默认使用 Umi Max 开发服务器和 Mako 增量构建。完成 `pnpm build` 后，可用 `ACETAL_WEB_MODE=production node scripts/start.mjs` 验证 `apps/web/dist` 静态产物。
 
 开发预览的分包输出到 `.runtime/web-dev`，生产构建输出到 `apps/web/dist`，两者独立，运行 `pnpm build` 不会清理正在使用的开发分包。`pnpm typecheck` 在项目预览运行时复用其 Umi 生成文件；预览未运行时自动执行 setup。手动执行 `pnpm --dir apps/web setup` 前应停止开发预览，因为 Umi setup 会清空并重建开发生成目录。
 
 数据库管理员也可以直接导入同一份 SQL；导入后首次启动需要让 Flyway 建立基线记录：
 
 ```sh
-psql -v ON_ERROR_STOP=1 -1 -d lumira_next -f backend/src/main/resources/db/migration/B52__platform_initialization.sql
-SPRING_FLYWAY_BASELINE_ON_MIGRATE=true SPRING_FLYWAY_BASELINE_VERSION=52 node scripts/start.mjs
+psql -v ON_ERROR_STOP=1 -1 -d acetal -f backend/src/main/resources/db/migration/main.sql
+SPRING_FLYWAY_BASELINE_ON_MIGRATE=true SPRING_FLYWAY_BASELINE_VERSION=1 node scripts/start.mjs
 ```
 
-空库初始化会在 B52 中创建“管理员”和“普通用户”两个角色，但不会预置普通账号、业务记录或直授权限。服务首次启动只创建 `admin` 引导账号，并通过“管理员”角色获得管理权限；“普通用户”角色为 SELF 数据范围，仅含工单反馈的访问、读取和创建权限，作为注册缺省角色（注册仍默认关闭）。随机引导密码保存在本机 `.runtime/local.json` 的 `LUMIRA_BOOTSTRAP_PASSWORD`。文件权限 0600，仅在本机查看，不提交或发布。初始管理员首次登录必须先设置新密码；改密成功后登录流程会继续，按需完成 CAPTCHA 或 MFA，不必重新输入新密码。刷新可继续改密，返回登录页不会解除要求。重启不会重设已有账号密码。完整流程见[数据库初始化说明](docs/database-initialization.md)。
+空库初始化会在 B52 中创建“管理员”和“普通用户”两个角色，但不会预置普通账号、业务记录或直授权限。服务首次启动只创建 `admin` 引导账号，并通过“管理员”角色获得管理权限；“普通用户”角色为 SELF 数据范围，仅含工单反馈的访问、读取和创建权限，作为注册缺省角色（注册仍默认关闭）。随机引导密码保存在本机 `.runtime/local.json` 的 `ACETAL_BOOTSTRAP_PASSWORD`。文件权限 0600，仅在本机查看，不提交或发布。初始管理员首次登录必须先设置新密码；改密成功后登录流程会继续，按需完成 CAPTCHA 或 MFA，不必重新输入新密码。刷新可继续改密，返回登录页不会解除要求。重启不会重设已有账号密码。完整流程见[数据库初始化说明](docs/database-initialization.md)。
 
-全局数据库只保留 `backend/src/main/resources/db/migration/B52__platform_initialization.sql` 一份初始化脚本，包含完整结构、约束、索引、函数、视图和稳定种子。Flyway 只扫描 `classpath:db/migration`，空库首次启动执行这份基线，重复启动只校验已有 B52 记录。旧增量脚本、兼容升级目录和历史 SQL 测试归档已删除，不提供旧版本数据库升级。已有 B52 本地库的保数据切换方案与限制见[数据库初始化说明](docs/database-initialization.md)；不能通过关闭校验或 repair 伪装兼容。插件各自保留一份最终初始化 SQL，旧安装保留并严格校验原迁移记录，详见[插件初始化契约](docs/plugin-initialization.md)。初始化不包含账号、业务记录、密码或其他秘密。
+全局数据库只保留 `backend/src/main/resources/db/migration/main.sql` 一份初始化脚本，包含完整结构、约束、索引、函数、视图和稳定种子。Flyway 只扫描 `classpath:db/migration`，空库首次启动执行这份基线，重复启动只校验已有 B52 记录。旧增量脚本、兼容升级目录和历史 SQL 测试归档已删除，不提供旧版本数据库升级。已有 B52 本地库的保数据切换方案与限制见[数据库初始化说明](docs/database-initialization.md)；不能通过关闭校验或 repair 伪装兼容。插件各自保留一份最终初始化 SQL，旧安装保留并严格校验原迁移记录，详见[插件初始化契约](docs/plugin-initialization.md)。初始化不包含账号、业务记录、密码或其他秘密。
 
-需要重建本地数据库时先停止服务，再执行 `LUMIRA_ALLOW_LOCAL_DB_RESET=1 pnpm db:reinitialize`。命令必须带显式的本地重置开关，会先生成 `.runtime/backups/*.dump` 备份，并且只重建配置中的 `lumira_next`，不会触碰旧系统数据库。重建后启动服务会执行 B52 单文件初始化；`pnpm db:schema-smoke` 会检查唯一初始化脚本、表/约束/索引和种子完整性。数据库结构与维护约定见 [数据库初始化说明](docs/database-initialization.md)。
+需要重建本地数据库时先停止服务，再执行 `ACETAL_ALLOW_LOCAL_DB_RESET=1 pnpm db:reinitialize`。命令必须带显式的本地重置开关，会先生成 `.runtime/backups/*.dump` 备份，并且只重建配置中的 `acetal`，不会触碰旧系统数据库。重建后启动服务会执行 B52 单文件初始化；`pnpm db:schema-smoke` 会检查唯一初始化脚本、表/约束/索引和种子完整性。数据库结构与维护约定见 [数据库初始化说明](docs/database-initialization.md)。
 
 后端只连接独立 PostgreSQL 数据库；不会导入或删除旧库数据。默认数据库会话 30 分钟，不持久化浏览器凭据。当前登录不支持旧系统账号。
 
@@ -94,7 +104,7 @@ Kubernetes 内部服务部署、HPA、数据库连接预算和固定插件图发
 
 Outbox 提供按事件类型显式注册的消费器边界、虚拟线程并发租约 worker 和已投递记录保留清理；没有注册消费器时不会自动确认事件。全局事件权限可在 `/dashboard/event-outbox` 对死信执行必填原因的人工重放，审批历史单独落库并写入审计；通知广播和工单反馈已接入事务 Outbox 与真实收件箱消费者；外部消息总线和生产故障切换仍需独立接入与验收。
 
-审计流提供全局分页查询、账号安全记录和来源上下文；登录限流/超长密码拒绝在识别到账号时也会写入安全事件。`AuditRetention` 按可配置保留期以有界批次清理过期审计，避免高并发下审计表无限增长；默认保留 365 天，生产需结合合规要求设置 `LUMIRA_AUDIT_RETENTION`。
+审计流提供全局分页查询、账号安全记录和来源上下文；登录限流/超长密码拒绝在识别到账号时也会写入安全事件。`AuditRetention` 按可配置保留期以有界批次清理过期审计，避免高并发下审计表无限增长；默认保留 365 天，生产需结合合规要求设置 `ACETAL_AUDIT_RETENTION`。
 
 安全策略（`/dashboard/security`）统一维护密码规则、登录/找回密码的账号与来源限流，以及验证码有效期、冷却时间、请求配额和失败上限。配置使用 PostgreSQL 持久化、版本冲突校验和审计，安全策略页只提供保存操作；认证与验证码存储读取同一权威数据库策略，不使用进程本地策略缓存；安全与 Passkey 策略的已提交变更对后续读取可见，回滚不会污染后续读取。TOTP 二次认证通过独立热插拔插件提供，不伪装成短信/邮件供应商配置；绑定、恢复、管理员重置和 fail-closed 边界见 [二次认证说明](docs/mfa.md)。
 

@@ -1,6 +1,6 @@
 # 人机验证契约
 
-Lumira Next 自行生成和核验人机验证，不调用第三方 CAPTCHA 脚本、云 API 或云凭据。设置默认关闭，启用后可用六位数字图片或滑块。语音替代使用随程序发布的中文和英语数字 WAV 素材，在服务端组合成单条音频。
+Acetal 自行生成和核验人机验证，不调用第三方 CAPTCHA 脚本、云 API 或云凭据。设置默认关闭，启用后可用六位数字图片或滑块。语音替代使用随程序发布的中文和英语数字 WAV 素材，在服务端组合成单条音频。
 
 ## 动作与证明
 
@@ -14,7 +14,7 @@ Lumira Next 自行生成和核验人机验证，不调用第三方 CAPTCHA 脚�
 
 答案和滑块目标位置以 PublicAuthCrypto.fingerprint keyed HMAC 存入数据库，HMAC 上下文含挑战 UUID。服务端不保存明文答案或目标坐标；验证使用常量时间摘要比较。答案和坐标都不会出现在 API 响应中。
 
-readiness 要求部署密钥 LUMIRA_SECRET_KEYS、已配置挑战类型所需图像资源，以及中英文完整语音素材。资源缺失时不宣称无障碍替代可用；应用启用或角色强制前验证 readiness，运行时故障失败关闭。
+readiness 要求部署密钥 ACETAL_SECRET_KEYS、已配置挑战类型所需图像资源，以及中英文完整语音素材。资源缺失时不宣称无障碍替代可用；应用启用或角色强制前验证 readiness，运行时故障失败关闭。
 
 旧 Tencent AKID、AppID 和 SecretStore 密钥保留于原数据库及 SecretStore，以免破坏历史配置，但不再出现在管理 API 中，也不会被验证码调用或改写。
 

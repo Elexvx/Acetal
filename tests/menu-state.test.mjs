@@ -1,39 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { syncMenuState } from '../apps/web/src/platform/shell/menu-state.ts';
-import { availableNavigation, canAccessSection, collapseTabbedNavigation, navigationPageIdForRoute } from '../apps/web/src/platform/shell/routes.ts';
+import { availableNavigation, collapseTabbedNavigation, isSection, navigationPageIdForRoute } from '../apps/web/src/platform/shell/routes.ts';
 
-const groups = ['overview', 'content-management', 'administration'];
+const groups = ['overview', 'user-management', 'administration'];
 
 test('Tab/query changes preserve all manually opened groups and a manually closed active group', () => {
-  const opened = { activeGroup: 'content-management', openGroups: [...groups] };
-  assert.equal(syncMenuState(opened, groups, 'content-management'), opened);
-  const closed = { activeGroup: 'content-management', openGroups: ['administration'] };
-  assert.equal(syncMenuState(closed, groups, 'content-management'), closed);
+  const opened = { activeGroup: 'user-management', openGroups: [...groups] };
+  assert.equal(syncMenuState(opened, groups, 'user-management'), opened);
+  const closed = { activeGroup: 'user-management', openGroups: ['administration'] };
+  assert.equal(syncMenuState(closed, groups, 'user-management'), closed);
 });
 
 test('navigating to another group reveals it without collapsing previous groups', () => {
-  const state = syncMenuState({ activeGroup: 'content-management', openGroups: ['content-management'] }, groups, 'administration');
-  assert.deepEqual(state.openGroups, ['content-management', 'administration']);
+  const state = syncMenuState({ activeGroup: 'user-management', openGroups: ['user-management'] }, groups, 'administration');
+  assert.deepEqual(state.openGroups, ['user-management', 'administration']);
   assert.deepEqual(syncMenuState(state, groups, null).openGroups, state.openGroups);
 });
 
 test('permission/module changes prune unavailable groups without restoring forbidden groups', () => {
-  const state = syncMenuState({ activeGroup: 'content-management', openGroups: [...groups] }, ['overview'], 'content-management');
+  const state = syncMenuState({ activeGroup: 'user-management', openGroups: [...groups] }, ['overview'], 'user-management');
   assert.deepEqual(state, { activeGroup: null, openGroups: ['overview'] });
 });
 
-test('every built-in Tab route in a navigation group preserves its expansion state', () => {
+test('every built-in core route in a navigation group preserves its expansion state', () => {
   const permissions = [
-    'platform:branding:access', 'platform:watermark:access', 'platform:agreements:access', 'platform:maintenance:access',
-    'platform:security:access', 'platform:passkey:access', 'platform:smtp:access', 'platform:sms:access',
-    'platform:users:access', 'platform:online-users:access', 'platform:mail-deliveries:access', 'platform:sms-deliveries:access',
+    'platform:branding:access',
+    'platform:security:access',
+    'platform:users:access',
+    'platform:roles:access',
+    'platform:navigation:access',
+    'platform:dictionaries:access',
+    'platform:audit:access',
+    'platform:modules:access',
   ];
-  const navigation = collapseTabbedNavigation(availableNavigation(permissions, ["delivery-console", "directory", "site-console", "delivery-settings", "authentication-console"], permissions));
+  const coreModules = ['directory', 'site-console', 'authentication-console', 'navigation-console', 'profile-console'];
+  const navigation = collapseTabbedNavigation(availableNavigation(permissions, coreModules, permissions));
   const ids = navigation.map(group => group.id);
   for (const routes of [
-    ['branding', 'watermark', 'agreements', 'maintenance'],
-    ['security', 'passkey'], ['smtp', 'sms'], ['users', 'online-users'], ['mail-deliveries', 'sms-deliveries'],
+    ['branding'],
+    ['security'],
+    ['users', 'roles'],
+    ['navigation', 'dictionaries', 'modules'],
+    ['audit'],
   ]) {
     const owners = routes.map(route => navigation.find(group => group.pages.some(page => page.id === navigationPageIdForRoute(route, navigation)))?.id);
     assert.ok(owners.every(Boolean), `navigation owner missing for ${routes}`);
@@ -43,10 +52,8 @@ test('every built-in Tab route in a navigation group preserves its expansion sta
   }
 });
 
-test('file retention keeps its settings permission but is no longer a settings sidebar entry', () => {
-  assert.equal(canAccessSection('file-retention', ['platform:file-retention:access'], ['file-retention']), true);
-  assert.equal(canAccessSection('file-retention', []), false);
-  assert.equal(canAccessSection('file-retention', ['platform:file-retention:access']), false);
+test('external optional plugin routes are absent from static core catalog and sidebar until loaded at runtime', () => {
+  assert.equal(isSection('file-retention'), false);
   const navigation = availableNavigation(['platform:file-retention:access'], [], ['platform:file-retention:access']);
   assert.equal(navigation.flatMap(group => group.pages).some(page => page.id === 'file-retention'), false);
 });

@@ -237,9 +237,9 @@ B52 只初始化关闭的注册政策，不创建账号、角色关联或接受�
 ## 9. 当前依据
 
 - `apps/web/src/platform/auth/login-page.tsx`：登录、Passkey 和找回密码入口，暂无公开注册。
-- `backend/src/main/java/com/lumira/platform/users/UserService.java`：管理员创建用户要求全局写权限，不能匿名复用该 HTTP 入口。
-- `backend/src/main/java/com/lumira/platform/roles/RoleService.java`：角色授权、数据范围、文件配额和已有管理员保护。
-- `backend/src/main/java/com/lumira/platform/identity/AccountEmailService.java`、`AccountPhoneService.java`：已有登录账号绑定服务，不能直接当匿名注册。
-- `backend/src/main/java/com/lumira/platform/identity/ProfileCompletionService.java`：现有资料完成度计算。
-- `backend/src/main/java/com/lumira/platform/settings/AgreementController.java`：现有协议版本管理；公开响应目前只返回内容，注册需要补版本契约。
+- `backend/src/main/java/com/acetal/platform/users/UserService.java`：管理员创建用户要求全局写权限，不能匿名复用该 HTTP 入口。
+- `backend/src/main/java/com/acetal/platform/roles/RoleService.java`：角色授权、数据范围、文件配额和已有管理员保护。
+- `backend/src/main/java/com/acetal/platform/identity/AccountEmailService.java`、`AccountPhoneService.java`：已有登录账号绑定服务，不能直接当匿名注册。
+- `backend/src/main/java/com/acetal/platform/identity/ProfileCompletionService.java`：现有资料完成度计算。
+- `backend/src/main/java/com/acetal/platform/settings/AgreementController.java`：现有协议版本管理；公开响应目前只返回内容，注册需要补版本契约。
 - `docs/code-conventions.md`、`docs/account-email.md`、`docs/account-phone.md`、`docs/password-recovery.md`：复用、事务、凭据和验证边界。

@@ -20,7 +20,7 @@ owners = ["qa-plugin-load", "qa-plugin-neighbor"]
 
 
 def loader_count():
-    pid = os.environ.get("LUMIRA_SMOKE_BACKEND_PID")
+    pid = os.environ.get("ACETAL_SMOKE_BACKEND_PID")
     if not pid:
         return None
     smoke.runtime_identity()  # Validates ownership and target database before attaching.
@@ -28,7 +28,7 @@ def loader_count():
     subprocess.run(command + ["GC.run"], check=True, capture_output=True, timeout=30)
     result = subprocess.run(command + ["VM.classloader_stats"], check=True,
                             capture_output=True, text=True, timeout=30)
-    count = sum("com.lumira.platform.plugins.PluginRuntime$" in line for line in result.stdout.splitlines())
+    count = sum("com.acetal.platform.plugins.PluginRuntime$" in line for line in result.stdout.splitlines())
     assert count > 0, "Runtime plugin classloaders were not identified"
     return count
 
@@ -56,10 +56,10 @@ def load(owner, concurrency, count=512):
 
 
 def overload(owner):
-    if os.environ.get("LUMIRA_ADMISSION_SMOKE") != "1":
+    if os.environ.get("ACETAL_ADMISSION_SMOKE") != "1":
         print("SKIP: explicit bounded admission burst is not enabled", flush=True)
         return
-    assert smoke.config.get("LUMIRA_HTTP_MAX_IN_FLIGHT") == "64", "Admission burst requires the dedicated 64-slot QA configuration"
+    assert smoke.config.get("ACETAL_HTTP_MAX_IN_FLIGHT") == "64", "Admission burst requires the dedicated 64-slot QA configuration"
     barrier = threading.Barrier(96, timeout=20)
 
     def request(_):
@@ -79,7 +79,7 @@ def overload(owner):
     print("PASS: bounded admission burst accepted %d and explicitly rejected %d requests; normal service recovered" % (statuses.count(200), statuses.count(503)), flush=True)
     smoke.runtime_identity()
     burst = subprocess.run(["node", str(Path(__file__).with_name("plugin-burst-load.mjs")),
-                            smoke.config["LUMIRA_BACKEND_BASE_URL"].rstrip("/") + "/api/plugins/" + owner + "/status"],
+                            smoke.config["ACETAL_BACKEND_BASE_URL"].rstrip("/") + "/api/plugins/" + owner + "/status"],
                            capture_output=True, text=True, timeout=180)
     assert burst.returncode == 0, (burst.stdout[:4096], burst.stderr[:512])
     result = json.loads(burst.stdout)
@@ -126,10 +126,10 @@ if original_loaders is not None:
     observations = []
     while True:
         remaining_loaders = loader_count()
-        classes = subprocess.run([str(smoke.JAVA / "jcmd"), os.environ["LUMIRA_SMOKE_BACKEND_PID"],
+        classes = subprocess.run([str(smoke.JAVA / "jcmd"), os.environ["ACETAL_SMOKE_BACKEND_PID"],
                                   "VM.classloaders", "show-classes=true", "fold=false"],
                                  check=True, capture_output=True, text=True, timeout=30)
-        retained = [owner for owner in owners if "com.lumira.plugins." + owner.replace("-", "_") + "." in classes.stdout]
+        retained = [owner for owner in owners if "com.acetal.plugins." + owner.replace("-", "_") + "." in classes.stdout]
         observations.append({"loaders": remaining_loaders, "retainedFixtures": retained})
         if (remaining_loaders <= original_loaders and not retained) or time.monotonic() >= deadline:
             break
@@ -138,7 +138,7 @@ if original_loaders is not None:
     if remaining_loaders > original_loaders or retained:
         # Capture only this explicitly PID/database-bound QA JVM, never an existing local service.
         diagnostic = Path(tempfile.mkdtemp(prefix="plugin-reclamation-", dir=smoke.WORK)) / "heap.hprof"
-        subprocess.run([str(smoke.JAVA / "jcmd"), os.environ["LUMIRA_SMOKE_BACKEND_PID"],
+        subprocess.run([str(smoke.JAVA / "jcmd"), os.environ["ACETAL_SMOKE_BACKEND_PID"],
                         "GC.heap_dump", str(diagnostic)], check=True, capture_output=True, timeout=60)
         print("Classloader failure evidence retained in private QA work directory", flush=True)
     assert remaining_loaders <= original_loaders, (original_loaders, remaining_loaders)

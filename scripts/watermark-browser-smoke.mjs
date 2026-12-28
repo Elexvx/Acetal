@@ -6,7 +6,7 @@ const config=JSON.parse(readFileSync('.runtime/local.json','utf8'));
 const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXECUTABLE?{executablePath:process.env.BROWSER_EXECUTABLE}:{})});
 const context=await browser.newContext({baseURL:'http://127.0.0.1:8010'});let changed=false;
 try{
- const csrf=await(await context.request.get('/api/auth/csrf')).json();assert.equal((await context.request.post('/api/auth/login',{form:{username:'admin',password:config.LUMIRA_BOOTSTRAP_PASSWORD},headers:{[csrf.headerName]:csrf.token}})).status(),200);
+ const csrf=await(await context.request.get('/api/auth/csrf')).json();assert.equal((await context.request.post('/api/auth/login',{form:{username:'admin',password:config.ACETAL_BOOTSTRAP_PASSWORD},headers:{[csrf.headerName]:csrf.token}})).status(),200);
  assert.equal((await(await context.request.get('/api/platform/settings/watermark')).json()).version,0,'Refuse to overwrite configured watermark');
  const page=await context.newPage();await page.addInitScript(()=>{window.watermarkTexts=[];window.watermarkImages=[];const original=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(text,...args){window.watermarkTexts.push(text);return original.call(this,text,...args);};const draw=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(source,...args){window.watermarkImages.push(source?.src??source?.currentSrc??'');return draw.call(this,source,...args);};});
  await page.goto('/dashboard/watermark');await page.locator('#data_enabled').click();

@@ -5,13 +5,13 @@ import { chromium } from "@playwright/test";
 import { assertQaRunGuard } from "./qa-run-guard.mjs";
 
 const projectRoot = process.cwd();
-if (!process.env.LUMIRA_SMOKE_CONFIG) throw new Error("Set an explicit private QA config before running user export checks.");
-const configPath = path.resolve(process.env.LUMIRA_SMOKE_CONFIG);
+if (!process.env.ACETAL_SMOKE_CONFIG) throw new Error("Set an explicit private QA config before running user export checks.");
+const configPath = path.resolve(process.env.ACETAL_SMOKE_CONFIG);
 const config = JSON.parse(readFileSync(configPath, "utf8"));
 const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8017";
 assertQaRunGuard({ projectRoot, configPath, config, baseURL });
-const username = process.env.LUMIRA_SMOKE_USERNAME ?? config.LUMIRA_SMOKE_USERNAME ?? config.LUMIRA_QA_AUTH_ADMIN_USERNAME ?? "admin";
-const password = process.env.LUMIRA_SMOKE_PASSWORD ?? config.LUMIRA_SMOKE_PASSWORD ?? config.LUMIRA_QA_ADMIN_PASSWORD ?? config.LUMIRA_QA_AUTH_ADMIN_PASSWORD;
+const username = process.env.ACETAL_SMOKE_USERNAME ?? config.ACETAL_SMOKE_USERNAME ?? config.ACETAL_QA_AUTH_ADMIN_USERNAME ?? "admin";
+const password = process.env.ACETAL_SMOKE_PASSWORD ?? config.ACETAL_SMOKE_PASSWORD ?? config.ACETAL_QA_ADMIN_PASSWORD ?? config.ACETAL_QA_AUTH_ADMIN_PASSWORD;
 if (!password) throw new Error("Provide the QA account's current password in the private QA config or environment.");
 const browser = await chromium.launch({
   headless: true,
@@ -28,7 +28,7 @@ try {
   assert.equal((await login.json()).authenticated, true, "Complete the QA account's required login steps first.");
   const identity = await (await context.request.get("/api/auth/me")).json();
   const authorizationHeaders = identity.authorizationContext?.revision
-    ? { "X-Lumira-Authorization-Context-Revision": identity.authorizationContext.revision }
+    ? { "X-Acetal-Authorization-Context-Revision": identity.authorizationContext.revision }
     : {};
 
   const exportToken = await (await context.request.get("/api/auth/csrf")).json();

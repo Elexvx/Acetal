@@ -29,7 +29,7 @@ def check(name, condition):
 def sql(database, statement):
     return subprocess.check_output(['psql','-X','-At','-v','ON_ERROR_STOP=1','-d',database,'-c',statement], text=True).strip()
 
-with tempfile.TemporaryDirectory(prefix='lumira-independent-', dir='/tmp') as directory:
+with tempfile.TemporaryDirectory(prefix='acetal-independent-', dir='/tmp') as directory:
     work = Path(directory)
     app = work / 'notes'
     shutil.copytree(ROOT/'examples/independent-notes', app, ignore=shutil.ignore_patterns('target'))
@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix='lumira-independent-', dir='/tmp') as di
     check('external Maven build and service authorization tests', True)
     check('standalone classpath excludes host implementation', 'platform-server' not in cp and '/backend/target/' not in cp)
     private = work/'PrivateImport.java'
-    private.write_text('import com.lumira.platform.identity.AdministrationGuard; class PrivateImport { AdministrationGuard guard; }')
+    private.write_text('import com.acetal.platform.identity.AdministrationGuard; class PrivateImport { AdministrationGuard guard; }')
     denied = subprocess.run([str(Path(os.environ['JAVA_HOME'])/'bin/javac'),'-cp',cp,str(private)],capture_output=True,text=True)
     check('private host import fails real javac', denied.returncode != 0 and 'AdministrationGuard' in denied.stderr)
     suffix = secrets.token_hex(6)
@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory(prefix='lumira-independent-', dir='/tmp') as di
     process = None
     reader = secrets.token_urlsafe(24)
     editor = secrets.token_urlsafe(24)
-    port = int(os.environ.get('LUMIRA_INDEPENDENT_PORT','18096'))
+    port = int(os.environ.get('ACETAL_INDEPENDENT_PORT','18096'))
     base = f'http://127.0.0.1:{port}'
     def client(): return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     def request(opener, user, password, method='GET', body=None, csrf=None, path='/notes'):
@@ -84,7 +84,7 @@ with tempfile.TemporaryDirectory(prefix='lumira-independent-', dir='/tmp') as di
             time.sleep(.2)
         raise RuntimeError('Independent app startup timeout')
     try:
-        db='lumira_sdk_qa_'+suffix
+        db='acetal_sdk_qa_'+suffix
         run(['createdb',db]);databases.append(db)
         start(db,'1')
         check('V1 starts on a new database', sql(db,"SELECT count(*) FROM flyway_schema_history WHERE version='1' AND success")=='1')
@@ -108,7 +108,7 @@ with tempfile.TemporaryDirectory(prefix='lumira-independent-', dir='/tmp') as di
         check('upgrade retains record and new default',sql(db,"SELECT text||':'||tag FROM notes_entry")=='retained note:')
         stop()
         dump=work/'backup.dump';run(['pg_dump','-Fc','-f',str(dump),db])
-        restored='lumira_sdk_restore_qa_'+suffix;run(['createdb',restored]);databases.append(restored)
+        restored='acetal_sdk_restore_qa_'+suffix;run(['createdb',restored]);databases.append(restored)
         run(['pg_restore','--exit-on-error','--no-owner','-d',restored,str(dump)])
         start(restored)
         status,records=request(client(),'reader',reader)

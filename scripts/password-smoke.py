@@ -2,7 +2,7 @@
 import json, uuid, secrets
 from smoke_support import config, sql, client, token, call as request_call, login as login_account
 username = 'qa_password_' + uuid.uuid4().hex
-password = config['LUMIRA_BOOTSTRAP_PASSWORD']
+password = config['ACETAL_BOOTSTRAP_PASSWORD']
 new_password = secrets.token_urlsafe(24)
 def call(c, path, data=None, headers=None):
     return request_call(c, path, 'POST' if data is not None else 'GET', data, headers)

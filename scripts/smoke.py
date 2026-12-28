@@ -22,7 +22,7 @@ assert (
 
 invalid_login = login(connection, "admin", "invalid")
 assert invalid_login == 401
-valid_login = login(connection, "admin", config["LUMIRA_BOOTSTRAP_PASSWORD"])
+valid_login = login(connection, "admin", config["ACETAL_BOOTSTRAP_PASSWORD"])
 assert valid_login == 200
 
 status, body = call(connection, "/auth/me")

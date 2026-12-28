@@ -14,11 +14,11 @@ try {
   });
   const csrf = await (await context.request.get('/api/auth/csrf')).json();
   assert.equal((await context.request.post('/api/auth/login', {
-    form: {username: 'admin', password: config.LUMIRA_BOOTSTRAP_PASSWORD},
+    form: {username: 'admin', password: config.ACETAL_BOOTSTRAP_PASSWORD},
     headers: {[csrf.headerName]: csrf.token},
   })).status(), 200);
   await context.addCookies([{
-    name: 'lumira-next.preferences',
+    name: 'acetal.preferences',
     value: encodeURIComponent(JSON.stringify({dark: true, locale: 'zh-CN'})),
     url: 'http://127.0.0.1:8010',
   }]);

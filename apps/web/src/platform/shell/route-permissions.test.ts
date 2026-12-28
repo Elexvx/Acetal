@@ -1,14 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { availableNavigation, canAccessSection, canOperateSection } from "./routes.ts";
+import { availableNavigation, canAccessSection, canOperateSection, isSection } from "./routes.ts";
 import { frontendModuleManifests } from "../modules/catalog.ts";
-import { routeTabsForGroup } from "../modules/route-tabs.ts";
 
-const pluginModules = new Set(["feedback", "localization", "sensitive-words", "mfa", "payment-core", "wechat-pay", "alipay-pay"]);
-
-test("every platform page has an explicit stable access code and unique page-owned operation codes", () => {
+test("every built-in platform page has an explicit stable access code and unique page-owned operation codes", () => {
   const operationOwners = new Map<string, string>();
-  for (const module of frontendModuleManifests.filter(({ id }) => !pluginModules.has(id))) {
+  for (const module of frontendModuleManifests) {
     for (const route of module.routes) {
       if (route.permission === null) {
         assert.equal(route.operations, undefined, `${route.id} remains a self-service route`);
@@ -23,8 +20,7 @@ test("every platform page has an explicit stable access code and unique page-own
       }
     }
   }
-  assert.ok(operationOwners.has("platform:ai-console:create-user"));
-  assert.ok(operationOwners.has("platform:ai-models:test"));
+  assert.ok(operationOwners.has("platform:users:create"));
   assert.equal(operationOwners.has("platform:users:create-user"), false);
 });
 
@@ -36,7 +32,7 @@ test("an operation requires both its page access and its own action grant", () =
   assert.equal(canOperateSection("users", "create", [create], ["directory"], [pageAccess, create]), false);
   assert.equal(canOperateSection("users", "create", [pageAccess], ["directory"], [pageAccess]), false);
   assert.equal(canOperateSection("users", "create", [pageAccess], ["directory"], [pageAccess, create]), true);
-  assert.equal(canOperateSection("users", "create", [pageAccess], ["directory"], [pageAccess, "platform:ai-console:create-user"]), false);
+  assert.equal(canOperateSection("users", "create", [pageAccess], ["directory"], [pageAccess, "platform:roles:create"]), false);
 });
 
 test("target-scoped actions use effective grants while global actions require global grants", () => {
@@ -45,18 +41,13 @@ test("target-scoped actions use effective grants while global actions require gl
   assert.equal(canOperateSection("users", "update", [access, update], ["directory"], [access]), true);
   assert.equal(canOperateSection("users", "create", [access, "platform:users:create"], ["directory"], [access]), false);
   assert.equal(canOperateSection("users", "assignRoles", [access, "platform:users:assign-roles"], ["directory"], [access]), true);
-
-  const aiAccess = "platform:ai-console:access";
-  const readUsers = "platform:ai-console:read-users";
-  assert.equal(canOperateSection("ai-console", "readUsers", [aiAccess, readUsers], ["ai"], []), true);
-  assert.equal(canOperateSection("ai-console", "updateUser", [aiAccess, "platform:ai-console:update-user"], ["ai"], []), true);
 });
 
 test("page access uses the catalog's explicit global or caller-scoped authority scope", () => {
   assert.equal(canAccessSection("users", ["platform:users:access"], ["directory"], []), true);
   assert.equal(canAccessSection("users", [], ["directory"], ["platform:users:access"]), false);
-  assert.equal(canAccessSection("online-users", ["platform:online-users:access"], ["directory"], []), false);
-  assert.equal(canAccessSection("online-users", [], ["directory"], ["platform:online-users:access"]), true);
+  assert.equal(canOperateSection("users", "onlineUsers", ["platform:users:access", "platform:users:online-users"], ["directory"], []), false);
+  assert.equal(canOperateSection("users", "onlineUsers", ["platform:users:access"], ["directory"], ["platform:users:online-users"]), true);
 });
 
 test("page access controls navigation separately from action grants", () => {
@@ -67,46 +58,28 @@ test("page access controls navigation separately from action grants", () => {
   const usersOnly = availableNavigation(["platform:users:access"], ["directory"], ["platform:users:access"])
     .flatMap(({ pages }) => pages.map(({ id }) => id));
   assert.equal(usersOnly.includes("users"), true);
-  assert.equal(usersOnly.includes("online-users"), false);
-  assert.equal(canAccessSection("online-users", ["platform:users:access"], ["directory"], ["platform:users:access"]), false);
+  assert.equal(isSection("online-users"), false);
+  assert.equal(canOperateSection("users", "onlineUsers", ["platform:users:access"], ["directory"], ["platform:users:access"]), false);
 });
 
-test("page menus follow access grants rather than legacy read operations", () => {
-  assert.equal(canAccessSection("feedback", ["platform:feedback:access"], ["feedback"], []), true);
-  assert.equal(canAccessSection("feedback", ["platform:feedback:read"], ["feedback"], []), false);
-  assert.equal(canAccessSection("localization", ["platform:localization:access"], ["localization"], []), false);
-  assert.equal(canAccessSection("localization", [], ["localization"], ["platform:localization:access"]), true);
-  assert.equal(canAccessSection("localization", [], ["localization"], ["platform:localization:read"]), false);
-  assert.equal(canAccessSection("sensitive-words", [], ["sensitive-words"], ["platform:sensitive-words:access"]), true);
-  assert.equal(canAccessSection("sensitive-words", ["platform:sensitive-words:read"], ["sensitive-words"], []), false);
-  assert.equal(canAccessSection("print-templates", ["platform:print-templates:access"], ["directory"], []), false);
-  assert.equal(canAccessSection("print-templates", [], ["directory"], ["platform:print-templates:access"]), true);
+test("optional marketplace plugins are not statically bundled into host sections", () => {
+  for (const externalRoute of ["feedback", "localization", "sensitive-words", "smtp", "sms", "ai-console"]) {
+    assert.equal(isSection(externalRoute), false, `${externalRoute} should load dynamically from plugin marketplace`);
+  }
 });
 
-test("site settings tabs include only children with their own page access", () => {
+test("site settings tabs are controlled as operations under branding rather than separate routes", () => {
   const settings = frontendModuleManifests.find(({ id }) => id === "site-console");
   assert.ok(settings);
-  const access = new Set(["watermark", "registration"]);
-  const childrenByRoute = Object.fromEntries(settings.routes.map(({ id }) => [id, access.has(id) ? id : undefined]));
-  const visible = routeTabsForGroup(settings, "personalization", childrenByRoute);
-  assert.deepEqual(visible.map(({ key }) => key), ["watermark"]);
-  assert.equal(canAccessSection("smtp", ["platform:smtp:access"], ["delivery-settings"], ["platform:smtp:access"]), true);
-  assert.equal(canAccessSection("sms", ["platform:smtp:access"], ["delivery-settings"], ["platform:smtp:access"]), false);
+  assert.deepEqual(settings.routes.map(({ id }) => id), ["branding"]);
+  assert.equal(canOperateSection("branding", "watermarkAccess", ["platform:branding:access", "platform:branding:watermark-access"], ["site-console"], ["platform:branding:access", "platform:branding:watermark-access"]), true);
+  assert.equal(canOperateSection("branding", "watermarkAccess", ["platform:branding:access"], ["site-console"], ["platform:branding:access"]), false);
 });
-
 
 test("directory authority grants do not expose unloaded pages or operations", () => {
-  const grants = ["platform:users:access", "platform:users:create", "platform:online-users:access"];
+  const grants = ["platform:users:access", "platform:users:create", "platform:users:online-users"];
   assert.equal(canAccessSection("users", grants, [], grants), false);
-  assert.equal(canAccessSection("online-users", grants, [], grants), false);
+  assert.equal(canOperateSection("users", "onlineUsers", grants, [], grants), false);
   assert.equal(canOperateSection("users", "create", grants, [], grants), false);
   assert.equal(availableNavigation(grants, [], grants).some(({ pages }) => pages.some(({ id }) => id === "users")), false);
-});
-
-
-test("AI pages and actions require their optional provider to be enabled", () => {
-  const grants = ["platform:ai-console:access", "platform:ai-console:read-users"];
-  assert.equal(canAccessSection("ai-console", grants, [], grants), false);
-  assert.equal(canOperateSection("ai-console", "readUsers", grants, [], grants), false);
-  assert.equal(canOperateSection("ai-console", "readUsers", grants, ["ai"], grants), true);
 });

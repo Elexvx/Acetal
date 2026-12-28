@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: lumira-postgres-backup
+  name: acetal-postgres-backup
 spec:
   schedule: "0 2 * * *"
   concurrencyPolicy: Forbid
@@ -24,40 +24,40 @@ spec:
               type: RuntimeDefault
           containers:
             - name: pg-backup
-              image: lumira/database
+              image: acetal/database
               command:
                 - sh
                 - -eu
                 - -c
                 - |
                   stamp=$(date -u +%Y%m%dT%H%M%SZ)
-                  pg_dump --format=custom --no-owner --no-privileges --file="/backups/lumira-${stamp}.dump"
-                  find /backups -name 'lumira-*.dump' -mtime +14 -delete
+                  pg_dump --format=custom --no-owner --no-privileges --file="/backups/acetal-${stamp}.dump"
+                  find /backups -name 'acetal-*.dump' -mtime +14 -delete
               env:
                 - name: PGHOST
                   valueFrom:
                     secretKeyRef:
-                      name: lumira-backup-credentials
+                      name: acetal-backup-credentials
                       key: PGHOST
                 - name: PGPORT
                   valueFrom:
                     secretKeyRef:
-                      name: lumira-backup-credentials
+                      name: acetal-backup-credentials
                       key: PGPORT
                 - name: PGDATABASE
                   valueFrom:
                     secretKeyRef:
-                      name: lumira-backup-credentials
+                      name: acetal-backup-credentials
                       key: PGDATABASE
                 - name: PGUSER
                   valueFrom:
                     secretKeyRef:
-                      name: lumira-backup-credentials
+                      name: acetal-backup-credentials
                       key: PGUSER
                 - name: PGPASSWORD
                   valueFrom:
                     secretKeyRef:
-                      name: lumira-backup-credentials
+                      name: acetal-backup-credentials
                       key: PGPASSWORD
                 - name: PGSSLMODE
                   value: require
@@ -81,7 +81,7 @@ spec:
           volumes:
             - name: backups
               persistentVolumeClaim:
-                claimName: lumira-postgres-backups
+                claimName: acetal-postgres-backups
             - name: temporary
               emptyDir:
                 sizeLimit: 256Mi

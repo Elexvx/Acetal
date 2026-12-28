@@ -8,10 +8,10 @@ import { chromium, expect } from "@playwright/test";
 import { assertQaRunGuard } from "./qa-run-guard.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const configuredPath = process.env.LUMIRA_SMOKE_CONFIG;
+const configuredPath = process.env.ACETAL_SMOKE_CONFIG;
 const baseURL = process.env.BASE_URL;
 if (!configuredPath || !baseURL) {
-  throw new Error("Set LUMIRA_SMOKE_CONFIG to a disposable local QA config and BASE_URL to its local web origin.");
+  throw new Error("Set ACETAL_SMOKE_CONFIG to a disposable local QA config and BASE_URL to its local web origin.");
 }
 const configPath = path.isAbsolute(configuredPath) ? configuredPath : path.resolve(projectRoot, configuredPath);
 const legacyConfigPath = path.join(projectRoot, ".runtime", "local.json");
@@ -22,17 +22,17 @@ assert.ok(["127.0.0.1", "localhost", "::1"].includes(parsedBase.hostname), "Brow
 
 const config = JSON.parse(readFileSync(configPath, "utf8"));
 assertQaRunGuard({ projectRoot, configPath, config, baseURL });
-const databaseUrl = new URL(String(config.LUMIRA_DB_URL ?? "").replace(/^jdbc:/, ""));
+const databaseUrl = new URL(String(config.ACETAL_DB_URL ?? "").replace(/^jdbc:/, ""));
 const databaseName = decodeURIComponent(databaseUrl.pathname.replace(/^\//, ""));
 assert.ok(["127.0.0.1", "localhost", "::1"].includes(databaseUrl.hostname), "Fixture SQL only targets a local PostgreSQL host");
-assert.match(databaseName, /^lumira_(?:security|qa|test|smoke)_[a-z0-9_]+$/, "Fixture SQL requires the dedicated Lumira QA database namespace");
+assert.match(databaseName, /^acetal_(?:security|qa|test|smoke)_[a-z0-9_]+$/, "Fixture SQL requires the dedicated Acetal QA database namespace");
 
-const username = process.env.LUMIRA_SMOKE_USERNAME
-  ?? config.LUMIRA_SMOKE_USERNAME
-  ?? config.LUMIRA_BOOTSTRAP_USERNAME
+const username = process.env.ACETAL_SMOKE_USERNAME
+  ?? config.ACETAL_SMOKE_USERNAME
+  ?? config.ACETAL_BOOTSTRAP_USERNAME
   ?? config.username
   ?? "admin";
-const password = config.LUMIRA_BOOTSTRAP_PASSWORD ?? config.bootstrapPassword ?? config.password;
+const password = config.ACETAL_BOOTSTRAP_PASSWORD ?? config.bootstrapPassword ?? config.password;
 if (typeof password !== "string" || !password) throw new Error("The QA config must provide a bootstrap password.");
 const suffix = randomBytes(5).toString("hex");
 const fixtureId = randomUUID();
@@ -45,7 +45,7 @@ const sqlQuote = value => `'${String(value).replaceAll("'", "''")}'`;
 function qaSql(statement) {
   return execFileSync("python3", ["-c", "import sys; from smoke_support import sql; print(sql(sys.stdin.read()))"], {
     cwd: path.join(projectRoot, "scripts"),
-    env: { ...process.env, LUMIRA_SMOKE_CONFIG: configPath, BASE_URL: baseURL },
+    env: { ...process.env, ACETAL_SMOKE_CONFIG: configPath, BASE_URL: baseURL },
     input: statement,
     encoding: "utf8",
     stdio: ["pipe", "pipe", "pipe"],
@@ -78,7 +78,7 @@ const accountAWrites = [];
 
 try {
   await context.addCookies([{
-    name: "lumira-next.preferences",
+    name: "acetal.preferences",
     value: encodeURIComponent(JSON.stringify({ dark: true, locale: "zh-CN" })),
     url: baseURL,
   }]);
@@ -102,13 +102,13 @@ try {
         return true;
       },
     };
-    Object.defineProperty(window, "__lumiraSessionSmoke", { value: state });
+    Object.defineProperty(window, "__acetalSessionSmoke", { value: state });
     window.addEventListener("storage", event => {
-      if (event.key === "lumira:session-invalidated" && event.newValue) state.storageNonceEvents++;
+      if (event.key === "acetal:session-invalidated" && event.newValue) state.storageNonceEvents++;
     });
     const originalDispatchEvent = window.dispatchEvent.bind(window);
     window.dispatchEvent = event => {
-      if (event.type === "lumira:session-revalidate") {
+      if (event.type === "acetal:session-revalidate") {
         state.sessionRevalidateEvents++;
         state.requestCountAtRevalidate = state.requestCounts["/api/auth/me"] ?? 0;
       }
@@ -133,7 +133,7 @@ try {
         userId: typeof payload?.userId === "string" ? payload.userId : null,
         usernames: Array.isArray(payload?.items) ? payload.items.map(item => item?.username).filter(value => typeof value === "string") : [],
       };
-      window.dispatchEvent(new CustomEvent("lumira:session-smoke-response-held", { detail: holdKey }));
+      window.dispatchEvent(new CustomEvent("acetal:session-smoke-response-held", { detail: holdKey }));
       await new Promise(resolve => { state.releaseResolvers[holdKey] = resolve; });
       state.releasedResponses[holdKey] = true;
       return response;
@@ -185,17 +185,17 @@ try {
   // transport after the local server has produced each real Response.
   const heldMePath = "/api/auth/me";
   const heldUsersPath = "/api/platform/users";
-  await pageA.evaluate(path => window.__lumiraSessionSmoke.arm(path), heldMePath);
-  await pageA.evaluate(() => window.dispatchEvent(new Event("lumira:session-revalidate")));
-  await pageA.waitForFunction(path => window.__lumiraSessionSmoke.heldSummaries[path] !== null, heldMePath, { timeout: 30_000 });
-  const heldMeResponse = await pageA.evaluate(path => window.__lumiraSessionSmoke.heldSummaries[path], heldMePath);
+  await pageA.evaluate(path => window.__acetalSessionSmoke.arm(path), heldMePath);
+  await pageA.evaluate(() => window.dispatchEvent(new Event("acetal:session-revalidate")));
+  await pageA.waitForFunction(path => window.__acetalSessionSmoke.heldSummaries[path] !== null, heldMePath, { timeout: 30_000 });
+  const heldMeResponse = await pageA.evaluate(path => window.__acetalSessionSmoke.heldSummaries[path], heldMePath);
   assert.equal(heldMeResponse.status, 200, "held /auth/me must be a real A-authenticated response");
   assert.equal(heldMeResponse.userId, identityA.userId, "held /auth/me response must capture A before the cookie changes");
 
-  await pageA.evaluate(path => window.__lumiraSessionSmoke.arm(path), heldUsersPath);
+  await pageA.evaluate(path => window.__acetalSessionSmoke.arm(path), heldUsersPath);
   await pageA.locator(".ant-pro-table-list-toolbar .anticon-reload").click();
-  await pageA.waitForFunction(path => window.__lumiraSessionSmoke.heldSummaries[path] !== null, heldUsersPath, { timeout: 30_000 });
-  const heldUsersResponse = await pageA.evaluate(path => window.__lumiraSessionSmoke.heldSummaries[path], heldUsersPath);
+  await pageA.waitForFunction(path => window.__acetalSessionSmoke.heldSummaries[path] !== null, heldUsersPath, { timeout: 30_000 });
+  const heldUsersResponse = await pageA.evaluate(path => window.__acetalSessionSmoke.heldSummaries[path], heldUsersPath);
   assert.equal(heldUsersResponse.status, 200, "held users result must be the real A-authenticated response");
   assert.ok(heldUsersResponse.usernames.includes(username), "held users response must contain A's user-list data");
 
@@ -214,27 +214,27 @@ try {
     pageB.getByRole("menuitem", { name: "退出", exact: true }).click(),
   ]);
   await pageA.waitForFunction(() => {
-    const state = window.__lumiraSessionSmoke;
+    const state = window.__acetalSessionSmoke;
     return state.sessionRevalidateEvents >= 2
       && (state.requestCounts["/api/auth/me"] ?? 0) > state.requestCountAtRevalidate;
   }, { timeout: 30_000 });
-  assert.equal(await pageA.evaluate(() => window.__lumiraSessionSmoke.heldSummaries["/api/auth/me"]?.userId), identityA.userId,
+  assert.equal(await pageA.evaluate(() => window.__acetalSessionSmoke.heldSummaries["/api/auth/me"]?.userId), identityA.userId,
     "storage revalidation must issue a fresh /auth/me request instead of reusing the held A query promise");
   await expect(pageA.locator("#user-editor")).toHaveCount(0);
   assert.equal(await pageA.locator(".ant-table-row").count(), 0, "A-only rows must be gone after cross-tab logout");
-  const abortedAtLogout = await pageA.evaluate(paths => paths.map(path => window.__lumiraSessionSmoke.heldSignals[path]?.aborted === true), [heldMePath, heldUsersPath]);
+  const abortedAtLogout = await pageA.evaluate(paths => paths.map(path => window.__acetalSessionSmoke.heldSignals[path]?.aborted === true), [heldMePath, heldUsersPath]);
   assert.deepEqual(abortedAtLogout, [true, true], "session boundary must abort both old app request signals");
-  const logoutNonceCount = await pageA.evaluate(() => window.__lumiraSessionSmoke.storageNonceEvents);
+  const logoutNonceCount = await pageA.evaluate(() => window.__acetalSessionSmoke.storageNonceEvents);
   assert.ok(logoutNonceCount >= 1, "A must observe the real logout nonce from the other tab");
   assert.deepEqual(accountAWrites, [], "the unsaved A draft must not have issued a write");
 
   await loginThroughUi(pageB, fixtureUsername, password);
-  await expect.poll(() => pageA.evaluate(() => window.__lumiraSessionSmoke.storageNonceEvents)).toBeGreaterThan(logoutNonceCount);
+  await expect.poll(() => pageA.evaluate(() => window.__acetalSessionSmoke.storageNonceEvents)).toBeGreaterThan(logoutNonceCount);
   for (const path of [heldMePath, heldUsersPath]) {
-    assert.equal(await pageA.evaluate(path => window.__lumiraSessionSmoke.release(path), path), true, `late A response ${path} must be released after B login`);
+    assert.equal(await pageA.evaluate(path => window.__acetalSessionSmoke.release(path), path), true, `late A response ${path} must be released after B login`);
   }
   for (const path of [heldMePath, heldUsersPath]) {
-    await pageA.waitForFunction(path => window.__lumiraSessionSmoke.releasedResponses[path] === true, path, { timeout: 10_000 });
+    await pageA.waitForFunction(path => window.__acetalSessionSmoke.releasedResponses[path] === true, path, { timeout: 10_000 });
   }
   assert.equal(new URL(pageA.url()).pathname, "/user/login", "late A response must not restore protected content after logout");
   assert.equal(await pageA.locator(".ant-table-row").count(), 0);
@@ -258,8 +258,8 @@ try {
   if (pageA) {
     try {
       await pageA.evaluate(() => {
-        for (const path of Object.keys(window.__lumiraSessionSmoke.releaseResolvers)) {
-          window.__lumiraSessionSmoke.release(path);
+        for (const path of Object.keys(window.__acetalSessionSmoke.releaseResolvers)) {
+          window.__acetalSessionSmoke.release(path);
         }
       });
     } catch {}

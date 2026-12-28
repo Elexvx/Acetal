@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 function read(t, content) {
-  const root = mkdtempSync(join(tmpdir(), 'lumira-pnpm-store-'));
+  const root = mkdtempSync(join(tmpdir(), 'acetal-pnpm-store-'));
   t.after(() => rmSync(root, {recursive: true, force: true}));
   const file = join(root, '.modules.yaml');
   writeFileSync(file, content);

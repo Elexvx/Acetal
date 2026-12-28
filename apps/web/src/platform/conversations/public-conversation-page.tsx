@@ -31,7 +31,7 @@ export function PublicConversationPage({ token, endpoint }: { token: string; end
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = `${t("aiShareConversation")} · Lumira`;
+    document.title = `${t("aiShareConversation")} · Acetal`;
 
     const appendMeta = (name: string, content: string) => {
       const meta = document.createElement("meta");
@@ -61,7 +61,7 @@ export function PublicConversationPage({ token, endpoint }: { token: string; end
         type="error"
         showIcon
         title={t("aiShareLoadFailed")}
-        action={<Button size="small" onClick={() => void share.refetch()}>{t("retry")}</Button>}
+        action={<Button onClick={() => void share.refetch()}>{t("retry")}</Button>}
       />
     </div></main>;
   }

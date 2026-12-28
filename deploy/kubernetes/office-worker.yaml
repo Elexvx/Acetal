@@ -1,19 +1,19 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: lumira-office-worker
+  name: acetal-office-worker
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: lumira-office-worker
+      app: acetal-office-worker
   template:
     metadata:
       labels:
-        app: lumira-office-worker
+        app: acetal-office-worker
     spec:
       enableServiceLinks: false
-      runtimeClassName: lumira-office
+      runtimeClassName: acetal-office
       terminationGracePeriodSeconds: 90
       securityContext:
         runAsNonRoot: true
@@ -24,17 +24,17 @@ spec:
           type: RuntimeDefault
       containers:
         - name: worker
-          image: lumira/office-worker
+          image: acetal/office-worker
           ports:
             - name: worker
               containerPort: 18091
           env:
-            - name: LUMIRA_OFFICE_WORKER_TOKEN
+            - name: ACETAL_OFFICE_WORKER_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: lumira-runtime
-                  key: LUMIRA_OFFICE_WORKER_TOKEN
-            - name: LUMIRA_OFFICE_WORKER_TEST_MODE
+                  name: acetal-runtime
+                  key: ACETAL_OFFICE_WORKER_TOKEN
+            - name: ACETAL_OFFICE_WORKER_TEST_MODE
               value: "false"
           resources:
             requests:
@@ -75,10 +75,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: lumira-office-worker
+  name: acetal-office-worker
 spec:
   selector:
-    app: lumira-office-worker
+    app: acetal-office-worker
   ports:
     - name: worker
       port: 18091
@@ -87,17 +87,17 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: lumira-office-worker
+  name: acetal-office-worker
 spec:
   podSelector:
     matchLabels:
-      app: lumira-office-worker
+      app: acetal-office-worker
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
         - podSelector:
             matchLabels:
-              app: lumira-server
+              app: acetal-server
       ports:
         - protocol: TCP
           port: 18091
@@ -106,9 +106,9 @@ spec:
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: lumira-office-worker
+  name: acetal-office-worker
 spec:
   minAvailable: 1
   selector:
     matchLabels:
-      app: lumira-office-worker
+      app: acetal-office-worker

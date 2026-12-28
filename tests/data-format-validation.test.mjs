@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { profileFieldValueValid } from "../apps/web/src/platform/profile-fields/validation.ts";
-import { smtpHostValid, smtpMailboxValid, smtpTextValid } from "../plugins/delivery-settings/frontend/smtp-validation.ts";
 
 const field = (type, extra = {}) => ({ key: "sample", label: "Sample", type, required: false, ...extra });
 
@@ -49,19 +48,3 @@ test("profile text and selection constraints mirror current schema values", () =
   assert.equal(profileFieldValueValid(dictionary, "1-1-1-1-1"), false);
 });
 
-test("SMTP host and mailbox checks allow server-supported single-label addresses", () => {
-  for (const host of ["mail", "smtp.example.com", "127.0.0.1", "a".repeat(63)]) assert.equal(smtpHostValid(host), true, host);
-  for (const host of ["", "https://smtp.example.com", "mail..example.com", ".mail", "mail.", "-mail", "mail-", "a".repeat(64), `${"a".repeat(63)}.${"a".repeat(63)}.${"a".repeat(63)}.${"a".repeat(63)}`]) {
-    assert.equal(smtpHostValid(host), false, host);
-  }
-  for (const address of ["sender@mail", "sender+tag@example.com", "a.b@example.com", "a".repeat(64) + "@example.com"]) assert.equal(smtpMailboxValid(address), true, address);
-  for (const address of ["sender", "@example.com", "a@@example.com", ".a@example.com", "a.@example.com", "a..b@example.com", "a b@example.com", "a@example.com\r\nBcc:x@example.com", "a".repeat(65) + "@example.com"]) {
-    assert.equal(smtpMailboxValid(address), false, address);
-  }
-});
-
-test("SMTP text rejects control characters and overlong saved values", () => {
-  assert.equal(smtpTextValid("", 120), true);
-  assert.equal(smtpTextValid("Sender".repeat(20), 120), true);
-  for (const value of ["a".repeat(121), "sender\r\nBcc: injected", "sender\u0085", null, 123]) assert.equal(smtpTextValid(value, 120), false);
-});

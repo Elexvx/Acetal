@@ -7,7 +7,7 @@ const dictionary=randomUUID(),option=randomUUID(),dictionaryCode='qa_values_'+di
 const config=JSON.parse(readFileSync('.runtime/local.json','utf8'));const id=randomUUID(),username='qa_values_'+id.replaceAll('-','');let changed=false;
 const sql=statement=>execFileSync('python3',['-c','import sys; from smoke_support import sql; sql(sys.stdin.read())'],{cwd:'scripts',input:statement,stdio:['pipe','pipe','pipe']});
 const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXECUTABLE?{executablePath:process.env.BROWSER_EXECUTABLE}:{})});
-async function login(context,name){const csrf=await(await context.request.get('/api/auth/csrf')).json();assert.equal((await context.request.post('/api/auth/login',{form:{username:name,password:config.LUMIRA_BOOTSTRAP_PASSWORD},headers:{[csrf.headerName]:csrf.token}})).status(),200);}
+async function login(context,name){const csrf=await(await context.request.get('/api/auth/csrf')).json();assert.equal((await context.request.post('/api/auth/login',{form:{username:name,password:config.ACETAL_BOOTSTRAP_PASSWORD},headers:{[csrf.headerName]:csrf.token}})).status(),200);}
 try{
  const admin=await browser.newContext({baseURL:'http://127.0.0.1:8010'});await login(admin,'admin');const path='/api/platform/settings/profile-fields';const initial=await(await admin.request.get(path)).json();assert.equal(initial.version,0);
  for(const field of initial.data.fields){if(field.key==='realName')field.visible=false;if(field.key==='region'){field.required=true;field.label='Location QA';field.sortNo=0;}}

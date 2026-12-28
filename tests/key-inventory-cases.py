@@ -62,12 +62,6 @@ class InventoryTest(unittest.TestCase):
         status, result = self.execute(rows)
         self.assertEqual(status, 1)
 
-    def test_installed_optional_missing_blocks_completion(self):
-        rows = self.complete_rows()
-        rows[6] = {'table':'plugin_mfa_recovery','column':'digest','kind':'missing_installed_optional'}
-        status, result = self.execute(rows)
-        self.assertEqual(status, 1)
-
     def test_key_ids_do_not_collide_with_empty_or_invalid_markers(self):
         rows = self.complete_rows()
         rows[0].update(key_id='__invalid__', count=2)
@@ -101,7 +95,7 @@ class InventoryTest(unittest.TestCase):
     def test_empty_fields_are_observed_without_approving_rotation(self):
         status, result = self.execute(self.complete_rows())
         self.assertEqual(status, 0)
-        self.assertEqual(len(result['references']), 18)
+        self.assertEqual(len(result['references']), len(m.ENCRYPTED) + len(m.HMAC))
         self.assertEqual(result['active_key_change_decision'], 'blocked')
 
     def test_invalid_count_is_rejected(self):

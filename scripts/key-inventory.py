@@ -12,11 +12,8 @@ ENCRYPTED = (
     ('platform_mail_delivery', 'payload'),
     ('platform_sms_delivery', 'payload'),
     ('platform_public_auth_challenge', 'contact_ciphertext'),
-    ('plugin_mfa_authenticator', 'secret_envelope'),
-    ('plugin_mfa_replacement', 'secret_envelope'),
 )
 HMAC = (
-    ('plugin_mfa_recovery', 'digest'),
     ('platform_account_phone', 'token_hash'),
     ('platform_mfa_recovery_ticket', 'token_digest'),
     ('platform_public_auth_challenge', 'session_digest'),
@@ -46,8 +43,7 @@ WHERE NOT EXISTS (SELECT 1 FROM public.{table} WHERE {column} IS NOT NULL);"""
 
 def build_sql():
     parts = ["\\set ON_ERROR_STOP on", "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;",
-             "SET LOCAL statement_timeout = '15s';", "SET LOCAL lock_timeout = '3s';",
-             "SELECT EXISTS(SELECT 1 FROM public.platform_plugin_installation WHERE module_id='mfa' AND installed) AS mfa_installed \\gset"]
+             "SET LOCAL statement_timeout = '15s';", "SET LOCAL lock_timeout = '3s';"]
     for encrypted, entries in ((True, ENCRYPTED), (False, HMAC)):
         for table, column in entries:
             if table.startswith('plugin_'):

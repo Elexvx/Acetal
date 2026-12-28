@@ -25,7 +25,7 @@ test("seed labels translate while administrator-edited and custom labels stay un
 });
 
 test("every Chinese dictionary seed has a translated presentation in all eight locales", async () => {
-  const sql = readFileSync(new URL("../../../../../backend/src/main/resources/db/migration/B52__platform_initialization.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../../../../../backend/src/main/resources/db/migration/main.sql", import.meta.url), "utf8");
   const dictionaries = new Map<string, string>();
   const names = [...sql.matchAll(/INSERT INTO public\.platform_dictionary VALUES \('([^']+)', '([^']+)', '([^']+)'/g)];
   for (const [, id, code] of names) dictionaries.set(id, code);

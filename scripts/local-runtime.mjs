@@ -146,9 +146,9 @@ async function capture(acceptChangesReason) {
 
 function mergeTargetConfig(sourceConfig, targetConfig) {
   const merged = { ...sourceConfig, ...targetConfig };
-  merged.LUMIRA_LOCAL_RUNTIME_PIN_VERSION = "1";
-  const port = String(merged.LUMIRA_PORT ?? "8090");
-  merged.LUMIRA_API_ORIGIN = `http://127.0.0.1:${port}`;
+  merged.ACETAL_LOCAL_RUNTIME_PIN_VERSION = "1";
+  const port = String(merged.ACETAL_PORT ?? "8090");
+  merged.ACETAL_API_ORIGIN = `http://127.0.0.1:${port}`;
   return merged;
 }
 

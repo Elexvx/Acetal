@@ -314,3 +314,24 @@ test('live plugin metadata replaces stale host metadata and disappears on unload
  assert.equal(registry.pluginRoute('optional').permission,'new:read');
  remove();assert.equal(registry.pluginRoute('optional'),null);
 });
+
+test('dynamic route access requires the owning plugin module to be enabled', () => {
+  const registry = createFrontendPageRegistry([]);
+  let pageContext;
+  registry.registerPlugin(dynamicModule('notifications', { id: 'notifications', permission: 'platform:notifications:access', global: true }, context => {
+    pageContext = context;
+    return null;
+  }));
+  registry.registerPlugin(dynamicModule('smtp-settings', { id: 'smtp', permission: 'platform:smtp:access', global: true }));
+
+  const grants = {
+    ...permissionContext({ globalAuthorities: ['platform:notifications:access', 'platform:smtp:access'] }),
+    enabledModules: ['notifications'],
+  };
+  registry.render('notifications', grants);
+  assert.equal(pageContext.hasRouteAccess('notifications'), true);
+  assert.equal(pageContext.hasRouteAccess('smtp'), false, 'disabled plugin routes stay hidden even before script unload');
+
+  registry.render('notifications', { ...grants, enabledModules: ['notifications', 'smtp-settings'] });
+  assert.equal(pageContext.hasRouteAccess('smtp'), true);
+});

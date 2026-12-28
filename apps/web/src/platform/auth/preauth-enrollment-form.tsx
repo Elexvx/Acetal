@@ -77,21 +77,26 @@ export function PreauthEnrollmentForm({ onComplete, onCancel }: { onComplete: (l
     const url = URL.createObjectURL(new Blob([`${recoveryCodes.join("\n")}\n`], { type: "text/plain;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "lumira-recovery-codes.txt";
+    link.download = "acetal-recovery-codes.txt";
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
   }
 
   return <>
     <Typography.Paragraph>{t("preauthEnrollmentHint")}</Typography.Paragraph>
-    <FeedbackBubble id="preauth-enrollment-error" content={action.error ? t(action.error) : undefined} />
+    <FeedbackBubble id="preauth-enrollment-error" content={action.error && action.error !== "secondFactorInvalid" ? t(action.error) : undefined} />
     {setup ? <>
       <Typography.Paragraph>{t("mfaSetupHint")}</Typography.Paragraph>
       <QRCode value={setup.otpauthUri} />
       <Typography.Paragraph copyable>{setup.secret}</Typography.Paragraph>
       <Form layout="vertical" requiredMark={false} size="large" onFinish={() => void confirm()}>
-        <Form.Item label={t("mfaCode")} required>
-          <Input value={code} onChange={event => setCode(event.target.value)} autoComplete="one-time-code" maxLength={64} autoFocus />
+        <Form.Item
+          label={t("mfaCode")}
+          required
+          validateStatus={action.error === "secondFactorInvalid" ? "error" : undefined}
+          help={action.error === "secondFactorInvalid" ? t("secondFactorInvalid") : undefined}
+        >
+          <Input value={code} onChange={event => { setCode(event.target.value); if (action.error === "secondFactorInvalid") action.setError(null); }} autoComplete="one-time-code" maxLength={64} autoFocus />
         </Form.Item>
         <Space orientation="vertical" style={{ width: "100%" }}>
           <AsyncButton type="primary" htmlType="submit" block pending={action.pending} disabled={!code.trim()} label={t("mfaVerify")} />

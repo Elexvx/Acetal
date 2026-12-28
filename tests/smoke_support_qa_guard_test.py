@@ -20,7 +20,7 @@ RUN_TOKEN = "123e4567-e89b-42d3-a456-426614174000"
 
 class SmokeSupportQaGuardTest(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="lumira-smoke-guard-")
+        self.temp = tempfile.TemporaryDirectory(prefix="acetal-smoke-guard-")
         self.directory = Path(self.temp.name)
         self.config_path = self.directory / "qa-config.json"
         self.query_log = self.directory / "psql-queries.log"
@@ -31,12 +31,12 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def write_config(self, *, database="lumira_security_guard_test", token=RUN_TOKEN):
+    def write_config(self, *, database="acetal_security_guard_test", token=RUN_TOKEN):
         self.config_path.write_text(json.dumps({
-            "LUMIRA_DB_URL": f"jdbc:postgresql://127.0.0.1:5432/{database}",
-            "LUMIRA_DB_USER": "qa_user",
-            "LUMIRA_DB_PASSWORD": "fixture-secret-never-printed",
-            "LUMIRA_QA_RUN_TOKEN": token,
+            "ACETAL_DB_URL": f"jdbc:postgresql://127.0.0.1:5432/{database}",
+            "ACETAL_DB_USER": "qa_user",
+            "ACETAL_DB_PASSWORD": "fixture-secret-never-printed",
+            "ACETAL_QA_RUN_TOKEN": token,
         }))
         self.config_path.chmod(0o600)
 
@@ -47,12 +47,12 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
             "query = sys.stdin.read()\n"
             "with open(os.environ['QA_FAKE_PSQL_QUERY_LOG'], 'a', encoding='utf-8') as log:\n"
             "    log.write(query.replace('\\n', '<NL>') + '\\n')\n"
-            "if 'public.lumira_qa_fixture_guard' in query:\n"
+            "if 'public.acetal_qa_fixture_guard' in query:\n"
             "    mode = os.environ.get('QA_FAKE_PSQL_MODE', 'valid')\n"
-            "    if mode == 'valid': print(os.environ['LUMIRA_QA_RUN_TOKEN'] + '|isolated-security-qa')\n"
+            "    if mode == 'valid': print(os.environ['ACETAL_QA_RUN_TOKEN'] + '|isolated-security-qa')\n"
             "    elif mode == 'wrong-token': print('123e4567-e89b-42d3-a456-426614174001|isolated-security-qa')\n"
-            "    elif mode == 'wrong-purpose': print(os.environ['LUMIRA_QA_RUN_TOKEN'] + '|other-purpose')\n"
-            "    elif mode == 'multiple': print(os.environ['LUMIRA_QA_RUN_TOKEN'] + '|isolated-security-qa\\n' + os.environ['LUMIRA_QA_RUN_TOKEN'] + '|isolated-security-qa')\n"
+            "    elif mode == 'wrong-purpose': print(os.environ['ACETAL_QA_RUN_TOKEN'] + '|other-purpose')\n"
+            "    elif mode == 'multiple': print(os.environ['ACETAL_QA_RUN_TOKEN'] + '|isolated-security-qa\\n' + os.environ['ACETAL_QA_RUN_TOKEN'] + '|isolated-security-qa')\n"
             "    elif mode == 'missing': pass\n"
             "elif 'public.spring_session' in query:\n"
             "    match = re.search(r\"session_id\\s*=\\s*'([^']+)'\", query)\n"
@@ -66,14 +66,14 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
     def environment(self, **updates):
         result = dict(os.environ)
         result.update({
-            "LUMIRA_SMOKE_CONFIG": str(self.config_path),
+            "ACETAL_SMOKE_CONFIG": str(self.config_path),
             "BASE_URL": "http://127.0.0.1:8010",
             "PSQL_BIN": str(self.fake_psql_path),
             "PYTHONPATH": str(SCRIPTS),
             "QA_FAKE_PSQL_QUERY_LOG": str(self.query_log),
             "QA_FAKE_PSQL_MODE": "valid",
             "QA_FAKE_PSQL_SESSION_IDS": "",
-            "LUMIRA_QA_RUN_TOKEN": RUN_TOKEN,
+            "ACETAL_QA_RUN_TOKEN": RUN_TOKEN,
         })
         result.update({key: str(value) for key, value in updates.items()})
         return result
@@ -108,7 +108,7 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
                     encoded = base64.b64encode(self.server.session_id.encode("ascii")).decode("ascii")
                     self.send_header(
                         "Set-Cookie",
-                        f"LUMIRA_NEXT_SESSION={encoded}; Path=/; HttpOnly; SameSite=Lax",
+                        f"ACETAL_SESSION={encoded}; Path=/; HttpOnly; SameSite=Lax",
                     )
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
@@ -152,12 +152,12 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
         queries = self.queries()
         self.assertEqual(len(queries), 2, queries)
         self.assertTrue(queries[0].startswith("SELECT "))
-        self.assertIn("FROM public.lumira_qa_fixture_guard WHERE id = true;", queries[0])
+        self.assertIn("FROM public.acetal_qa_fixture_guard WHERE id = true;", queries[0])
         self.assertEqual(queries[1], "SELECT 1")
 
     def test_absent_explicit_config_refuses_before_psql_or_any_module_work(self):
         env = self.environment()
-        env.pop("LUMIRA_SMOKE_CONFIG")
+        env.pop("ACETAL_SMOKE_CONFIG")
         result = self.run_python("import smoke_support; print('UNGUARDED')", env)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("explicit private QA config", result.stderr)
@@ -167,17 +167,17 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
     def test_legacy_local_config_path_is_rejected_without_reading_it(self):
         result = self.run_python(
             "import smoke_support",
-            self.environment(LUMIRA_SMOKE_CONFIG=PROJECT_ROOT / ".runtime" / "local.json"),
+            self.environment(ACETAL_SMOKE_CONFIG=PROJECT_ROOT / ".runtime" / "local.json"),
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Refusing to use the legacy .runtime/local.json", result.stderr)
         self.assertEqual(self.queries(), [])
 
     def test_non_qa_database_name_is_rejected_before_read_only_marker_cli(self):
-        self.write_config(database="lumira_local")
+        self.write_config(database="acetal_local")
         result = self.run_python("import smoke_support", self.environment())
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("dedicated lumira_{security|qa|test|smoke}_ namespace", result.stderr)
+        self.assertIn("dedicated acetal_{security|qa|test|smoke}_ namespace", result.stderr)
         self.assertEqual(self.queries(), [], "The CLI must not try matching a QA marker in a non-QA database")
 
     def test_wrong_token_missing_marker_wrong_purpose_and_duplicate_rows_refuse_before_sql(self):
@@ -198,7 +198,7 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
                 self.assertIn(expected, result.stderr)
                 query_log = self.queries()
                 self.assertEqual(len(query_log), 1, query_log)
-                self.assertIn("public.lumira_qa_fixture_guard", query_log[0])
+                self.assertIn("public.acetal_qa_fixture_guard", query_log[0])
                 self.assertNotIn("DELETE FROM platform_user", "\n".join(query_log))
 
     def test_config_symlink_or_group_readable_file_is_rejected_before_psql(self):
@@ -208,7 +208,7 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
         link = self.directory / "config-link.json"
         link.symlink_to(real)
         self.config_path.unlink()
-        result = self.run_python("import smoke_support", self.environment(LUMIRA_SMOKE_CONFIG=link))
+        result = self.run_python("import smoke_support", self.environment(ACETAL_SMOKE_CONFIG=link))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("regular private file, not a symlink", result.stderr)
         self.assertEqual(self.queries(), [])
@@ -241,7 +241,7 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
         self.assertIn("run token must match", result.stdout)
         queries = self.queries()
         self.assertEqual(len(queries), 2, queries)
-        self.assertTrue(all("public.lumira_qa_fixture_guard" in query for query in queries))
+        self.assertTrue(all("public.acetal_qa_fixture_guard" in query for query in queries))
         self.assertNotIn("DELETE FROM platform_user", "\n".join(queries))
 
     def test_api_entry_revalidates_guard_before_opening_http_connection(self):
@@ -260,7 +260,7 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
         self.assertIn("run token must match", result.stdout)
         queries = self.queries()
         self.assertEqual(len(queries), 2, queries)
-        self.assertTrue(all("public.lumira_qa_fixture_guard" in query for query in queries))
+        self.assertTrue(all("public.acetal_qa_fixture_guard" in query for query in queries))
 
     def test_binding_checks_frontend_and_optional_backend_sessions_in_marked_database(self):
         frontend_session = "223e4567-e89b-42d3-a456-426614174000"
@@ -269,7 +269,7 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
         backend, backend_server = self.start_csrf_server(backend_session)
         env = self.environment(
             BASE_URL=frontend,
-            LUMIRA_BACKEND_BASE_URL=backend,
+            ACETAL_BACKEND_BASE_URL=backend,
             QA_FAKE_PSQL_SESSION_IDS=f"{frontend_session},{backend_session}",
         )
         result = self.run_python(
@@ -282,14 +282,14 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
         self.assertEqual(backend_server.request_count, 1)
         queries = self.queries()
         self.assertEqual(len(queries), 3, queries)
-        self.assertIn("public.lumira_qa_fixture_guard", queries[0])
+        self.assertIn("public.acetal_qa_fixture_guard", queries[0])
         self.assertIn(frontend_session, queries[1])
         self.assertIn(backend_session, queries[2])
 
     def test_same_marker_in_different_qa_database_does_not_bind_app_target(self):
         session_id = "423e4567-e89b-42d3-a456-426614174000"
         origin, server = self.start_csrf_server(session_id)
-        self.write_config(database="lumira_security_other_qa")
+        self.write_config(database="acetal_security_other_qa")
         result = self.run_python(
             "import smoke_support; smoke_support.ensure_qa_target_binding(); print('QA_TARGET_BOUND')",
             self.environment(BASE_URL=origin, QA_FAKE_PSQL_SESSION_IDS="different-session-id"),
@@ -300,7 +300,7 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
         self.assertEqual(server.request_count, 1)
         queries = self.queries()
         self.assertEqual(len(queries), 2, queries)
-        self.assertIn("public.lumira_qa_fixture_guard", queries[0])
+        self.assertIn("public.acetal_qa_fixture_guard", queries[0])
         self.assertIn(session_id, queries[1])
 
     def test_binding_rejects_missing_cookie_without_querying_session_table(self):
@@ -317,7 +317,7 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
         self.assertEqual(server.request_count, 1)
         queries = self.queries()
         self.assertEqual(len(queries), 1, queries)
-        self.assertIn("public.lumira_qa_fixture_guard", queries[0])
+        self.assertIn("public.acetal_qa_fixture_guard", queries[0])
 
     def test_binding_total_budget_stops_a_continuously_dripping_response(self):
         origin, server = self.start_csrf_server(
@@ -339,7 +339,7 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
         self.assertEqual(server.request_count, 1)
         queries = self.queries()
         self.assertEqual(len(queries), 1, queries)
-        self.assertIn("public.lumira_qa_fixture_guard", queries[0])
+        self.assertIn("public.acetal_qa_fixture_guard", queries[0])
 
     def test_binding_timeout_is_bounded_and_does_not_reach_session_query(self):
         origin, server = self.start_csrf_server(
@@ -360,7 +360,7 @@ class SmokeSupportQaGuardTest(unittest.TestCase):
         self.assertEqual(server.request_count, 1)
         queries = self.queries()
         self.assertEqual(len(queries), 1, queries)
-        self.assertIn("public.lumira_qa_fixture_guard", queries[0])
+        self.assertIn("public.acetal_qa_fixture_guard", queries[0])
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@ type HasOperation = (actionId: string) => boolean;
 
 export function paymentOrderPermissions(hasOperation: HasOperation) {
   return {
-    canRead: hasOperation("read"),
+    canRead: true,
     canUpdateSettings: false,
     canCreateOrders: hasOperation("create"),
     canManageOrders: hasOperation("manage"),
@@ -12,7 +12,7 @@ export function paymentOrderPermissions(hasOperation: HasOperation) {
 
 export function paymentSettingsPermissions(hasOperation: HasOperation) {
   return {
-    canRead: hasOperation("read"),
+    canRead: true,
     canUpdateSettings: hasOperation("update"),
     canCreateOrders: false,
     canManageOrders: false,

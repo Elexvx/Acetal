@@ -8,17 +8,164 @@
   --app-font-size: 14px;
   --form-item-gap: 16px;
   --form-action-gap: 10px;
+  --platform-drawer-width: 600px;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --surface: #000000;
-  --panel: #141414;
-  --text: #f5f5f5;
-  --muted: #8c8c8c;
-  --line: #303030;
+  --surface: #1c1c1e;
+  --panel: #242426;
+  --text: rgba(255, 255, 255, 0.8);
+  --muted: rgba(255, 255, 255, 0.45);
+  --line: #323234;
   --scrollbar-thumb: rgba(255, 255, 255, 0.2);
   color-scheme: dark;
+}
+
+:root[data-theme="dark"] .ant-avatar {
+  background: #2c2c2e;
+  color: rgba(255, 255, 255, 0.45);
+  border: 1px solid var(--ant-color-border);
+}
+
+:root[data-theme="dark"] .workspace .ant-pro-sider-collapsed-button {
+  background: #2c2c2e !important;
+  border: 1px solid var(--ant-color-border) !important;
+  color: rgba(255, 255, 255, 0.45) !important;
+  box-shadow: none !important;
+}
+
+/* 全局移除浮层、展开态弹出菜单、下拉菜单、气泡卡片、弹窗、抽屉等组件的四周外阴影、毛玻璃与高光扩散效果，改用清晰细边框区分层级。
+   Remove outer drop shadows, backdrop-filter blur halos, and highlight glows across all floating popups, expanded menus, dropdowns, modals, and drawers globally in favor of crisp 1px borders. */
+.ant-menu-submenu-popup,
+.ant-menu-submenu.ant-menu-submenu-popup {
+  background: transparent !important;
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+.ant-dropdown,
+.ant-dropdown .ant-dropdown-menu,
+.ant-select-dropdown,
+.ant-tree-select-dropdown,
+.ant-popover,
+.ant-popover .ant-popover-inner,
+.ant-popover .ant-popover-container,
+.ant-popconfirm,
+.ant-picker-dropdown,
+.ant-picker-dropdown .ant-picker-panel-container,
+.ant-cascader-dropdown,
+.ant-mentions-dropdown,
+.ant-menu-submenu-popup > .ant-menu,
+.ant-menu-submenu-popup .ant-menu-sub,
+.ant-modal .ant-modal-content,
+.ant-modal-container,
+.ant-drawer .ant-drawer-content,
+.ant-drawer .ant-drawer-section,
+.ant-drawer .ant-drawer-content-wrapper,
+.ant-message .ant-message-notice-content,
+.ant-notification .ant-notification-notice,
+.ant-tooltip,
+.ant-tooltip .ant-tooltip-inner,
+.ant-tooltip .ant-tooltip-container,
+.ant-tooltip-unique-container,
+.ant-tour .ant-tour-inner,
+.ant-popover-arrow::after,
+.ant-tooltip-arrow::after,
+.ant-dropdown-arrow::after,
+.ant-btn {
+  box-shadow: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.ant-dropdown .ant-dropdown-menu,
+.ant-select-dropdown,
+.ant-tree-select-dropdown,
+.ant-popover .ant-popover-inner,
+.ant-popover .ant-popover-container,
+.ant-picker-dropdown .ant-picker-panel-container,
+.ant-cascader-dropdown,
+.ant-mentions-dropdown,
+.ant-menu-submenu-popup > .ant-menu,
+.ant-modal .ant-modal-content,
+.ant-modal-container,
+.ant-message .ant-message-notice-content,
+.ant-notification .ant-notification-notice {
+  border: 1px solid var(--ant-color-border-secondary);
+}
+
+.ant-drawer-right .ant-drawer-content,
+.ant-drawer-right .ant-drawer-section {
+  border-inline-start: 1px solid var(--ant-color-border-secondary);
+}
+
+.ant-drawer-left .ant-drawer-content,
+.ant-drawer-left .ant-drawer-section {
+  border-inline-end: 1px solid var(--ant-color-border-secondary);
+}
+
+.ant-drawer-top .ant-drawer-content,
+.ant-drawer-top .ant-drawer-section {
+  border-block-end: 1px solid var(--ant-color-border-secondary);
+}
+
+.ant-drawer-bottom .ant-drawer-content,
+.ant-drawer-bottom .ant-drawer-section {
+  border-block-start: 1px solid var(--ant-color-border-secondary);
+}
+
+/* 全局统一工作区布局底色（顶栏、标签栏、页面画布及暗色侧边栏），消除不同区域与布局模式下的背景色差。
+   Unify workspace layout surface colors across header, tab bar, page canvas, and dark sider to eliminate background seams globally. */
+.workspace-shell,
+.workspace,
+.workspace > .ant-layout,
+.workspace .ant-pro-layout-container,
+.workspace .ant-pro-layout-content,
+.workspace .ant-pro-layout-bg-list,
+.workspace-sticky-bars,
+.workspace-page {
+  background: var(--surface);
+}
+
+:root[data-theme="dark"] .workspace .ant-pro-sider,
+:root[data-theme="dark"] .workspace .ant-pro-sider .ant-layout-sider-children,
+:root[data-theme="dark"] .workspace .ant-pro-sider-menu,
+:root[data-theme="dark"] .workspace .ant-layout-header.ant-pro-layout-header {
+  background: var(--surface);
+}
+
+/* 全局统一宿主与全部插件的独立卡片、表格搜索栏与面板容器的背景色、1px 细边框与圆角。
+   Unify container background, 1px hairline border, and border-radius across all standalone cards and table search bars globally (host + all plugins). */
+.ant-pro-card:not(.ant-pro-card-ghost, .ant-pro-card-borderless, .ant-pro-card-split-vertical, .ant-pro-card-split-horizontal),
+.ant-pro-table .ant-pro-table-search:not(.ant-pro-table-search-light-filter),
+.ant-pro-table-search.resource-search:not(.ant-pro-table-search-light-filter),
+.ant-card:not(.ant-card-borderless),
+.assignment-search {
+  background: var(--ant-color-bg-container);
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: var(--ant-border-radius-lg);
+}
+
+/* 排除嵌套子卡片、抽屉内嵌表格与已自带外框的账号设置内部容器，避免双层边框。
+   Exclude nested child cards, embedded drawer tables, and inner account-settings surfaces to prevent double borders. */
+.ant-pro-card .ant-pro-card:not(.ant-pro-card-bordered, .ant-pro-card-split-vertical, .ant-pro-card-split-horizontal),
+.resource-table--embedded .resource-data .ant-pro-card,
+.account-settings-panel .account-settings-content .ant-pro-card,
+.account-settings-panel .account-settings-form-surface.ant-pro-card,
+.account-settings-panel .account-settings-mfa .ant-card {
+  border: 0;
+}
+
+.resource-table--embedded .resource-data .ant-pro-card,
+.account-settings-panel .account-settings-content .ant-pro-card,
+.account-settings-panel .account-settings-form-surface.ant-pro-card,
+.account-settings-panel .account-settings-mfa .ant-card {
+  background: transparent;
 }
 
 * {
@@ -76,6 +223,10 @@ input {
 
 .\!mt-2 {
   margin-block-start: 0.5rem !important;
+}
+
+.mb-2 {
+  margin-block-end: 0.5rem !important;
 }
 
 .mb-3 {
@@ -314,9 +465,10 @@ input {
   min-height: 44px;
 }
 
-.login-content .captcha-panel-login .captcha-answer-loading > .ant-skeleton-input,
-.login-content .captcha-panel-login .captcha-answer-loading > .ant-skeleton-button,
-.login-content .captcha-panel-login .captcha-image-refresh,
+.login-content .captcha-panel {
+  --captcha-row-height: 44px;
+}
+
 .auth-mandatory-password-dialog .ant-input-affix-wrapper,
 .auth-mandatory-password-dialog .ant-btn {
   min-height: 44px;
@@ -346,12 +498,27 @@ input {
   padding-inline: 0;
 }
 
+.login-agreements {
+  margin-block-start: var(--form-action-gap);
+}
+
+.login-agreements .ant-btn-link {
+  height: auto;
+  min-height: auto;
+  padding-inline: 0;
+}
+
 .captcha-panel {
+  --captcha-row-height: 40px;
   display: flex;
   width: 100%;
   min-width: 0;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+}
+
+.captcha-panel:not(.captcha-panel-login) {
+  margin-block-end: var(--form-item-gap);
 }
 
 .captcha-panel > * {
@@ -360,10 +527,41 @@ input {
 }
 
 .captcha-answer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 136px);
+  display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: nowrap;
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+}
+
+.captcha-answer-input,
+.captcha-answer > .ant-input,
+.captcha-panel input.ant-input.captcha-answer-input {
+  flex: 1 1 0%;
+  width: 100%;
+  min-width: 0;
+  height: var(--captcha-row-height) !important;
+  min-height: var(--captcha-row-height) !important;
+}
+
+.captcha-answer-input-slot {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.captcha-image-slot {
+  flex: 0 0 auto;
+  width: calc(var(--captcha-row-height) * 180 / 64);
+}
+
+.captcha-answer-loading .ant-skeleton-input,
+.captcha-answer-loading .ant-skeleton-button {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: var(--captcha-row-height) !important;
+  min-height: var(--captcha-row-height) !important;
+  line-height: var(--captcha-row-height) !important;
 }
 
 .login-password-captcha {
@@ -371,40 +569,27 @@ input {
   margin-block-end: var(--form-item-gap);
 }
 
-.captcha-panel-login {
-  gap: 8px;
-}
-
-.login-content .captcha-panel-login .captcha-answer {
-  width: 100%;
-  max-width: 100%;
-  align-items: center;
-}
-
-.login-content .captcha-panel-login .captcha-answer > .ant-input {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-}
-
 .captcha-image-refresh {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.login-content .captcha-panel-login .captcha-image-refresh {
   box-sizing: border-box;
-  min-height: 44px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  height: var(--captcha-row-height);
+  min-height: var(--captcha-row-height);
+  aspect-ratio: 180 / 64;
+  padding: 0;
   overflow: hidden;
-  border: 1px solid var(--ant-color-border-secondary);
+  border: 1px solid var(--ant-color-border);
   border-radius: var(--ant-border-radius);
   background: var(--ant-color-bg-container);
   line-height: 0;
+  cursor: pointer;
+  transition: border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.captcha-image-refresh:hover:not(:disabled) {
+  border-color: var(--ant-color-primary-hover);
 }
 
 .captcha-image-refresh:focus-visible {
@@ -421,34 +606,226 @@ input {
 .captcha-image-text {
   display: block;
   width: 100%;
-  height: auto;
-  max-width: 136px;
-  margin-inline: auto;
-  object-fit: contain;
+  height: 100%;
+  object-fit: cover;
 }
 
-.captcha-audio-challenge,
+.captcha-panel .ant-btn.captcha-icon-btn,
+.captcha-modal-content .ant-btn.captcha-icon-btn {
+  flex: 0 0 var(--captcha-row-height);
+  width: var(--captcha-row-height) !important;
+  min-width: var(--captcha-row-height) !important;
+  height: var(--captcha-row-height) !important;
+  min-height: var(--captcha-row-height) !important;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.captcha-panel .ant-btn.captcha-icon-btn--playing,
+.captcha-modal-content .ant-btn.captcha-icon-btn--playing {
+  color: var(--ant-color-primary);
+  border-color: var(--ant-color-primary);
+}
+
+.captcha-audio-element {
+  display: none;
+}
+
+/* 登录表单内滑块“点击完成滑动验证”单行触发按钮与“验证已通过”状态条 */
+.captcha-slider-trigger {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  height: var(--captcha-row-height);
+  min-height: var(--captcha-row-height);
+  padding: 0 12px;
+  border: 1px solid var(--ant-color-border);
+  border-radius: var(--ant-border-radius);
+  background: var(--ant-color-bg-container);
+  color: var(--ant-color-text);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+:root[data-theme="dark"] .captcha-slider-trigger:not(.captcha-slider-trigger--verified) {
+  background: #2c2c2e;
+}
+
+.captcha-slider-trigger:not(.captcha-slider-trigger--verified):hover:not(:disabled) {
+  border-color: var(--ant-color-primary-hover);
+}
+
+:root[data-theme="dark"] .captcha-slider-trigger:not(.captcha-slider-trigger--verified):hover:not(:disabled) {
+  background: #323234;
+}
+
+.captcha-slider-trigger:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 2px;
+}
+
+.captcha-slider-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.captcha-slider-trigger-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.captcha-slider-trigger-icon {
+  flex: 0 0 auto;
+  font-size: 16px;
+  color: var(--ant-color-primary);
+}
+
+.captcha-slider-trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.captcha-slider-trigger-arrow {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--ant-color-text-tertiary);
+}
+
+.captcha-slider-trigger--verified {
+  border-color: var(--ant-color-success-border);
+  background: var(--ant-color-success-bg);
+  color: var(--ant-color-success);
+  cursor: default;
+}
+
+.captcha-slider-trigger--verified .captcha-slider-trigger-icon {
+  color: var(--ant-color-success);
+}
+
+.captcha-slider-trigger-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ant-border-radius-sm, 4px);
+  background: transparent;
+  color: var(--ant-color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.captcha-slider-trigger-reset:hover:not(:disabled) {
+  background: var(--ant-color-fill-tertiary);
+  color: var(--ant-color-text);
+}
+
+/* 人机验证居中弹窗（滑块拼图 / 语音 / 图形单行弹窗） */
+.captcha-verify-modal .ant-modal-content,
+.captcha-verify-modal .ant-modal-container {
+  padding: 16px !important;
+  border-radius: 12px;
+}
+
+.captcha-modal-content {
+  --captcha-row-height: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.captcha-modal-content input.ant-input.captcha-answer-input {
+  height: var(--captcha-row-height) !important;
+  min-height: var(--captcha-row-height) !important;
+}
+
+.captcha-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.captcha-modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ant-color-text-heading);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.captcha-modal-toolbar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+
+.captcha-modal-content .ant-btn.captcha-modal-tool-btn {
+  width: 30px !important;
+  min-width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ant-color-text-secondary);
+}
+
+.captcha-modal-content .ant-btn.captcha-modal-tool-btn:hover:not(:disabled) {
+  color: var(--ant-color-text);
+}
+
+.captcha-modal-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.captcha-modal-skeleton-stage {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: 8px;
+  background: var(--ant-color-fill-tertiary);
+}
+
 .captcha-slider-challenge {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 8px;
-}
-
-.captcha-audio-player {
-  display: block;
-  width: min(100%, 420px);
-  max-width: 100%;
+  gap: 12px;
 }
 
 .captcha-slider-frame {
   position: relative;
-  width: min(100%, 440px);
+  width: 100%;
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--ant-color-border-secondary);
-  border-radius: var(--ant-border-radius);
+  border-radius: 8px;
   background: var(--ant-color-bg-layout);
+  user-select: none;
 }
 
 .captcha-slider-background,
@@ -460,6 +837,8 @@ input {
   width: 100%;
   height: 100%;
   object-fit: fill;
+  user-select: none;
+  pointer-events: none;
 }
 
 .captcha-slider-piece {
@@ -469,27 +848,110 @@ input {
   pointer-events: none;
 }
 
-.captcha-slider-label {
-  font-weight: 500;
-}
-
-.captcha-slider-range {
-  display: block;
+.captcha-slider-track {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  min-height: 32px;
-  margin: 0;
-  accent-color: var(--ant-color-primary);
+  height: 40px;
+  border: 1px solid var(--ant-color-border);
+  border-radius: 8px;
+  background: var(--ant-color-fill-quaternary);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+
+:root[data-theme="dark"] .captcha-slider-track {
+  background: #1c1c1e;
+}
+
+.captcha-slider-track-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: var(--ant-color-primary-bg);
+  pointer-events: none;
+}
+
+.captcha-slider-track.is-success {
+  border-color: var(--ant-color-success);
+}
+
+.captcha-slider-track.is-success .captcha-slider-track-fill {
+  background: var(--ant-color-success-bg);
+}
+
+.captcha-slider-track.is-error {
+  border-color: var(--ant-color-error);
+}
+
+.captcha-slider-track.is-error .captcha-slider-track-fill {
+  background: var(--ant-color-error-bg);
+}
+
+.captcha-slider-track-hint {
+  position: relative;
+  z-index: 1;
+  padding-inline: 56px 12px;
+  color: var(--ant-color-text-secondary);
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.captcha-slider-handle {
+  position: absolute;
+  z-index: 2;
+  inset-block: 0;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--ant-color-border);
+  border-radius: 7px;
+  background: var(--ant-color-bg-elevated);
+  color: var(--ant-color-text);
+  font-size: 15px;
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.captcha-slider-range:focus-visible {
-  outline: 2px solid var(--ant-color-primary);
-  outline-offset: 3px;
+.captcha-slider-handle:hover:not(:disabled),
+.captcha-slider-track.is-dragging .captcha-slider-handle {
+  background: var(--ant-color-primary);
+  border-color: var(--ant-color-primary);
+  color: #ffffff;
 }
 
-.captcha-slider-range:active {
+.captcha-slider-track.is-dragging .captcha-slider-handle {
   cursor: grabbing;
+}
+
+.captcha-slider-track.is-success .captcha-slider-handle {
+  background: var(--ant-color-success);
+  border-color: var(--ant-color-success);
+  color: #ffffff;
+  cursor: default;
+}
+
+.captcha-slider-track.is-error .captcha-slider-handle {
+  background: var(--ant-color-error);
+  border-color: var(--ant-color-error);
+  color: #ffffff;
+}
+
+.captcha-slider-handle:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: -2px;
 }
 
 .login-shell footer {
@@ -499,6 +961,20 @@ input {
   color: var(--muted);
   font-size: 12px;
   text-align: center;
+}
+
+.workspace-footer {
+  margin-block-start: 32px;
+  padding-block: 16px 4px;
+  border-block-start: 1px solid var(--ant-color-border-secondary);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.75;
+  text-align: center;
+}
+
+.workspace-footer a {
+  color: var(--ant-color-link);
 }
 
 .workspace-shell {
@@ -516,11 +992,12 @@ input {
   background: var(--surface);
 }
 
-/* Keep the collapsed toggle below menu popups and inside the narrow sider hit area. */
+/* Keep the sidebar collapse toggle at the bottom, centered on the sidebar divider in both expanded and collapsed states. */
+.workspace .ant-pro-sider-collapsed-button,
 .workspace .ant-pro-sider-collapsed-button-collapsed {
-  inset-inline-end: 0;
   inset-block-start: auto;
   inset-block-end: 16px;
+  inset-inline-end: -12px !important;
 }
 
 .workspace-loading,
@@ -528,6 +1005,12 @@ input {
   min-height: 100dvh;
   padding: 48px;
   background: var(--surface);
+}
+
+.workspace-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .workspace-page {
@@ -608,39 +1091,38 @@ input {
   gap: 24px;
 }
 
+.workbench-greeting {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+
+.workbench-greeting-avatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+}
+
+.workbench-greeting-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
 .workbench-title {
   margin: 0 !important;
+  font-size: 20px !important;
+  line-height: 1.35 !important;
 }
 
-.workbench-overview {
-  display: grid;
-  min-width: 0;
-  gap: 16px;
-}
-
-.workbench-overview-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  min-width: 0;
-  gap: 16px;
-}
-
-.workbench-overview-card {
-  min-width: 0;
-}
-
-.workbench-overview-metrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px 16px;
-}
-
-.workbench-overview-metric {
-  min-width: 0;
-}
-
-.workbench-overview-metric .ant-statistic-title {
-  min-height: 2.6em;
+.workbench-signature {
+  display: block;
+  font-size: 14px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -650,6 +1132,7 @@ input {
   gap: 16px;
   margin-block-end: 16px;
   padding: 24px;
+  border: 1px solid var(--ant-color-border-secondary);
   border-radius: var(--ant-border-radius-lg);
   background: var(--ant-color-bg-container);
   container-type: inline-size;
@@ -803,6 +1286,21 @@ input {
   white-space: nowrap;
 }
 
+.resource-table .resource-table-cell-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resource-table .resource-table-cell-ellipsis .file-preview-link > span {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
 /* Keep tree labels beside the native indentation and expand icon. */
 .resource-table .navigation-label-cell .resource-table-ellipsis {
   width: auto;
@@ -816,8 +1314,7 @@ input {
 
 .settings-responsive-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  column-gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .settings-responsive-grid .ant-input-number {
@@ -1029,10 +1526,33 @@ input {
   display: flex;
   min-width: 0;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 4px 8px;
-  padding: 8px;
+  gap: 6px 12px;
+  padding: 8px 12px;
   border-block-end: 1px solid var(--ant-color-border-secondary);
+}
+
+.editor-surface-toolbar-main {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.editor-surface-toolbar-extra {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.editor-surface-counter {
+  font-size: 12px;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .editor-surface-toolbar .ant-space {
@@ -1150,6 +1670,411 @@ textarea.editor-surface-editable {
   display: none !important;
 }
 
+.acetal-upload-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.acetal-image-upload-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1.5px dashed var(--ant-color-border);
+  border-radius: var(--ant-border-radius-lg, 8px);
+  background: var(--ant-color-fill-quaternary);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+  user-select: none;
+}
+
+.acetal-image-upload-box--square {
+  width: min(100%, 148px);
+  aspect-ratio: 1 / 1;
+}
+
+.acetal-image-upload-box--wide {
+  width: min(100%, 260px);
+  aspect-ratio: 2 / 1;
+}
+
+.acetal-image-upload-box--banner {
+  width: min(100%, 320px);
+  aspect-ratio: 16 / 9;
+}
+
+.acetal-image-upload-box--round {
+  border-radius: 50%;
+}
+
+.acetal-image-upload-box:hover:not(.is-disabled),
+.acetal-image-upload-box.is-dragging:not(.is-disabled) {
+  border-color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
+}
+
+.acetal-image-upload-box.has-preview {
+  border-style: solid;
+  background: var(--ant-color-bg-container);
+  cursor: default;
+}
+
+.acetal-image-upload-box.is-disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.acetal-image-upload-preview {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.acetal-image-upload-box--round .acetal-image-upload-preview,
+.acetal-image-upload-box--banner .acetal-image-upload-preview {
+  object-fit: cover;
+}
+
+.acetal-image-upload-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+  text-align: center;
+  color: var(--ant-color-text-secondary);
+}
+
+.acetal-upload-icon {
+  font-size: 26px;
+  color: var(--ant-color-primary);
+}
+
+.acetal-upload-title {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ant-color-text);
+}
+
+.acetal-upload-subhint {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ant-color-text-secondary);
+}
+
+.acetal-upload-ratio-tag {
+  margin: 0;
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.acetal-upload-hint {
+  font-size: 12px;
+}
+
+.acetal-image-upload-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(0, 0, 0, 0.56);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.acetal-image-upload-box:hover .acetal-image-upload-overlay,
+.acetal-image-upload-box:focus-within .acetal-image-upload-overlay {
+  opacity: 1;
+}
+
+.acetal-image-overlay-btn {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-radius: 6px;
+}
+
+.acetal-image-overlay-btn:hover {
+  background: rgba(255, 255, 255, 0.28) !important;
+}
+
+.acetal-upload-loading-mask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.acetal-file-drop-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 108px;
+  padding: 16px;
+  border: 1.5px dashed var(--ant-color-border);
+  border-radius: var(--ant-border-radius-lg, 8px);
+  background: var(--ant-color-fill-quaternary);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.acetal-file-drop-box:hover:not(.is-disabled),
+.acetal-file-drop-box.is-dragging:not(.is-disabled) {
+  border-color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
+}
+
+.acetal-file-drop-box.has-selection {
+  min-height: 76px;
+  border-style: solid;
+  background: var(--ant-color-bg-container);
+  cursor: default;
+}
+
+.acetal-file-drop-box.is-disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.acetal-file-drop-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.acetal-file-preview-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.acetal-file-preview-thumb {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid var(--ant-color-border-secondary);
+}
+
+.acetal-file-preview-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 8px;
+  background: var(--ant-color-primary-bg);
+  color: var(--ant-color-primary);
+  font-size: 22px;
+}
+
+.acetal-file-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.acetal-file-preview-name {
+  display: block;
+  max-width: 100%;
+}
+
+.acetal-file-preview-actions {
+  flex: 0 0 auto;
+}
+
+.acetal-file-drop-box--compact {
+  min-height: 76px;
+  padding: 12px 16px;
+}
+
+.acetal-file-multi-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.acetal-file-multi-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.acetal-file-multi-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-inline-end: 2px;
+}
+
+.acetal-file-multi-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: var(--ant-border-radius, 6px);
+  background: var(--ant-color-bg-container);
+}
+
+.acetal-file-multi-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 6px;
+  background: var(--ant-color-primary-bg);
+  color: var(--ant-color-primary);
+  font-size: 16px;
+}
+
+.acetal-crop-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.acetal-crop-stage {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #141414;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.acetal-crop-stage:active {
+  cursor: grabbing;
+}
+
+.acetal-crop-image {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.acetal-crop-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.58);
+  pointer-events: none;
+}
+
+.acetal-crop-frame--round {
+  border-radius: 50%;
+}
+
+.acetal-crop-grid-h,
+.acetal-crop-grid-v {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.acetal-crop-grid-h::before,
+.acetal-crop-grid-h::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.acetal-crop-grid-h::before { top: 33.333%; }
+.acetal-crop-grid-h::after { top: 66.666%; }
+
+.acetal-crop-grid-v::before,
+.acetal-crop-grid-v::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.acetal-crop-grid-v::before { left: 33.333%; }
+.acetal-crop-grid-v::after { left: 66.666%; }
+
+.acetal-crop-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.acetal-crop-zoom-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  color: var(--ant-color-text-secondary);
+}
+
+.acetal-crop-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.acetal-crop-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .branding-image-preview {
   display: block;
   width: auto;
@@ -1182,12 +2107,197 @@ textarea.editor-surface-editable {
   max-width: 100%;
 }
 
+/* 全局统一所有业务抽屉内边距、分组标题、单列 Descriptions 标签列宽、顶部页签与表单项垂直节奏（排除侧边栏导航与主题设置抽屉）。 */
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body {
+  padding: 20px 24px;
+}
+
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body h4.ant-typography,
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body h5.ant-typography {
+  margin-block: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body h4.ant-typography:last-child,
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body h5.ant-typography:last-child,
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body .user-import-mapping__heading .ant-typography,
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body .user-import-preview__summary .ant-typography {
+  margin-block-end: 0;
+}
+
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body .ant-descriptions-header {
+  margin-block-end: 10px;
+}
+
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body .ant-descriptions-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body .ant-descriptions-bordered .ant-descriptions-view > table:not(:has(.ant-descriptions-item-label:nth-of-type(2))) {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body .ant-descriptions-bordered .ant-descriptions-row:not(:has(> .ant-descriptions-item-label:nth-of-type(2))) > .ant-descriptions-item-label {
+  width: 140px;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body .ant-descriptions-bordered .ant-descriptions-item-content {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body > .ant-tabs > .ant-tabs-nav,
+.platform-form-drawer .ant-tabs > .ant-tabs-nav {
+  margin-block: -12px 16px;
+}
+
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body > .ant-tabs > .ant-tabs-nav .ant-tabs-tab,
+.platform-form-drawer .ant-tabs > .ant-tabs-nav .ant-tabs-tab {
+  padding-block: 8px 10px;
+}
+
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body .ant-form:not(.ant-pro-query-filter) .ant-form-item,
+.platform-form-drawer .ant-form-item {
+  margin-block-end: var(--form-item-gap);
+}
+
+.ant-drawer:not(:has(.ant-pro-sider)):not(.ant-pro-setting-drawer) .ant-drawer-body .ant-form:not(.ant-pro-query-filter) .ant-form-item:last-child,
+.platform-form-drawer .ant-form-item:last-child {
+  margin-block-end: 0;
+}
+
+.platform-form-drawer fieldset {
+  margin: 0;
+  padding-block-start: var(--form-item-gap);
+  border-block-start: 1px solid var(--ant-color-border-secondary);
+}
+
+.platform-form-drawer fieldset > legend {
+  float: left;
+  width: 100%;
+  margin-block-end: 12px;
+  color: var(--ant-color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.platform-form-drawer fieldset > legend + * {
+  clear: both;
+}
+
+.user-editor-tab-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-item-gap);
+  min-width: 0;
+}
+
+.user-editor-tab-pane--form {
+  gap: 0;
+}
+
+.user-editor-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: var(--ant-border-radius-lg);
+  background: var(--ant-color-fill-quaternary);
+}
+
+.user-editor-summary-title {
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.user-editor-summary-hint {
+  margin: 0 !important;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.user-editor-quota {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 575px) {
+  .user-editor-quota {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.platform-form-drawer .assignment-search {
+  gap: 12px;
+  margin-block: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: var(--ant-border-radius-lg);
+  background: var(--ant-color-fill-quaternary);
+}
+
+.platform-form-drawer .assignment-search-hint {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.platform-form-drawer .assignment-search-fields {
+  gap: 12px;
+}
+
+.platform-form-drawer .assignment-search-field {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 4px;
+}
+
+.platform-form-drawer .assignment-search-field-label {
+  padding-block-start: 0;
+  color: var(--ant-color-text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.platform-form-drawer .resource-table--embedded {
+  gap: 0;
+}
+
+.platform-form-drawer .resource-table--embedded .ant-pro-table-list-toolbar-container {
+  padding-block: 0 8px;
+}
+
+.platform-form-drawer .resource-table--embedded .ant-table-container {
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: var(--ant-border-radius-lg);
+  overflow: hidden;
+}
+
+.platform-form-drawer .resource-table--embedded .ant-table-pagination.ant-pagination {
+  margin-block: 12px 0;
+}
+
 .ant-drawer .ant-drawer-content-wrapper {
   box-sizing: border-box;
   max-width: 100vw;
 }
 
+/* 全局统一左右抽屉宽度（排除移动端侧边栏导航抽屉） */
+.ant-drawer-right .ant-drawer-content-wrapper,
+.ant-drawer-left:not(:has(.ant-pro-sider)) .ant-drawer-content-wrapper {
+  width: min(var(--platform-drawer-width), 100vw) !important;
+}
+
 .ant-drawer .ant-drawer-content,
+.ant-drawer .ant-drawer-section,
 .ant-drawer .ant-drawer-header,
 .ant-drawer .ant-drawer-header-title,
 .ant-drawer .ant-drawer-body,
@@ -1405,13 +2515,6 @@ textarea.editor-surface-editable {
   max-width: 920px;
 }
 
-/* Registration role and readiness controls use the full settings card. */
-:root .platform-form.registration-settings-form,
-:root[data-display-scale="qhd"] .platform-form.registration-settings-form,
-:root[data-display-scale="four-k"] .platform-form.registration-settings-form {
-  max-width: none;
-}
-
 :root[data-display-scale="qhd"] .login-page:not([data-has-background="true"]) .login-shell {
   max-width: 760px;
 }
@@ -1459,15 +2562,20 @@ textarea.editor-surface-editable {
   min-height: 48px;
 }
 
+:root[data-display-scale="qhd"] .login-content .captcha-panel {
+  --captcha-row-height: 48px;
+}
+
 :root[data-display-scale="qhd"] .login-content input.ant-input:not(.ant-input-affix-wrapper .ant-input),
 :root[data-display-scale="qhd"] .login-content .ant-input-number,
 :root[data-display-scale="qhd"] .login-content .ant-select-single,
-:root[data-display-scale="qhd"] .login-content .captcha-panel-login .captcha-answer-loading > .ant-skeleton-input,
-:root[data-display-scale="qhd"] .login-content .captcha-panel-login .captcha-answer-loading > .ant-skeleton-button,
-:root[data-display-scale="qhd"] .login-content .captcha-panel-login .captcha-image-refresh,
 :root[data-display-scale="qhd"] .auth-mandatory-password-dialog .ant-input-affix-wrapper,
 :root[data-display-scale="qhd"] .auth-mandatory-password-dialog .ant-btn {
   min-height: 48px;
+}
+
+:root[data-display-scale="four-k"] .login-content .captcha-panel {
+  --captcha-row-height: 50px;
 }
 
 :root[data-display-scale="four-k"] .login-content .ant-input-affix-wrapper,
@@ -1478,9 +2586,6 @@ textarea.editor-surface-editable {
 :root[data-display-scale="four-k"] .login-content input.ant-input:not(.ant-input-affix-wrapper .ant-input),
 :root[data-display-scale="four-k"] .login-content .ant-input-number,
 :root[data-display-scale="four-k"] .login-content .ant-select-single,
-:root[data-display-scale="four-k"] .login-content .captcha-panel-login .captcha-answer-loading > .ant-skeleton-input,
-:root[data-display-scale="four-k"] .login-content .captcha-panel-login .captcha-answer-loading > .ant-skeleton-button,
-:root[data-display-scale="four-k"] .login-content .captcha-panel-login .captcha-image-refresh,
 :root[data-display-scale="four-k"] .auth-mandatory-password-dialog .ant-input-affix-wrapper,
 :root[data-display-scale="four-k"] .auth-mandatory-password-dialog .ant-btn {
   min-height: 50px;
@@ -1498,19 +2603,13 @@ textarea.editor-surface-editable {
 
 :root[data-display-scale="qhd"] .workbench,
 :root[data-display-scale="qhd"] .resource-table,
-:root[data-display-scale="qhd"] .monitoring-page,
-:root[data-display-scale="qhd"] .workbench-overview,
-:root[data-display-scale="qhd"] .workbench-overview-groups,
-:root[data-display-scale="qhd"] .workbench-overview-metrics {
+:root[data-display-scale="qhd"] .monitoring-page {
   gap: 18px;
 }
 
 :root[data-display-scale="four-k"] .workbench,
 :root[data-display-scale="four-k"] .resource-table,
-:root[data-display-scale="four-k"] .monitoring-page,
-:root[data-display-scale="four-k"] .workbench-overview,
-:root[data-display-scale="four-k"] .workbench-overview-groups,
-:root[data-display-scale="four-k"] .workbench-overview-metrics {
+:root[data-display-scale="four-k"] .monitoring-page {
   gap: 20px;
 }
 
@@ -1596,8 +2695,8 @@ textarea.editor-surface-editable {
     padding: 24px 16px;
   }
 
-  .workbench-overview-metrics {
-    gap: 16px 12px;
+  .workbench-greeting {
+    gap: 14px;
   }
 
   .platform-form,
@@ -2296,20 +3395,45 @@ textarea.editor-surface-editable {
   }
 }
 
-.resource-search,
-.ant-pro-table-search,
-.assignment-search {
+/* 统一全局搜索栏的外边距与对称内边距：ProTable 会把 search.className 同时挂在外层容器和内层 QueryFilter 表单上，
+   外层清零内边距、由内层 QueryFilter 统一提供 24px 对称内边距，并清除表单项多余底边距，消除上下间距不一致。 */
+.ant-pro-table .ant-pro-table-search.ant-pro-table-search:not(.ant-pro-table-search-light-filter),
+.ant-pro-table-search.resource-search:not(.ant-pro-table-search-light-filter) {
   width: 100%;
   max-width: 100%;
-  margin-bottom: 16px;
-  padding: 16px 16px 4px;
+  margin-block: 0 16px;
+  padding: 0;
   box-sizing: border-box;
 }
 
-.resource-search .ant-form-item,
-.ant-pro-table-search .ant-form-item,
+.ant-pro-table-search .ant-pro-query-filter.ant-pro-query-filter,
+.ant-pro-table-search .ant-pro-query-filter.resource-search {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.ant-pro-table-search .ant-pro-query-filter-row {
+  row-gap: 16px;
+}
+
+.ant-pro-table-search .ant-pro-query-filter .ant-form-item,
+.resource-search .ant-form-item {
+  margin-block: 0;
+}
+
+.assignment-search {
+  width: 100%;
+  max-width: 100%;
+  margin-block: 0 16px;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
 .assignment-search-field {
-  margin-bottom: 12px;
+  margin-block: 0;
 }
 
 .resource-search .ant-input,
@@ -2325,13 +3449,93 @@ textarea.editor-surface-editable {
   max-width: 100%;
 }
 
-.resource-search .ant-select-selector,
-.ant-pro-table-search .ant-select-selector,
-.assignment-search .ant-select-selector,
-.resource-search .ant-input,
-.ant-pro-table-search .ant-input,
-.assignment-search .ant-input {
-  min-height: 32px;
+/* 全局统一常规按钮与单行输入控件高度为 --ant-control-height（标准 32px / QHD 34px / 4K 36px），
+   排除 small/large 尺寸、登录页大号控件、表格行内操作、链接/文本按钮、多行文本域及 affix-wrapper 内部 input。
+   Unify all standard buttons and single-line form controls globally to --ant-control-height,
+   while preserving small/large variants, login controls, table inline actions, link/text buttons, textareas, and inner affix inputs. */
+.ant-btn:not(.ant-btn-sm):not(.ant-btn-lg):not(.ant-btn-link):not(.ant-btn-text):not(.table-actions .ant-btn):not(.ai-chat-message-attachments .ant-btn):not(.login-content .ant-btn):not(.auth-mandatory-password-dialog .ant-btn),
+input.ant-input:not(.ant-input-sm):not(.ant-input-lg):not(.ant-input-affix-wrapper .ant-input):not(.login-content input.ant-input):not(.auth-mandatory-password-dialog input.ant-input),
+.ant-input-affix-wrapper:not(.ant-input-affix-wrapper-sm):not(.ant-input-affix-wrapper-lg):not(.ant-input-textarea-affix-wrapper):not(.login-content .ant-input-affix-wrapper):not(.auth-mandatory-password-dialog .ant-input-affix-wrapper),
+.ant-input-number:not(.ant-input-number-sm):not(.ant-input-number-lg):not(.login-content .ant-input-number):not(.auth-mandatory-password-dialog .ant-input-number),
+.ant-select-single:not(.ant-select-sm):not(.ant-select-lg):not(.login-content .ant-select-single):not(.auth-mandatory-password-dialog .ant-select-single),
+.ant-select-single:not(.ant-select-sm):not(.ant-select-lg):not(.login-content .ant-select-single):not(.auth-mandatory-password-dialog .ant-select-single) .ant-select-selector,
+.ant-picker:not(.ant-picker-small):not(.ant-picker-large):not(.login-content .ant-picker):not(.auth-mandatory-password-dialog .ant-picker) {
+  box-sizing: border-box;
+  height: var(--ant-control-height, 32px);
+  min-height: var(--ant-control-height, 32px);
+}
+
+.ant-input-affix-wrapper:not(.ant-input-affix-wrapper-sm):not(.ant-input-affix-wrapper-lg):not(.ant-input-textarea-affix-wrapper):not(.login-content .ant-input-affix-wrapper):not(.auth-mandatory-password-dialog .ant-input-affix-wrapper) {
+  align-items: center;
+}
+
+.ant-select-multiple:not(.ant-select-sm):not(.ant-select-lg),
+.ant-select-multiple:not(.ant-select-sm):not(.ant-select-lg) .ant-select-selector {
+  min-height: var(--ant-control-height, 32px);
+}
+
+/* 全局统一表单内数字输入框（含前后缀与 addon 组合）和日期选择器的宽度为 100%，与文本输入框/下拉框保持一致。 */
+.ant-form:not(.ant-form-inline) .ant-form-item-control-input-content > .ant-input-number,
+.ant-form:not(.ant-form-inline) .ant-form-item-control-input-content > .ant-input-number-affix-wrapper,
+.ant-form:not(.ant-form-inline) .ant-form-item-control-input-content > .ant-input-number-group-wrapper,
+.ant-form:not(.ant-form-inline) .ant-form-item-control-input-content > .ant-picker {
+  width: 100%;
+  max-width: 100%;
+}
+
+.ant-form:not(.ant-form-inline) .ant-form-item-control-input-content > .ant-input-number-group-wrapper .ant-input-number {
+  width: 100%;
+}
+
+/* 区分只读文本框与可编辑文本框样式：复用 Ant Design 官方 colorBgContainerDisabled / colorTextSecondary / colorBorderSecondary 语义色，
+   确保明暗主题色彩一致；取消悬停/聚焦高亮与编辑光标闪烁，同时保留文本选中与复制能力。 */
+input.ant-input[readonly]:not(:disabled),
+textarea.ant-input[readonly]:not(:disabled),
+.ant-input-affix-wrapper:not(.ant-input-affix-wrapper-disabled):has(> input.ant-input[readonly]),
+.ant-input-affix-wrapper:not(.ant-input-affix-wrapper-disabled):has(> textarea.ant-input[readonly]),
+.ant-input-textarea-affix-wrapper:not(.ant-input-affix-wrapper-disabled):has(> textarea.ant-input[readonly]),
+.ant-input-number:not(.ant-input-number-disabled):has(input.ant-input-number-input[readonly]),
+.ant-input-number-affix-wrapper:not(.ant-input-number-affix-wrapper-disabled):has(input.ant-input-number-input[readonly]) {
+  background-color: var(--ant-color-bg-container-disabled);
+  border-color: var(--ant-color-border-secondary);
+  color: var(--ant-color-text-secondary);
+}
+
+input.ant-input[readonly]:not(:disabled),
+textarea.ant-input[readonly]:not(:disabled),
+input.ant-input-number-input[readonly]:not(:disabled) {
+  color: var(--ant-color-text-secondary);
+  caret-color: transparent;
+}
+
+.ant-input-affix-wrapper:not(.ant-input-affix-wrapper-disabled) > input.ant-input[readonly],
+.ant-input-affix-wrapper:not(.ant-input-affix-wrapper-disabled) > textarea.ant-input[readonly],
+.ant-input-textarea-affix-wrapper:not(.ant-input-affix-wrapper-disabled) > textarea.ant-input[readonly],
+.ant-input-number:not(.ant-input-number-disabled) input.ant-input-number-input[readonly] {
+  background-color: transparent;
+}
+
+input.ant-input[readonly]:not(:disabled):hover,
+input.ant-input[readonly]:not(:disabled):focus,
+textarea.ant-input[readonly]:not(:disabled):hover,
+textarea.ant-input[readonly]:not(:disabled):focus,
+.ant-input-affix-wrapper:not(.ant-input-affix-wrapper-disabled):has(> input.ant-input[readonly]):hover,
+.ant-input-affix-wrapper:not(.ant-input-affix-wrapper-disabled):has(> input.ant-input[readonly]):focus-within,
+.ant-input-affix-wrapper:not(.ant-input-affix-wrapper-disabled):has(> textarea.ant-input[readonly]):hover,
+.ant-input-affix-wrapper:not(.ant-input-affix-wrapper-disabled):has(> textarea.ant-input[readonly]):focus-within,
+.ant-input-textarea-affix-wrapper:not(.ant-input-affix-wrapper-disabled):has(> textarea.ant-input[readonly]):hover,
+.ant-input-textarea-affix-wrapper:not(.ant-input-affix-wrapper-disabled):has(> textarea.ant-input[readonly]):focus-within,
+.ant-input-number:not(.ant-input-number-disabled):has(input.ant-input-number-input[readonly]):hover,
+.ant-input-number:not(.ant-input-number-disabled):has(input.ant-input-number-input[readonly]):focus-within,
+.ant-input-number-affix-wrapper:not(.ant-input-number-affix-wrapper-disabled):has(input.ant-input-number-input[readonly]):hover,
+.ant-input-number-affix-wrapper:not(.ant-input-number-affix-wrapper-disabled):has(input.ant-input-number-input[readonly]):focus-within {
+  background-color: var(--ant-color-bg-container-disabled);
+  border-color: var(--ant-color-border-secondary);
+  box-shadow: none;
+}
+
+.ant-input-number:not(.ant-input-number-disabled):has(input.ant-input-number-input[readonly]) .ant-input-number-handler-wrap {
+  display: none;
 }
 
 .resource-table,
@@ -2342,3 +3546,1286 @@ textarea.editor-surface-editable {
   min-width: 0;
 }
 
+
+/* 顶部栏面包屑与下方多标签页切换栏样式 */
+:root {
+  --workspace-bar-height: 40px;
+  --workspace-nav-card-height: 40px;
+  --workspace-tab-active-bg: #ffffff;
+}
+
+:root[data-theme="dark"] {
+  --workspace-tab-active-bg: var(--panel);
+}
+
+:root[data-theme="dark"] .workspace .ant-pro-sider-menu .ant-menu-item-selected {
+  background: var(--panel) !important;
+  border-color: var(--ant-color-border-secondary);
+}
+
+.workspace .ant-pro-layout-content {
+  padding: 0 !important;
+}
+
+/* 移除 ProLayout 自带的 colorSplit 右侧边线，统一由 sider-children 绘制单条 1px 细线，避免与顶栏/标签栏交界处出现双线与色差。
+   Remove ProLayout's built-in colorSplit right border so sider-children renders a single 1px hairline consistent with the header and tab bar. */
+.workspace .ant-pro-sider {
+  border-inline-end: 0 !important;
+}
+
+.workspace .ant-pro-sider .ant-layout-sider-children {
+  padding-block: 0 !important;
+  padding-inline: 0 !important;
+  border-inline-end: 1px solid var(--ant-color-border-secondary);
+}
+
+.workspace .ant-pro-sider .ant-layout-sider-children > div:has(> .ant-pro-sider-menu) {
+  padding: 4px 8px 8px;
+}
+
+.workspace .ant-pro-sider.ant-layout-sider-collapsed .ant-layout-sider-children > div:has(> .ant-pro-sider-menu) {
+  padding: 4px 4px 8px;
+}
+
+.workspace .ant-pro-sider-menu {
+  padding-block: 0 !important;
+  margin-block: 0 !important;
+}
+
+.workspace .ant-pro-sider-menu .ant-menu-item,
+.workspace .ant-pro-sider-menu .ant-menu-submenu-title {
+  height: var(--workspace-nav-card-height) !important;
+  line-height: calc(var(--workspace-nav-card-height) - 2px) !important;
+  border: 1px solid transparent;
+  border-radius: var(--ant-border-radius, 6px) !important;
+  margin-block: 4px !important;
+}
+
+/* 保持与原生 Ant Design 一致的子菜单间距，避免父子级与同级之间出现割裂感 */
+.workspace .ant-pro-sider-menu .ant-menu-sub {
+  padding-block: 0 !important;
+}
+
+.workspace .ant-pro-sider-menu .ant-pro-base-menu-inline-item-title {
+  height: 100%;
+}
+
+.workspace .ant-pro-sider-menu.ant-menu-inline-collapsed {
+  width: 100% !important;
+}
+
+.workspace .ant-pro-sider-menu.ant-menu-inline-collapsed > .ant-menu-item,
+.workspace .ant-pro-sider-menu.ant-menu-inline-collapsed > .ant-menu-submenu > .ant-menu-submenu-title {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: var(--workspace-nav-card-height) !important;
+  height: var(--workspace-nav-card-height) !important;
+  margin-inline: auto !important;
+  padding-inline: 0 !important;
+}
+
+.workspace .ant-pro-sider-menu.ant-menu-inline-collapsed > .ant-menu-item > .ant-menu-title-content,
+.workspace .ant-pro-sider-menu.ant-menu-inline-collapsed > .ant-menu-submenu > .ant-menu-submenu-title > .ant-menu-title-content {
+  display: flex !important;
+  flex: 1 1 100% !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  opacity: 1 !important;
+}
+
+.workspace .ant-pro-sider-menu.ant-menu-inline-collapsed .ant-pro-base-menu-inline-item-title-collapsed {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  gap: 0 !important;
+}
+
+.workspace .ant-pro-sider-menu.ant-menu-inline-collapsed .ant-pro-base-menu-inline-item-text-has-icon {
+  display: none !important;
+}
+
+.workspace .ant-pro-sider-menu.ant-menu-inline-collapsed .ant-pro-base-menu-inline-item-icon,
+.workspace .ant-pro-sider-menu.ant-menu-inline-collapsed .ant-menu-item-icon,
+.workspace .ant-pro-sider-menu.ant-menu-inline-collapsed .anticon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  line-height: 1 !important;
+}
+
+.ant-menu-submenu-popup .ant-menu-vertical .ant-menu-item,
+.ant-menu-submenu-popup .ant-menu-vertical .ant-menu-submenu-title {
+  height: var(--workspace-nav-card-height) !important;
+  line-height: var(--workspace-nav-card-height) !important;
+  border-radius: var(--ant-border-radius, 6px) !important;
+  margin-block: 4px !important;
+}
+
+.workspace .ant-pro-sider-menu > .ant-menu-submenu:first-child > .ant-menu-submenu-title,
+.workspace .ant-pro-sider-menu > .ant-menu-item:first-child {
+  margin-block-start: 0 !important;
+}
+
+.workspace .ant-pro-sider-logo {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--workspace-bar-height) !important;
+  min-height: var(--workspace-bar-height) !important;
+  flex: 0 0 var(--workspace-bar-height);
+  margin: 0 !important;
+  padding-block: 0 !important;
+  padding-inline: 16px !important;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  border-block-end: 1px solid var(--ant-color-border-secondary);
+}
+
+.workspace .ant-pro-sider-logo.ant-pro-sider-logo-collapsed {
+  justify-content: center;
+  padding: 0 !important;
+}
+
+.workspace .ant-pro-sider-logo > a {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.workspace .ant-pro-sider-logo.ant-pro-sider-logo-collapsed > a {
+  justify-content: center;
+}
+
+/* 修复 @ant-design/pro-components 的 proLayoutTitleHide 误用 antBadgeLoadingCircle 关键帧名，
+   导致与 AntD Badge 旋转动画重名、侧边栏展开/收缩时 Logo 与标题异常旋转的问题。 */
+.workspace .ant-pro-sider-logo,
+.workspace .ant-pro-sider-logo > a,
+.workspace .ant-pro-sider-logo > a > h1,
+.workspace .ant-pro-sider-logo .workspace-brand-icon,
+.workspace .ant-pro-sider-logo img,
+.workspace .ant-pro-sider-footer {
+  animation: none !important;
+  animation-name: none !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+.workspace .ant-pro-sider-logo h1 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace .ant-pro-sider-logo > a > h1:only-child {
+  margin-inline-start: 0 !important;
+}
+
+.workspace .ant-pro-sider-menu:not(.ant-menu-inline-collapsed) .ant-menu-title-content,
+.workspace .ant-pro-sider-menu:not(.ant-menu-inline-collapsed) .ant-menu-title-content > a,
+.workspace .ant-pro-sider-menu:not(.ant-menu-inline-collapsed) .ant-pro-base-menu-inline-item-text {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace .ant-pro-sider-menu:not(.ant-menu-inline-collapsed) .ant-pro-base-menu-inline-item-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.workspace .ant-pro-sider-menu:not(.ant-menu-inline-collapsed) .ant-pro-base-menu-inline-item-text {
+  flex: 1 1 auto;
+}
+
+.workspace .ant-layout-header.ant-pro-layout-header {
+  height: var(--workspace-bar-height) !important;
+  line-height: var(--workspace-bar-height) !important;
+  padding-inline: 0 !important;
+  border-block-end: 1px solid var(--ant-color-border-secondary) !important;
+}
+
+.workspace-sticky-bars {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  width: 100%;
+  background: var(--surface);
+}
+
+.workspace-top-header {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: var(--workspace-bar-height) !important;
+  min-height: var(--workspace-bar-height) !important;
+  padding-block: 0;
+  padding-inline: 16px 12px;
+  background: transparent;
+  border-block-end: 1px solid var(--ant-color-border-secondary);
+}
+
+.workspace-header-content {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+}
+
+.workspace-header-breadcrumb {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.workspace-header-breadcrumb ol {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+}
+
+.workspace-header-breadcrumb li {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-header-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+
+.workspace-header-actions .ant-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.workspace-header-actions .pro-account-trigger {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 8px;
+}
+
+.workspace-tab-bar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: var(--workspace-bar-height) !important;
+  min-height: var(--workspace-bar-height) !important;
+  padding-block: 0;
+  padding-inline: 16px 0;
+  background: transparent;
+  border-block-end: 1px solid var(--ant-color-border-secondary);
+  line-height: 1;
+}
+
+.workspace-tab-bar--overflow {
+  gap: 0;
+  padding-inline: 0;
+}
+
+.workspace-tab-bar--overflow .workspace-tab-list {
+  padding-inline: 12px;
+}
+
+.workspace-tab-scroll-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ant-color-text);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.workspace-tab-scroll-btn--left {
+  border-inline-end: 1px solid var(--ant-color-border-secondary);
+}
+
+.workspace-tab-scroll-btn--right {
+  border-inline-start: 1px solid var(--ant-color-border-secondary);
+}
+
+.workspace-tab-scroll-btn:hover:not(:disabled) {
+  background: var(--ant-color-fill-tertiary);
+  color: var(--ant-color-text);
+}
+
+.workspace-tab-scroll-btn:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: -2px;
+}
+
+.workspace-tab-scroll-btn:disabled {
+  color: var(--ant-color-text-quaternary);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.workspace-tab-list {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.workspace-tab-list::-webkit-scrollbar {
+  display: none;
+}
+
+.workspace-tab-item {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: calc(var(--workspace-bar-height) - 4px);
+  max-width: 180px;
+  margin: 0;
+  padding: 0 12px 3px;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--ant-color-text-secondary);
+  font-size: 13px;
+  line-height: 16px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.workspace-tab-item:hover {
+  background: var(--ant-color-fill-tertiary);
+  color: var(--ant-color-text);
+}
+
+.workspace-tab-item:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: -2px;
+}
+
+.workspace-tab-item--active {
+  z-index: 1;
+  background: var(--workspace-tab-active-bg);
+  color: var(--ant-color-text);
+  font-weight: 500;
+}
+
+.workspace-tab-item--active:hover {
+  background: var(--workspace-tab-active-bg);
+  color: var(--ant-color-text);
+}
+
+.workspace-tab-item--active::before,
+.workspace-tab-item--active::after {
+  position: absolute;
+  inset-block-end: 0;
+  width: 10px;
+  height: 10px;
+  content: "";
+  pointer-events: none;
+}
+
+.workspace-tab-item--active::before {
+  inset-inline-start: -10px;
+  background: radial-gradient(circle at 0 0, transparent 10px, var(--workspace-tab-active-bg) 10.5px);
+}
+
+.workspace-tab-item--active::after {
+  inset-inline-end: -10px;
+  background: radial-gradient(circle at 100% 0, transparent 10px, var(--workspace-tab-active-bg) 10.5px);
+}
+
+.workspace-tab-item--dragging {
+  cursor: grabbing;
+  opacity: 0.45;
+}
+
+.workspace-tab-item--drop-before::before,
+.workspace-tab-item--drop-after::after {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 50%;
+  inset-block-end: auto;
+  width: 2px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--ant-color-primary);
+  content: "";
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.workspace-tab-item--drop-before::before {
+  inset-inline-start: -3px;
+}
+
+.workspace-tab-item--drop-after::after {
+  inset-inline-end: -3px;
+}
+
+.workspace-tab-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 16px;
+}
+
+.workspace-tab-pin {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0.65;
+}
+
+.workspace-tab-pin-btn {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.workspace-tab-pin-btn:hover {
+  background: var(--ant-color-fill-secondary);
+  opacity: 1;
+}
+
+.workspace-tab-context-menu .ant-dropdown-menu {
+  min-width: 184px;
+  padding: 6px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 10px;
+}
+
+.workspace-tab-context-menu .ant-dropdown-menu-item {
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.workspace-tab-context-menu .ant-dropdown-menu-item .ant-dropdown-menu-item-icon {
+  margin-inline-end: 0;
+  font-size: 14px;
+}
+
+.workspace-tab-context-menu .ant-dropdown-menu-item-divider {
+  margin: 5px -6px;
+}
+
+.workspace-shell--maximized .ant-pro-sider,
+.workspace-shell--maximized .ant-pro-sider-fixed-stuff,
+.workspace-shell--maximized .ant-layout-sider,
+.workspace-shell--maximized .workspace > .ant-layout > div:not(.ant-pro-layout-container),
+.workspace-shell--maximized .ant-pro-layout-header,
+.workspace-shell--maximized .workspace-top-header {
+  display: none !important;
+}
+
+.workspace-shell--maximized .workspace-sticky-bars {
+  inset-block-start: 0;
+}
+
+.workspace-tab-close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 10px;
+  line-height: 1;
+  opacity: 0.65;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.workspace-tab-close:hover {
+  background: var(--ant-color-fill-secondary);
+  opacity: 1;
+}
+
+.workspace-tab-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  margin: 0;
+  padding-inline: 8px 12px;
+  border-inline-start: 1px solid var(--ant-color-border-secondary);
+}
+
+.workspace-tab-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--ant-color-text);
+}
+
+.workspace-tab-action-btn:hover {
+  color: var(--ant-color-text);
+}
+
+.workspace-tab-action-btn .ant-btn-icon,
+.workspace-tab-bar .anticon,
+.workspace-top-header .anticon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.workspace-tab-bar .anticon svg,
+.workspace-top-header .anticon svg {
+  display: block;
+}
+
+/* 统一收敛 PageContainer 标题区与正文的上下间距，覆盖 ProComponents 运行时 CSS-in-JS 样式，消除标题与顶部页签（Tabs）之间叠加的过大空白。 */
+.workspace-page .ant-pro-page-container-warp-page-header {
+  padding-block: 16px 10px !important;
+}
+
+.workspace-page .ant-pro-page-container-warp-page-header .ant-page-header-heading {
+  padding-block-start: 0 !important;
+}
+
+.workspace-page .ant-pro-page-container-warp-page-header .ant-page-header-heading-left {
+  margin-block: 0 !important;
+}
+
+.workspace-page .ant-pro-page-container-children-container {
+  padding-block: 0 24px !important;
+}
+
+.workspace-page .ant-pro-page-container-children-container > .ant-tabs > .ant-tabs-nav,
+.workspace-page .ant-pro-page-container-children-container > .authentication-security-workspace > .ant-tabs > .ant-tabs-nav {
+  margin-block: -8px 16px !important;
+}
+
+.workspace-page .ant-pro-page-container-children-container > .ant-tabs > .ant-tabs-nav .ant-tabs-tab,
+.workspace-page .ant-pro-page-container-children-container > .authentication-security-workspace > .ant-tabs > .ant-tabs-nav .ant-tabs-tab {
+  padding-block: 6px 10px !important;
+}
+
+/* 桌面端将工作区外壳锁定为 100dvh，防止 ProLayout 外层容器撑出整页假滚动条；顶部栏与多标签栏固定吸顶不随正文滚动，仅正文区按需内部滚动。 */
+@media (min-width: 768px) {
+  html:has(.workspace-shell),
+  body:has(.workspace-shell) {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .workspace-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .workspace-shell .workspace,
+  .workspace-shell .workspace > .ant-layout {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0 !important;
+    overflow: hidden;
+  }
+
+  .workspace-shell .workspace .ant-pro-layout-container {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    min-width: 0;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0 !important;
+    overflow: hidden;
+  }
+
+  .workspace-shell .workspace .ant-pro-layout-content,
+  .workspace-shell .workspace-main {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .workspace-shell .workspace-sticky-bars {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 20;
+    flex: 0 0 auto;
+  }
+
+  .workspace-shell .workspace-main > .ant-alert {
+    flex: 0 0 auto;
+  }
+
+  .workspace-role-preview-banner {
+    margin: 12px 24px 0 !important;
+  }
+
+  .workspace-shell .workspace-page {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+    scrollbar-width: thin;
+  }
+
+  .workspace-shell .workspace-page::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .workspace-shell .workspace-page::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .workspace-shell .workspace-page::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    background-clip: content-box;
+    border: 2px solid transparent;
+    border-radius: 999px;
+  }
+}
+
+@media (max-width: 767px) {
+  .workspace-sticky-bars {
+    inset-block-start: var(--workspace-bar-height);
+  }
+
+  .workspace-tab-bar {
+    padding-inline: 12px 0;
+  }
+
+  .workspace-tab-actions {
+    padding-inline: 6px 8px;
+  }
+
+  .workspace-tab-item {
+    max-width: 140px;
+    padding-inline: 8px;
+  }
+
+  .workspace-role-preview-banner {
+    margin: 12px 16px 0 !important;
+  }
+}
+
+/* 顶栏全局搜索触发胶囊与命令面板弹窗样式（亮色 / 暗色主题对齐无外阴影细边框规范） */
+.workspace-global-search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 200px;
+  height: 30px;
+  padding: 0 8px 0 12px;
+  margin-inline-end: 4px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 9999px;
+  background: var(--ant-color-fill-tertiary);
+  color: var(--ant-color-text-secondary);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+@media (max-width: 1024px) {
+  .workspace-global-search-trigger {
+    min-width: 156px;
+  }
+}
+
+:root[data-display-scale="qhd"] .workspace-global-search-trigger {
+  min-width: 220px;
+}
+
+:root[data-display-scale="four-k"] .workspace-global-search-trigger {
+  min-width: 240px;
+}
+
+.workspace-global-search-trigger:hover {
+  background: var(--ant-color-fill-secondary);
+  border-color: var(--ant-color-border);
+  color: var(--ant-color-text);
+}
+
+.workspace-global-search-trigger:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 2px;
+}
+
+.workspace-global-search-trigger-icon {
+  font-size: 13px;
+  color: var(--ant-color-text-tertiary);
+}
+
+.workspace-global-search-trigger:hover .workspace-global-search-trigger-icon {
+  color: var(--ant-color-text-secondary);
+}
+
+.workspace-global-search-trigger-label {
+  white-space: nowrap;
+}
+
+.workspace-global-search-trigger-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  margin-inline-start: auto;
+  padding: 0 7px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 9999px;
+  background: var(--ant-color-bg-container);
+  color: var(--ant-color-text-tertiary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+:root[data-theme="dark"] .workspace-global-search-trigger {
+  background: #28282a;
+  border-color: var(--ant-color-border);
+}
+
+:root[data-theme="dark"] .workspace-global-search-trigger:hover {
+  background: #303032;
+  border-color: var(--ant-color-border);
+}
+
+:root[data-theme="dark"] .workspace-global-search-trigger-kbd {
+  background: #1c1c1e;
+  border-color: var(--ant-color-border-secondary);
+}
+
+.workspace-global-search-modal .ant-modal-content,
+.workspace-global-search-modal .ant-modal-container {
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+:root[data-theme="dark"] .workspace-global-search-modal .ant-modal-content,
+:root[data-theme="dark"] .workspace-global-search-modal .ant-modal-container {
+  border-color: var(--ant-color-border);
+}
+
+:root[data-theme="dark"] .workspace-global-search-header,
+:root[data-theme="dark"] .workspace-global-search-footer {
+  border-color: var(--ant-color-border-secondary);
+}
+
+.workspace-global-search-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: var(--ant-color-bg-elevated);
+  color: var(--ant-color-text);
+}
+
+.workspace-global-search-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 14px 0 16px;
+  border-block-end: 1px solid var(--ant-color-border-secondary);
+}
+
+.workspace-global-search-input-icon {
+  flex: 0 0 auto;
+  font-size: 15px;
+  color: var(--ant-color-text-tertiary);
+}
+
+.workspace-global-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ant-color-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.workspace-global-search-input::placeholder {
+  color: var(--ant-color-text-placeholder);
+}
+
+.workspace-global-search-close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ant-color-text-tertiary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.workspace-global-search-close:hover {
+  background: var(--ant-color-fill-tertiary);
+  color: var(--ant-color-text);
+}
+
+.workspace-global-search-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 210px;
+  max-height: min(380px, 52dvh);
+  overflow-y: auto;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+  scrollbar-width: thin;
+}
+
+.workspace-global-search-empty {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 210px;
+  padding: 24px 16px;
+  color: var(--ant-color-text-tertiary);
+  font-size: 13px;
+  user-select: none;
+}
+
+.workspace-global-search-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 12px;
+}
+
+.workspace-global-search-section-title {
+  padding: 2px 8px 6px;
+  color: var(--ant-color-text-tertiary);
+  font-size: 12px;
+  font-weight: 500;
+  user-select: none;
+}
+
+.workspace-global-search-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--ant-color-fill-quaternary);
+  color: var(--ant-color-text);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.workspace-global-search-item--active {
+  background: var(--ant-color-primary);
+  border-color: var(--ant-color-primary);
+  color: var(--ant-color-text-light-solid);
+}
+
+:root[data-theme="dark"] .workspace-global-search-item {
+  background: transparent;
+}
+
+:root[data-theme="dark"] .workspace-global-search-item--active {
+  background: #323234;
+  border-color: var(--ant-color-border);
+  color: var(--ant-color-text);
+}
+
+.workspace-global-search-item-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  opacity: 0.9;
+}
+
+.workspace-global-search-item-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.workspace-global-search-item-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.workspace-global-search-item-group {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ant-color-text-tertiary);
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.workspace-global-search-item--active .workspace-global-search-item-group {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+:root[data-theme="dark"] .workspace-global-search-item--active .workspace-global-search-item-group {
+  color: var(--ant-color-text-secondary);
+}
+
+.workspace-global-search-item-enter {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+:root[data-theme="dark"] .workspace-global-search-item--active .workspace-global-search-item-enter {
+  color: var(--ant-color-text-secondary);
+}
+
+.workspace-global-search-item-remove {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ant-color-text-tertiary);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.workspace-global-search-item-remove:hover {
+  background: var(--ant-color-fill-secondary);
+  color: var(--ant-color-text);
+}
+
+.workspace-global-search-item--active .workspace-global-search-item-remove {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.workspace-global-search-item--active .workspace-global-search-item-remove:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .workspace-global-search-item--active .workspace-global-search-item-remove {
+  color: var(--ant-color-text-tertiary);
+}
+
+:root[data-theme="dark"] .workspace-global-search-item--active .workspace-global-search-item-remove:hover {
+  background: var(--ant-color-fill-secondary);
+  color: var(--ant-color-text);
+}
+
+.workspace-global-search-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 10px 16px;
+  border-block-start: 1px solid var(--ant-color-border-secondary);
+  color: var(--ant-color-text-tertiary);
+  font-size: 12px;
+  line-height: 1;
+  user-select: none;
+}
+
+.workspace-global-search-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.workspace-global-search-hint kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 4px;
+  background: var(--ant-color-fill-quaternary);
+  color: var(--ant-color-text-secondary);
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1;
+}
+
+/* 缺省页内容区上下左右居中布局及明暗主题自适应样式 */
+.workspace-page--status {
+  display: flex;
+  flex-direction: column;
+}
+
+.workspace-page--status .ant-pro-grid-content,
+.workspace-page--status .ant-pro-grid-content-children,
+.workspace-page--status .ant-pro-page-container-children-container,
+.workspace-page--status .ant-pro-page-container-children-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100%;
+}
+
+.workspace-page--status .ant-pro-page-container-children-container {
+  padding-block: 24px !important;
+}
+
+@media (max-width: 767px) {
+  .workspace-page--status {
+    min-height: calc(100dvh - var(--workspace-bar-height) * 2);
+  }
+}
+
+.status-page {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 100%;
+  padding: 24px 16px;
+}
+
+.status-page-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 440px;
+  text-align: center;
+}
+
+.status-page-illustration {
+  display: block;
+  width: 160px;
+  height: 120px;
+  margin-block-end: 16px;
+}
+
+.status-art-backdrop {
+  fill: var(--ant-color-fill-tertiary);
+}
+
+.status-art-surface {
+  fill: var(--ant-color-bg-container);
+}
+
+.status-art-stroke {
+  stroke: var(--ant-color-border);
+}
+
+.status-art-muted-dot {
+  fill: var(--ant-color-text-quaternary);
+}
+
+.status-art-accent-primary-fill {
+  fill: var(--ant-color-primary-bg);
+}
+
+.status-art-accent-primary-stroke {
+  stroke: var(--ant-color-primary);
+}
+
+.status-art-accent-primary-dot {
+  fill: var(--ant-color-primary);
+}
+
+.status-art-accent-warning-fill {
+  fill: var(--ant-color-warning-bg);
+}
+
+.status-art-accent-warning-stroke {
+  stroke: var(--ant-color-warning);
+}
+
+.status-art-accent-warning-dot {
+  fill: var(--ant-color-warning);
+}
+
+.status-art-accent-error-fill {
+  fill: var(--ant-color-error-bg);
+}
+
+.status-art-accent-error-stroke {
+  stroke: var(--ant-color-error);
+}
+
+.status-art-accent-error-dot {
+  fill: var(--ant-color-error);
+}
+
+:root[data-theme="dark"] .status-art-backdrop {
+  fill: #242426;
+}
+
+:root[data-theme="dark"] .status-art-surface {
+  fill: #2c2c2e;
+}
+
+:root[data-theme="dark"] .status-art-stroke {
+  stroke: #3a3a3c;
+}
+
+.status-page-code {
+  margin-block-end: 6px;
+  color: var(--ant-color-text);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-page-title {
+  margin: 0 0 8px !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+}
+
+.status-page-subtitle {
+  margin: 0 0 24px !important;
+  max-width: 380px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.status-page-extra {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status-page-actions {
+  justify-content: center;
+}
+
+.status-page-detail {
+  width: 100%;
+  margin-block-start: 20px;
+  text-align: start;
+}
+
+/* 隐藏 SettingDrawer 右侧悬浮外挂按钮，统一由顶栏设置图标触发 */
+.ant-pro-setting-drawer-handle {
+  display: none !important;
+}
+
+.ant-pro-setting-drawer-block-checkbox-item {
+  border: 1px solid var(--ant-color-border);
+}
+
+body.colorWeak {
+  filter: invert(80%);
+}

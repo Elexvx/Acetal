@@ -25,25 +25,25 @@ export const LOCAL_PIN_RELATIVE_PATH = ".runtime/local-runtime.json";
 export const LOCAL_INVENTORY_RELATIVE_PATH = ".runtime/local-plugin-inventory.json";
 
 export const PINNED_CONFIG_KEYS = Object.freeze([
-  "LUMIRA_DB_URL",
-  "LUMIRA_DB_USER",
-  "LUMIRA_DB_PASSWORD",
-  "LUMIRA_BOOTSTRAP_PASSWORD",
-  "LUMIRA_BOOTSTRAP_USERNAME",
-  "LUMIRA_SECRET_KEYS",
-  "LUMIRA_SECRET_ACTIVE_KEY",
-  "LUMIRA_FILES_LOCAL_ROOT",
-  "LUMIRA_PLUGINS_PATH",
-  "LUMIRA_PORT",
-  "LUMIRA_BIND",
-  "LUMIRA_COOKIE_SECURE",
-  "LUMIRA_BACKEND_BASE_URL",
-  "LUMIRA_API_ORIGIN",
-  "LUMIRA_OFFICE_WORKER_URL",
-  "LUMIRA_OFFICE_WORKER_TOKEN",
-  "LUMIRA_LOCAL_RUNTIME_PIN_VERSION",
+  "ACETAL_DB_URL",
+  "ACETAL_DB_USER",
+  "ACETAL_DB_PASSWORD",
+  "ACETAL_BOOTSTRAP_PASSWORD",
+  "ACETAL_BOOTSTRAP_USERNAME",
+  "ACETAL_SECRET_KEYS",
+  "ACETAL_SECRET_ACTIVE_KEY",
+  "ACETAL_FILES_LOCAL_ROOT",
+  "ACETAL_PLUGINS_PATH",
+  "ACETAL_PORT",
+  "ACETAL_BIND",
+  "ACETAL_COOKIE_SECURE",
+  "ACETAL_BACKEND_BASE_URL",
+  "ACETAL_API_ORIGIN",
+  "ACETAL_OFFICE_WORKER_URL",
+  "ACETAL_OFFICE_WORKER_TOKEN",
+  "ACETAL_LOCAL_RUNTIME_PIN_VERSION",
   "PSQL_BIN",
-  "LUMIRA_PSQL_DOCKER_CONTAINER",
+  "ACETAL_PSQL_DOCKER_CONTAINER",
   "SPRING_FLYWAY_ENABLED",
   "SPRING_FLYWAY_VALIDATE_ON_MIGRATE",
   "SPRING_FLYWAY_BASELINE_ON_MIGRATE",
@@ -51,30 +51,30 @@ export const PINNED_CONFIG_KEYS = Object.freeze([
 ]);
 
 const REQUIRED_PINNED_CONFIG_KEYS = Object.freeze([
-  "LUMIRA_DB_URL",
-  "LUMIRA_DB_USER",
-  "LUMIRA_DB_PASSWORD",
-  "LUMIRA_FILES_LOCAL_ROOT",
-  "LUMIRA_PLUGINS_PATH",
-  "LUMIRA_API_ORIGIN",
+  "ACETAL_DB_URL",
+  "ACETAL_DB_USER",
+  "ACETAL_DB_PASSWORD",
+  "ACETAL_FILES_LOCAL_ROOT",
+  "ACETAL_PLUGINS_PATH",
+  "ACETAL_API_ORIGIN",
 ]);
 
 const SECRET_CONFIG_KEYS = new Set([
-  "LUMIRA_DB_PASSWORD",
-  "LUMIRA_BOOTSTRAP_PASSWORD",
-  "LUMIRA_SECRET_KEYS",
-  "LUMIRA_OFFICE_WORKER_TOKEN",
+  "ACETAL_DB_PASSWORD",
+  "ACETAL_BOOTSTRAP_PASSWORD",
+  "ACETAL_SECRET_KEYS",
+  "ACETAL_OFFICE_WORKER_TOKEN",
 ]);
-const WEB_PUBLIC_ENV_KEYS = new Set(["LUMIRA_API_ORIGIN", "LUMIRA_COOKIE_SECURE"]);
+const WEB_PUBLIC_ENV_KEYS = new Set(["ACETAL_API_ORIGIN", "ACETAL_COOKIE_SECURE"]);
 const WEB_SECRET_ENV_KEY = /(?:^|_)(?:SECRET|SECRETS|PASSWORD|PASSWD|TOKEN|CREDENTIALS?|API_KEY|ACCESS_KEY|PRIVATE_KEY)(?:_|$)/i;
 
 const ADOPTABLE_ENV_KEYS = new Set(PINNED_CONFIG_KEYS);
 const JVM_OPTION_ENV_KEYS = new Set(["JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS", "_JAVA_OPTIONS"]);
 const CONFIG_ONLY_KEYS = new Set([
-  "LUMIRA_API_ORIGIN",
-  "LUMIRA_LOCAL_RUNTIME_PIN_VERSION",
+  "ACETAL_API_ORIGIN",
+  "ACETAL_LOCAL_RUNTIME_PIN_VERSION",
   "PSQL_BIN",
-  "LUMIRA_PSQL_DOCKER_CONTAINER",
+  "ACETAL_PSQL_DOCKER_CONTAINER",
 ]);
 const SPRING_ENV_OVERRIDES = Object.freeze([
   "SPRING_DATASOURCE_URL",
@@ -340,30 +340,30 @@ export function validatePinnedConfig(root, config) {
     );
   if (
     Object.hasOwn(config, "SPRING_FLYWAY_BASELINE_VERSION") &&
-    String(config.SPRING_FLYWAY_BASELINE_VERSION) !== "52"
+    String(config.SPRING_FLYWAY_BASELINE_VERSION) !== "1"
   )
     throw new LocalRuntimeConfigError(
-      "Pinned local runtime must use the B52 Flyway baseline version.",
+      "Pinned local runtime must use the main (version 1) Flyway baseline version.",
       "INVALID_FLYWAY_CONFIG",
     );
   const hasPsqlBinary = typeof config.PSQL_BIN === "string" && config.PSQL_BIN.trim() !== "";
-  const hasPsqlContainer = typeof config.LUMIRA_PSQL_DOCKER_CONTAINER === "string" && config.LUMIRA_PSQL_DOCKER_CONTAINER.trim() !== "";
+  const hasPsqlContainer = typeof config.ACETAL_PSQL_DOCKER_CONTAINER === "string" && config.ACETAL_PSQL_DOCKER_CONTAINER.trim() !== "";
   if (hasPsqlBinary === hasPsqlContainer)
     throw new LocalRuntimeConfigError(
-      "Pinned local runtime requires exactly one canonical PSQL_BIN or LUMIRA_PSQL_DOCKER_CONTAINER setting.",
+      "Pinned local runtime requires exactly one canonical PSQL_BIN or ACETAL_PSQL_DOCKER_CONTAINER setting.",
       "INVALID_PSQL_TOOL_CONFIG",
     );
-  const database = describeDatabaseTarget(config.LUMIRA_DB_URL, config.LUMIRA_DB_USER);
-  const files = resolveWorkspaceDirectory(root, config.LUMIRA_FILES_LOCAL_ROOT, "LUMIRA_FILES_LOCAL_ROOT");
-  const plugins = resolveWorkspaceDirectory(root, config.LUMIRA_PLUGINS_PATH, "LUMIRA_PLUGINS_PATH");
-  const officeUrl = String(config.LUMIRA_OFFICE_WORKER_URL ?? "").trim();
-  const officeToken = String(config.LUMIRA_OFFICE_WORKER_TOKEN ?? "").trim();
+  const database = describeDatabaseTarget(config.ACETAL_DB_URL, config.ACETAL_DB_USER);
+  const files = resolveWorkspaceDirectory(root, config.ACETAL_FILES_LOCAL_ROOT, "ACETAL_FILES_LOCAL_ROOT");
+  const plugins = resolveWorkspaceDirectory(root, config.ACETAL_PLUGINS_PATH, "ACETAL_PLUGINS_PATH");
+  const officeUrl = String(config.ACETAL_OFFICE_WORKER_URL ?? "").trim();
+  const officeToken = String(config.ACETAL_OFFICE_WORKER_TOKEN ?? "").trim();
   if (Boolean(officeUrl) !== Boolean(officeToken))
     throw new LocalRuntimeConfigError(
       "Pinned Office worker URL and token must either both be set or both be unset.",
       "INVALID_OFFICE_WORKER_CONFIG",
     );
-  const backendPort = parsePort(config.LUMIRA_PORT ?? "8090", "LUMIRA_PORT");
+  const backendPort = parsePort(config.ACETAL_PORT ?? "8090", "ACETAL_PORT");
   const flywayEnabled = normalizedBoolean(config.SPRING_FLYWAY_ENABLED ?? "true");
   const validateOnMigrate = normalizedBoolean(config.SPRING_FLYWAY_VALIDATE_ON_MIGRATE ?? "true");
   const baselineOnMigrate = normalizedBoolean(config.SPRING_FLYWAY_BASELINE_ON_MIGRATE ?? "false");
@@ -372,15 +372,15 @@ export function validatePinnedConfig(root, config) {
       "Pinned local runtime requires Flyway enabled, validation enabled, and baseline-on-migrate disabled.",
       "INVALID_FLYWAY_CONFIG",
     );
-  const bindAddress = String(config.LUMIRA_BIND ?? "127.0.0.1").toLowerCase();
+  const bindAddress = String(config.ACETAL_BIND ?? "127.0.0.1").toLowerCase();
   if (!new Set(["127.0.0.1", "localhost", "::1"]).has(bindAddress))
     throw new LocalRuntimeConfigError("Pinned local runtime must bind the backend to loopback.", "BACKEND_NOT_LOCAL");
-  if (config.LUMIRA_API_ORIGIN) {
+  if (config.ACETAL_API_ORIGIN) {
     let apiOrigin;
     try {
-      apiOrigin = new URL(String(config.LUMIRA_API_ORIGIN));
+      apiOrigin = new URL(String(config.ACETAL_API_ORIGIN));
     } catch {
-      throw new LocalRuntimeConfigError("Pinned LUMIRA_API_ORIGIN is invalid.", "INVALID_API_ORIGIN");
+      throw new LocalRuntimeConfigError("Pinned ACETAL_API_ORIGIN is invalid.", "INVALID_API_ORIGIN");
     }
     if (
       apiOrigin.protocol !== "http:" ||
@@ -391,7 +391,7 @@ export function validatePinnedConfig(root, config) {
       apiOrigin.hash
     )
       throw new LocalRuntimeConfigError(
-        "Pinned LUMIRA_API_ORIGIN must resolve to the configured local backend port.",
+        "Pinned ACETAL_API_ORIGIN must resolve to the configured local backend port.",
         "API_ORIGIN_DRIFT",
       );
   }
@@ -412,8 +412,8 @@ export function parsePort(value, label = "port") {
 export function resolveLocalBackendPort(runtime, environment = process.env) {
   const value = runtime?.pinned
     ? runtime.backendPort
-    : runtime?.config?.LUMIRA_PORT ?? environment.LUMIRA_PORT ?? "8090";
-  return parsePort(value, "LUMIRA_PORT");
+    : runtime?.config?.ACETAL_PORT ?? environment.ACETAL_PORT ?? "8090";
+  return parsePort(value, "ACETAL_PORT");
 }
 
 function readJson(file, { optional = false } = {}) {
@@ -474,7 +474,7 @@ export function validatePinMetadata(root, config, pin) {
       "Local runtime pin metadata is invalid; start refused.",
       "INVALID_LOCAL_RUNTIME_PIN",
     );
-  if (config.LUMIRA_LOCAL_RUNTIME_PIN_VERSION !== "1")
+  if (config.ACETAL_LOCAL_RUNTIME_PIN_VERSION !== "1")
     throw new LocalRuntimeConfigError(
       "Canonical config does not carry the expected local runtime pin marker; start refused.",
       "LOCAL_RUNTIME_PIN_MARKER_MISSING",
@@ -519,7 +519,7 @@ export function readLocalRuntime(root, { requireConfig = true } = {}) {
   const config = readJson(paths.configFile, { optional: !requireConfig }) ?? {};
   const pin = readJson(paths.pinFile, { optional: true });
   if (!pin) {
-    if (config.LUMIRA_LOCAL_RUNTIME_PIN_VERSION !== undefined)
+    if (config.ACETAL_LOCAL_RUNTIME_PIN_VERSION !== undefined)
       throw new LocalRuntimeConfigError(
         "Canonical config records a local runtime pin, but pin metadata is missing; start refused.",
         "LOCAL_RUNTIME_PIN_MISSING",
@@ -621,27 +621,27 @@ export function buildAdoptedRuntimeConfig(existingConfig, processEnvironment, { 
     if (Object.hasOwn(processEnvironment, key)) config[key] = processEnvironment[key];
   }
   if (managedOfficeWorker) {
-    delete config.LUMIRA_OFFICE_WORKER_URL;
-    delete config.LUMIRA_OFFICE_WORKER_TOKEN;
+    delete config.ACETAL_OFFICE_WORKER_URL;
+    delete config.ACETAL_OFFICE_WORKER_TOKEN;
   }
-  if (!Object.hasOwn(config, "LUMIRA_PORT")) config.LUMIRA_PORT = "8090";
-  if (!Object.hasOwn(config, "LUMIRA_BOOTSTRAP_USERNAME")) config.LUMIRA_BOOTSTRAP_USERNAME = "admin";
+  if (!Object.hasOwn(config, "ACETAL_PORT")) config.ACETAL_PORT = "8090";
+  if (!Object.hasOwn(config, "ACETAL_BOOTSTRAP_USERNAME")) config.ACETAL_BOOTSTRAP_USERNAME = "admin";
   if (!Object.hasOwn(config, "SPRING_FLYWAY_ENABLED")) config.SPRING_FLYWAY_ENABLED = "true";
   if (!Object.hasOwn(config, "SPRING_FLYWAY_VALIDATE_ON_MIGRATE")) config.SPRING_FLYWAY_VALIDATE_ON_MIGRATE = "true";
   if (!Object.hasOwn(config, "SPRING_FLYWAY_BASELINE_ON_MIGRATE")) config.SPRING_FLYWAY_BASELINE_ON_MIGRATE = "false";
-  if (!Object.hasOwn(config, "SPRING_FLYWAY_BASELINE_VERSION")) config.SPRING_FLYWAY_BASELINE_VERSION = "52";
-  config.LUMIRA_LOCAL_RUNTIME_PIN_VERSION = "1";
-  config.LUMIRA_API_ORIGIN = `http://127.0.0.1:${config.LUMIRA_PORT}`;
-  const selectedDockerContainer = psqlDockerContainer ?? processEnvironment.LUMIRA_PSQL_DOCKER_CONTAINER;
+  if (!Object.hasOwn(config, "SPRING_FLYWAY_BASELINE_VERSION")) config.SPRING_FLYWAY_BASELINE_VERSION = "1";
+  config.ACETAL_LOCAL_RUNTIME_PIN_VERSION = "1";
+  config.ACETAL_API_ORIGIN = `http://127.0.0.1:${config.ACETAL_PORT}`;
+  const selectedDockerContainer = psqlDockerContainer ?? processEnvironment.ACETAL_PSQL_DOCKER_CONTAINER;
   if (selectedDockerContainer) {
-    config.LUMIRA_PSQL_DOCKER_CONTAINER = String(selectedDockerContainer);
+    config.ACETAL_PSQL_DOCKER_CONTAINER = String(selectedDockerContainer);
     delete config.PSQL_BIN;
   } else if (Object.hasOwn(processEnvironment, "PSQL_BIN")) {
     config.PSQL_BIN = processEnvironment.PSQL_BIN;
-    delete config.LUMIRA_PSQL_DOCKER_CONTAINER;
-  } else if (config.LUMIRA_PSQL_DOCKER_CONTAINER) delete config.PSQL_BIN;
+    delete config.ACETAL_PSQL_DOCKER_CONTAINER;
+  } else if (config.ACETAL_PSQL_DOCKER_CONTAINER) delete config.PSQL_BIN;
   else {
-    delete config.LUMIRA_PSQL_DOCKER_CONTAINER;
+    delete config.ACETAL_PSQL_DOCKER_CONTAINER;
     if (!config.PSQL_BIN) config.PSQL_BIN = "psql";
   }
   return config;
@@ -660,17 +660,17 @@ export function environmentDrift(config, processEnvironment, { service = "backen
   const keys = service === "web" ? WEB_PUBLIC_ENV_KEYS : PINNED_CONFIG_KEYS;
   for (const key of keys) {
     if (service !== "web" && CONFIG_ONLY_KEYS.has(key)) continue;
-    if (!Object.hasOwn(config, key) && !(service === "web" && key === "LUMIRA_COOKIE_SECURE")) continue;
-    if (key === "LUMIRA_BOOTSTRAP_USERNAME" && config[key] === "admin" && !Object.hasOwn(processEnvironment, key))
+    if (!Object.hasOwn(config, key) && !(service === "web" && key === "ACETAL_COOKIE_SECURE")) continue;
+    if (key === "ACETAL_BOOTSTRAP_USERNAME" && config[key] === "admin" && !Object.hasOwn(processEnvironment, key))
       continue;
-    if (key === "SPRING_FLYWAY_BASELINE_VERSION" && config[key] === "52" && !Object.hasOwn(processEnvironment, key))
+    if (key === "SPRING_FLYWAY_BASELINE_VERSION" && config[key] === "1" && !Object.hasOwn(processEnvironment, key))
       continue;
-    const expected = service === "web" && key === "LUMIRA_COOKIE_SECURE"
+    const expected = service === "web" && key === "ACETAL_COOKIE_SECURE"
       ? config[key] ?? "false"
       : config[key];
     const missingFalseWebCookieFlag =
       service === "web" &&
-      key === "LUMIRA_COOKIE_SECURE" &&
+      key === "ACETAL_COOKIE_SECURE" &&
       expected === "false" &&
       !Object.hasOwn(processEnvironment, key);
     const actual = missingFalseWebCookieFlag ? "false" : processEnvironment[key] ?? "";
@@ -699,38 +699,38 @@ export function buildChildEnvironment(baseEnvironment, config, { pinned, service
     }
   }
   if (pinned && service !== "backend")
-    Object.assign(environment, { LUMIRA_API_ORIGIN: config.LUMIRA_API_ORIGIN, ...extra });
+    Object.assign(environment, { ACETAL_API_ORIGIN: config.ACETAL_API_ORIGIN, ...extra });
   else Object.assign(environment, config, extra);
   if (pinned) {
     assertNoJvmIdentityOverrides(environment);
     assertNoSpringRuntimeOverrides(environment);
     for (const key of CONFIG_ONLY_KEYS) {
-      if (key === "LUMIRA_API_ORIGIN" && service !== "backend") continue;
+      if (key === "ACETAL_API_ORIGIN" && service !== "backend") continue;
       delete environment[key];
     }
   }
   if (service !== "backend") {
     for (const key of PINNED_CONFIG_KEYS) {
-      if (key === "LUMIRA_API_ORIGIN") continue;
+      if (key === "ACETAL_API_ORIGIN") continue;
       delete environment[key];
     }
   } else if (pinned) {
     // This origin is read by the frontend proxy and is not a backend setting.
-    delete environment.LUMIRA_API_ORIGIN;
+    delete environment.ACETAL_API_ORIGIN;
   }
   if (pinned && service === "web") {
     for (const key of Object.keys(environment)) {
       const normalized = key.toLowerCase();
       if (
-        (normalized.startsWith("lumira_") && !WEB_PUBLIC_ENV_KEYS.has(key)) ||
+        (normalized.startsWith("acetal_") && !WEB_PUBLIC_ENV_KEYS.has(key)) ||
         normalized.startsWith("spring_") || normalized.startsWith("spring.") ||
-        key === "PSQL_BIN" || key === "LUMIRA_PSQL_DOCKER_CONTAINER" ||
+        key === "PSQL_BIN" || key === "ACETAL_PSQL_DOCKER_CONTAINER" ||
         WEB_SECRET_ENV_KEY.test(key)
       )
         delete environment[key];
     }
-    environment.LUMIRA_API_ORIGIN = config.LUMIRA_API_ORIGIN;
-    environment.LUMIRA_COOKIE_SECURE = config.LUMIRA_COOKIE_SECURE ?? "false";
+    environment.ACETAL_API_ORIGIN = config.ACETAL_API_ORIGIN;
+    environment.ACETAL_COOKIE_SECURE = config.ACETAL_COOKIE_SECURE ?? "false";
   }
   return environment;
 }
@@ -841,8 +841,8 @@ export function isManagedOfficeWorkerEnvironment(root, processEnvironment) {
       config.ownerId === createHash("sha256").update(root).digest("hex").slice(0, 12) &&
       config.token &&
         config.url &&
-        config.token === processEnvironment.LUMIRA_OFFICE_WORKER_TOKEN &&
-        config.url === processEnvironment.LUMIRA_OFFICE_WORKER_URL,
+        config.token === processEnvironment.ACETAL_OFFICE_WORKER_TOKEN &&
+        config.url === processEnvironment.ACETAL_OFFICE_WORKER_URL,
     );
   } catch {
     return false;
@@ -896,7 +896,7 @@ export async function adoptRunningBackend({ root, pid, procRoot = "/proc", fetch
     { managedOfficeWorker: isManagedOfficeWorkerEnvironment(root, environment), psqlDockerContainer },
   );
   const validated = validatePinnedConfig(root, config);
-  const address = String(config.LUMIRA_BIND ?? "127.0.0.1");
+  const address = String(config.ACETAL_BIND ?? "127.0.0.1");
   if (!new Set(["127.0.0.1", "localhost", "::1"]).has(address))
     throw new LocalRuntimeConfigError(
       "The selected backend is not bound to a local loopback address; adoption was cancelled.",

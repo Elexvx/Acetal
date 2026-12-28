@@ -12,7 +12,10 @@ includes `id`, `path`, `accessPermission`, `operationPermissions`, `accessScope`
 `operationScopes`; catalog version 2 records the independent-grant semantics. Plugin pages use the
 same DTO shape but their codes remain owned by their plugin. Authorization comes from typed server
 context (`AdministrationPort`, a trusted actor, and a typed page/action), never from `Referer`, a
-client-supplied page header, or arbitrary request metadata.
+client-supplied page header, or arbitrary request metadata. For the complete four-tier capability
+model, `platformCore` vs. `optionalExtensions` permission tree classification, button-level
+frontend/backend conjunctive gate rules, and plugin manifest integration contract, see
+[permission-architecture.md](permission-architecture.md).
 
 ## Default roles and grant origin
 

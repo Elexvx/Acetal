@@ -5,8 +5,8 @@ import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { chromium, expect } from "@playwright/test";
 import { observeResponse } from "./browser-support.mjs";
 
-const config = JSON.parse(readFileSync(process.env.LUMIRA_QA_CONFIG ?? ".runtime/local.json", "utf8"));
-const baseURL = process.env.LUMIRA_BASE_URL ?? "http://127.0.0.1:8010";
+const config = JSON.parse(readFileSync(process.env.ACETAL_QA_CONFIG ?? ".runtime/local.json", "utf8"));
+const baseURL = process.env.ACETAL_BASE_URL ?? "http://127.0.0.1:8010";
 const prefix = `qa_crud_${randomBytes(5).toString("hex")}`;
 const browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_EXECUTABLE ? { executablePath: process.env.BROWSER_EXECUTABLE } : {}) });
 const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 900 } });
@@ -22,7 +22,7 @@ const write = async (url, method, data) => context.request.fetch(`/api${url}`, {
 const saved = (endpoint, method) => observeResponse(page, response => new URL(response.url()).pathname === `/api${endpoint}` && response.request().method() === method);
 
 try {
-  assert.equal((await context.request.post("/api/auth/login", { form: { username: "admin", password: config.LUMIRA_BOOTSTRAP_PASSWORD }, headers: await csrf() })).status(), 200);
+  assert.equal((await context.request.post("/api/auth/login", { form: { username: "admin", password: config.ACETAL_BOOTSTRAP_PASSWORD }, headers: await csrf() })).status(), 200);
   for (const item of [
     { route: "dictionaries", endpoint: "/platform/dictionaries", create: "新增字典", form: "dictionary-editor" },
     { route: "organizations", endpoint: "/platform/organizations", create: "新增组织", form: "organization-editor" },
@@ -130,7 +130,7 @@ try {
   await browser.close();
   // Remove only this run's fixtures when using the ordinary local preview.
   // Disposable QA databases are removed by their owning runner instead.
-  if (!process.env.LUMIRA_QA_CONFIG && created.length) {
+  if (!process.env.ACETAL_QA_CONFIG && created.length) {
     const tables = {"/platform/dictionaries":"platform_dictionary","/platform/organizations":"platform_organization","/platform/roles":"platform_role"};
     const statements = created.map(item => {
       assert.match(item.id, /^[a-f0-9-]{36}$/);

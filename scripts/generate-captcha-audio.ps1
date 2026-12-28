@@ -19,7 +19,7 @@ $targetRms = [Math]::Pow(10, -20.0 / 20.0) * 32767.0
 $peakLimit = [Math]::Pow(10, -1.5 / 20.0) * 32767.0
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $outputRoot = Join-Path $repoRoot 'backend\src\main\resources\captcha\audio'
-$stageRoot = Join-Path ([IO.Path]::GetTempPath()) ('lumira-captcha-audio-' + [Guid]::NewGuid().ToString('N'))
+$stageRoot = Join-Path ([IO.Path]::GetTempPath()) ('acetal-captcha-audio-' + [Guid]::NewGuid().ToString('N'))
 
 Add-Type -AssemblyName System.Speech
 $synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
@@ -149,7 +149,7 @@ function Remove-SafeStageDirectory([string] $path) {
     $stageLeaf = [IO.Path]::GetFileName($stagePath)
     if ([string]::Equals($stagePath, $tempRoot, [StringComparison]::OrdinalIgnoreCase) -or
         -not [string]::Equals($stageParent, $tempRoot, [StringComparison]::OrdinalIgnoreCase) -or
-        $stageLeaf -notmatch '^lumira-captcha-audio-[0-9A-Fa-f]{32}$') {
+        $stageLeaf -notmatch '^acetal-captcha-audio-[0-9A-Fa-f]{32}$') {
         throw "Refusing to remove staging directory outside the expected temporary path: $stagePath"
     }
     if (Test-Path -LiteralPath $stagePath) {

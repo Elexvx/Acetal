@@ -51,13 +51,12 @@ def problems():
         *[p / "migrations" for p in (ROOT / "plugins").iterdir() if (p / "migrations").exists()],
     ]
     host_migrations = list(host_migration_root.glob("*.sql"))
-    baseline_files = [path for path in host_migrations if path.name.startswith("B")]
-    expected_baseline = "B52__platform_initialization.sql"
-    if len(baseline_files) != 1 or baseline_files[0].name != expected_baseline:
-        errors.append(f"global migration directory requires only {expected_baseline}")
+    expected_baseline = "main.sql"
     if {path.name for path in host_migrations} != {expected_baseline}:
-        errors.append("global migration directory must contain only its initialization baseline")
-    for root in migration_roots:
+        errors.append(f"global migration directory must contain only its initialization baseline ({expected_baseline})")
+    for path in host_migrations:
+        files.append(path)
+    for root in migration_roots[1:]:
         for path in root.glob("*.sql"):
             files.append(path)
             if not re.fullmatch(r"[VB][0-9]+(?:[._][0-9]+)*__[a-z0-9]+(?:_[a-z0-9]+)*\.sql", path.name):

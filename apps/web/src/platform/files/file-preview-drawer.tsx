@@ -74,7 +74,7 @@ export function FilePreviewDrawer({ file, endpoint = "/account/files", canReadOr
         );
         return api<FilePreview>(ticket.url, {
           signal,
-          headers: { "X-Lumira-Authorization-Context-Revision": revision },
+          headers: { "X-Acetal-Authorization-Context-Revision": revision },
         });
       }
       return api<FilePreview>(path, { signal });

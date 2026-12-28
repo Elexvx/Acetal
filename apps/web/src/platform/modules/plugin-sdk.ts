@@ -80,9 +80,15 @@ import * as module70 from "@/platform/files/use-file-batch-actions";
 import * as module77 from "@/platform/i18n/builtin-dictionary-labels";
 import * as module78 from "@/platform/forms/inferred-defaults";
 import * as module79 from "@/platform/forms/use-settings-draft";
+import * as module80 from "@/platform/components/media-upload";
+import * as module81 from "@/platform/files/file-rename-action";
+import * as module82 from "@/platform/forms/validation-rules";
 export const pluginSdkModules = {
  "@/platform/forms/inferred-defaults": module78,
  "@/platform/forms/use-settings-draft": module79,
+ "@/platform/components/media-upload": module80,
+ "@/platform/files/file-rename-action": module81,
+ "@/platform/forms/validation-rules": module82,
  "@/platform/auth/captcha-policy": module76,
  "@/platform/profile-fields/localization": module75,
  "@/platform/components/settings-secret-field": module74,

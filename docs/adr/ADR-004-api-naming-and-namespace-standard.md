@@ -16,4 +16,4 @@ A full-stack audit of all 51 Spring `@RestController` classes (143 HTTP endpoint
 3. **Grandfathered Legacy Prefixes (Frozen — Zero Expansion Allowed)**:
    - `/api/mfa/*` (4 endpoints), `/api/feedback/*` (2 endpoints), and `/api/dictionaries/{code}/items*` (2 endpoints) are explicitly frozen in `tests/api-contract-governance.test.mjs`. Any net-new MFA, feedback, or dictionary endpoints MUST use `/api/account/*` or `/api/platform/*`.
 4. **Unified Frontend Gateway**:
-   - All frontend JSON/mutation/upload calls MUST route through `apps/web/src/platform/api/client.ts` (`api`, `mutate`, `apiBlob`, `upload`) so CSRF tokens, credentials, `X-Lumira-Authorization-Context-Revision`, and stale-session aborts stay consistent.
+   - All frontend JSON/mutation/upload calls MUST route through `apps/web/src/platform/api/client.ts` (`api`, `mutate`, `apiBlob`, `upload`) so CSRF tokens, credentials, `X-Acetal-Authorization-Context-Revision`, and stale-session aborts stay consistent.

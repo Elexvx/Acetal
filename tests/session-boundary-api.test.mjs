@@ -137,7 +137,7 @@ test('public auth-method policy reads survive logout/session invalidation and re
   assert.ok(requestSignal instanceof AbortSignal);
   assert.equal(requestSignal.aborted, false);
   assert.equal(requestCredentials, 'omit', 'the public policy request must not send a session cookie');
-  assert.equal(requestHeaders.has('X-Lumira-Authorization-Context-Revision'), false,
+  assert.equal(requestHeaders.has('X-Acetal-Authorization-Context-Revision'), false,
     'a stale role-preview revision must not make the public policy endpoint return 409');
 
   // logout() retires the session-bound controller. The public policy read must

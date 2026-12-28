@@ -1,0 +1,44 @@
+.security-settings .security-policy-grid {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0;
+}
+
+.security-settings .security-policy-panel {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.security-settings .security-policy-panel + .security-policy-panel {
+  margin-block-start: 4px;
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--ant-color-border-secondary);
+}
+
+.security-settings .security-policy-panel > h5.ant-typography {
+  margin: 0 0 16px;
+}
+
+.security-settings .security-policy-fields,
+.security-settings .security-policy-verification .security-policy-fields {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.security-settings .security-policy-fields > .security-policy-field {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.security-settings .security-policy-field .ant-input-number {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}

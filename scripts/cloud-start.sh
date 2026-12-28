@@ -7,8 +7,8 @@ bash scripts/cloud-database.sh
 # Always install from the refreshed lockfile and compile the current checkout.
 pnpm install --frozen-lockfile
 maven_args=(-f pom.xml -pl backend -am -B -DskipTests package)
-[[ -z ${LUMIRA_CLOUD_MAVEN_REPO:-} ]] || maven_args+=("-Dmaven.repo.local=$LUMIRA_CLOUD_MAVEN_REPO")
-[[ -z ${LUMIRA_CLOUD_MAVEN_SETTINGS:-} ]] || maven_args+=(--settings "$LUMIRA_CLOUD_MAVEN_SETTINGS")
+[[ -z ${ACETAL_CLOUD_MAVEN_REPO:-} ]] || maven_args+=("-Dmaven.repo.local=$ACETAL_CLOUD_MAVEN_REPO")
+[[ -z ${ACETAL_CLOUD_MAVEN_SETTINGS:-} ]] || maven_args+=(--settings "$ACETAL_CLOUD_MAVEN_SETTINGS")
 ./backend/mvnw "${maven_args[@]}"
 pnpm plugins:build --no-host
 # Published VM files can contain old PIDs. Never signal a process merely because
@@ -36,7 +36,7 @@ for (const file of readdirSync('.runtime'))
   if (file.startsWith('platform-server-') && file.endsWith('.jar')) unlinkSync(`.runtime/${file}`);
 JS
 node scripts/start.mjs
-if ! node --input-type=module -e 'import {readFileSync} from "node:fs"; process.exit(JSON.parse(readFileSync(".runtime/local.json")).LUMIRA_SECRET_KEYS ? 0 : 1)'; then
+if ! node --input-type=module -e 'import {readFileSync} from "node:fs"; process.exit(JSON.parse(readFileSync(".runtime/local.json")).ACETAL_SECRET_KEYS ? 0 : 1)'; then
   node scripts/init-secret-key.mjs
   node scripts/stop.mjs
   node scripts/start.mjs

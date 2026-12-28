@@ -22,7 +22,7 @@ test('public artifacts exclude known host implementations', () => {
   assert.ok(sources.length >= 50);
   for (const file of sources) {
     assert.doesNotMatch(path.basename(file), /^(SecretKeys|SecretCipher|ModuleRegistry|ModuleStateStore|AdministrationGuard|AccountSessionRepository)\.java$/);
-    assert.doesNotMatch(readFileSync(file, 'utf8'), /import com\.lumira\.platform\.(?:identity\.(?!api)|moduleadmin|settings|users)\./);
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /import com\.acetal\.platform\.(?:identity\.(?!api)|moduleadmin|settings|users)\./);
   }
 });
 

@@ -9,7 +9,7 @@ const id=randomUUID(),username='qa_readonly_'+id.replaceAll('-','');
 const sql=statement=>execFileSync('python3',['-c','import sys; from smoke_support import sql; sql(sys.stdin.read())'],{cwd:'scripts',input:statement,stdio:['pipe','pipe','pipe']});
 const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXECUTABLE?{executablePath:process.env.BROWSER_EXECUTABLE}:{})});
 const created=[];
-async function login(context,name){const csrf=await(await context.request.get('/api/auth/csrf')).json();assert.equal((await context.request.post('/api/auth/login',{form:{username:name,password:config.LUMIRA_BOOTSTRAP_PASSWORD},headers:{[csrf.headerName]:csrf.token}})).status(),200);}
+async function login(context,name){const csrf=await(await context.request.get('/api/auth/csrf')).json();assert.equal((await context.request.post('/api/auth/login',{form:{username:name,password:config.ACETAL_BOOTSTRAP_PASSWORD},headers:{[csrf.headerName]:csrf.token}})).status(),200);}
 async function write(context,path,method,data){const csrf=await(await context.request.get('/api/auth/csrf')).json();return context.request.fetch(path,{method,data,headers:{[csrf.headerName]:csrf.token}});}
 try{
  const admin=await browser.newContext({baseURL:'http://127.0.0.1:8010'});await login(admin,'admin');

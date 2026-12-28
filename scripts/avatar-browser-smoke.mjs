@@ -16,7 +16,7 @@ try{
  sql(`INSERT INTO platform_user(id,username,display_name,password_hash) SELECT '${owner}','${username}','Avatar Browser QA',password_hash FROM platform_user WHERE username='admin'`);
  context=await browser.newContext({baseURL:'http://127.0.0.1:8010',viewport:{width:1213,height:886}});
  const token=await(await context.request.get('/api/auth/csrf')).json();
- assert.equal((await context.request.post('/api/auth/login',{form:{username,password:config.LUMIRA_BOOTSTRAP_PASSWORD},headers:{[token.headerName]:token.token}})).status(),200);
+ assert.equal((await context.request.post('/api/auth/login',{form:{username,password:config.ACETAL_BOOTSTRAP_PASSWORD},headers:{[token.headerName]:token.token}})).status(),200);
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/dashboard/home');await page.locator('.pro-account-trigger').click();await page.getByRole('menuitem',{name:'个人资料',exact:true}).click();
  const editor=page.getByRole('region',{name:'头像',exact:true});await editor.waitFor();

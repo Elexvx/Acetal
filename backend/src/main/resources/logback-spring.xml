@@ -10,7 +10,7 @@
         <includeCallerData>false</includeCallerData>
     </appender>
 
-    <logger name="lumira.access" additivity="false">
+    <logger name="acetal.access" additivity="false">
         <appender-ref ref="ASYNC_CONSOLE" />
     </logger>
 

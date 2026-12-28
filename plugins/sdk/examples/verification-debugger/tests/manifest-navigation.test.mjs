@@ -5,7 +5,7 @@ import test from "node:test";
 const root = new URL("../", import.meta.url);
 const plugin = JSON.parse(readFileSync(new URL("plugin.json", root), "utf8"));
 const frontend = readFileSync(new URL("frontend/manifest.ts", root), "utf8");
-const backend = readFileSync(new URL("backend/src/main/java/com/lumira/plugins/verificationdebugger/VerificationDebuggerModuleConfiguration.java", root), "utf8");
+const backend = readFileSync(new URL("backend/src/main/java/com/acetal/plugins/verificationdebugger/VerificationDebuggerModuleConfiguration.java", root), "utf8");
 const route = plugin.routes.find(candidate => candidate.id === "verification-debugger");
 
 test("verification debugger manifests keep a database-safe route label and synchronized module metadata", () => {

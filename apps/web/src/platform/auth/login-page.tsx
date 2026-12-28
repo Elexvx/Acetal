@@ -700,6 +700,7 @@ export function LoginPage() {
                 ref={passwordCaptchaPanelRef}
                 action="PASSWORD_LOGIN"
                 mode="password-login"
+                challengeType={authMethods?.captcha.type ?? undefined}
                 disabled={pending}
                 onSubmitReady={setPasswordCaptchaReady}
                 onVerified={() => {
@@ -733,7 +734,7 @@ export function LoginPage() {
       <Modal
         open={passwordChangeOpen}
         title={t("mandatoryPasswordChangeTitle")}
-        width={560}
+        width={508}
         centered
         footer={null}
         closable={false}
@@ -741,7 +742,7 @@ export function LoginPage() {
         maskClosable={false}
         destroyOnHidden
       >
-        {passwordChangeOpen && challenge?.challengeId ? <div className="auth-mandatory-password-dialog" style={{ width: "100%", maxWidth: 460, marginInline: "auto" }}>
+        {passwordChangeOpen && challenge?.challengeId ? <div className="auth-mandatory-password-dialog" style={{ width: "100%" }}>
           <FeedbackBubble id="mandatory-password-change-cancel-error" content={error ? t(error) : undefined} />
           <MandatoryPasswordChangeForm
             challengeId={challenge.challengeId}

@@ -17,7 +17,7 @@ import { guardFormFinish } from "./session-form-finish";
 type PlatformFormProps<T = Record<string, any>> = Omit<ProFormProps<T>, "children"> & { children?: ReactNode };
 
 function PlatformFormRoot<T = Record<string, any>>(props: PlatformFormProps<T>) {
-  const { className, layout, submitter, omitNil, id, name, onFinish, ...rest } = props;
+  const { className, layout, submitter, omitNil, id, name, onFinish, scrollToFirstError, ...rest } = props;
   const operationSignal = useSessionScope();
   return (
     <ProForm
@@ -31,6 +31,7 @@ function PlatformFormRoot<T = Record<string, any>>(props: PlatformFormProps<T>) 
       layout={layout ?? "vertical"}
       submitter={submitter ?? false}
       omitNil={omitNil ?? false}
+      scrollToFirstError={scrollToFirstError ?? { behavior: "smooth", block: "center" }}
       className={["platform-form", className].filter(Boolean).join(" ")}
     />
   );

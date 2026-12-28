@@ -6,14 +6,14 @@ const config = JSON.parse(readFileSync('.runtime/local.json', 'utf8'));
 const artifacts = '.runtime/profile-fields-layout-qa';
 mkdirSync(artifacts, { recursive: true });
 const browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_EXECUTABLE ? { executablePath: process.env.BROWSER_EXECUTABLE } : {}) });
-const context = await browser.newContext({ baseURL: process.env.LUMIRA_WEB_ORIGIN ?? 'http://127.0.0.1:8010', viewport: { width: 1440, height: 1000 } });
+const context = await browser.newContext({ baseURL: process.env.ACETAL_WEB_ORIGIN ?? 'http://127.0.0.1:8010', viewport: { width: 1440, height: 1000 } });
 const path = '/api/platform/settings/profile-fields';
 let original;
 let lastWrittenVersion;
 try {
   const csrf = await (await context.request.get('/api/auth/csrf')).json();
   assert.equal((await context.request.post('/api/auth/login', {
-    form: { username: 'admin', password: config.LUMIRA_BOOTSTRAP_PASSWORD },
+    form: { username: 'admin', password: config.ACETAL_BOOTSTRAP_PASSWORD },
     headers: { [csrf.headerName]: csrf.token },
   })).status(), 200);
   original = await (await context.request.get(path)).json();

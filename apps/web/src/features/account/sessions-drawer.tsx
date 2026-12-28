@@ -4,8 +4,9 @@ import { PlatformDrawer } from "@/platform/components/platform-drawer";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { history } from "@umijs/max";
-import { Tag } from "antd";
+import { Button, Space, Tag } from "antd";
 import { AccountSettingsLoadingSkeleton } from "./account-settings-layout";
+import { SecurityEventsDrawer } from "./security-events-drawer";
 import { TableActions } from "@/platform/components/table-actions";
 import { api, mutate } from "@/platform/api/client";
 import { ResourceTable } from "@/platform/components/resource-table";
@@ -23,6 +24,7 @@ export function SessionsDrawer({ open, onClose, embedded = false }: { open: bool
   const { t, locale } = usePreferences();
   const client = useQueryClient();
   const [request, setRequest] = useListRequest();
+  const [securityEventsOpen, setSecurityEventsOpen] = useState(false);
   const query = useQuery({
     queryKey: ["account-sessions", request],
     enabled: open || embedded,
@@ -38,17 +40,21 @@ export function SessionsDrawer({ open, onClose, embedded = false }: { open: bool
   }
 
   const content = <ResourceTable<Session>
+    embedded={embedded}
     result={query.data}
     loading={query.isFetching}
     error={query.error}
     request={request}
     onChange={setRequest}
     onRetry={() => void query.refetch()}
-    actions={<DeleteAction name="" actionLabel={t("signOutOthers")} confirmation={t("signOutOthersConfirm")} buttonType="primary" onDelete={async () => {
-      await mutate("/account/sessions/others", "DELETE", {});
-      setRequest({ ...request, page: 1 });
-      await client.invalidateQueries({ queryKey: ["account-sessions"] });
-    }} />}
+    actions={<Space>
+      <Button onClick={() => setSecurityEventsOpen(true)}>{t("securityEvents")}</Button>
+      <DeleteAction name="" confirmKey="sessions.sign-out-others" confirmInput={{ expectedText: t("signOutOthers") }} actionLabel={t("signOutOthers")} confirmation={t("signOutOthersConfirm")} buttonType="primary" onDelete={async () => {
+        await mutate("/account/sessions/others", "DELETE", {});
+        setRequest({ ...request, page: 1 });
+        await client.invalidateQueries({ queryKey: ["account-sessions"] });
+      }} />
+    </Space>}
     columns={[
       { title: t("serialNumber"), key: "serialNumber", width: 80, search: false, render: (_, __, index) => (request.page - 1) * request.pageSize + index + 1 },
       { title: t("sessionCreated"), dataIndex: "createdAt", valueType: "dateTimeRange", render: (_, session) => format(session.createdAt) },
@@ -58,6 +64,8 @@ export function SessionsDrawer({ open, onClose, embedded = false }: { open: bool
       {
         title: t("actions"), key: "actions", search: false, render: (_, session) => <TableActions><DeleteAction
           name=""
+          confirmKey="sessions.sign-out-single"
+          confirmInput={{ expectedText: t("logout") }}
           actionLabel={t("logout")}
           confirmation={t(session.current ? "signOutCurrentConfirm" : "signOutSessionConfirm")}
           onDelete={async () => {
@@ -76,5 +84,8 @@ export function SessionsDrawer({ open, onClose, embedded = false }: { open: bool
     ]}
   />;
 
-  return embedded ? <div className="account-settings-form-surface">{content}</div> : <PlatformDrawer open={open} onClose={onClose} title={t("mySessions")} size={900} destroyOnHidden>{content}</PlatformDrawer>;
+  return <>
+    {embedded ? <div className="account-settings-form-surface">{content}</div> : <PlatformDrawer open={open} onClose={onClose} title={t("mySessions")} size={900} destroyOnHidden>{content}</PlatformDrawer>}
+    <SecurityEventsDrawer open={securityEventsOpen} onClose={() => setSecurityEventsOpen(false)} />
+  </>;
 }

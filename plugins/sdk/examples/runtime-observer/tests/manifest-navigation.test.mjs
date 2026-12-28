@@ -5,7 +5,7 @@ import test from "node:test";
 const root = new URL("../", import.meta.url);
 const plugin = JSON.parse(readFileSync(new URL("plugin.json", root), "utf8"));
 const frontend = readFileSync(new URL("frontend/manifest.ts", root), "utf8");
-const backend = readFileSync(new URL("backend/src/main/java/com/lumira/plugins/runtimeobserver/RuntimeObserverModuleConfiguration.java", root), "utf8");
+const backend = readFileSync(new URL("backend/src/main/java/com/acetal/plugins/runtimeobserver/RuntimeObserverModuleConfiguration.java", root), "utf8");
 const migration = readFileSync(new URL("migrations/V1__plugin_initialization.sql", root), "utf8");
 
 test("runtime observer owns its page access and read operation", () => {

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { App, Button, Space, type TableProps } from "antd";
 import { mutate } from "@/platform/api/client";
-import { useCenteredModalConfirm } from "@/platform/components/use-centered-modal-confirm";
+import { resolveConfirmInput, useCenteredModalConfirm, type ConfirmInputOption, type DeleteConfirmPolicyKey } from "@/platform/components/use-centered-modal-confirm";
 import { usePreferences } from "@/platform/providers";
 import type { MessageKey } from "@/platform/i18n/messages";
 import { canSelectFileForBatch, fileBatchOperations, permittedFileBatchOperations, runFileBatch, selectBatchFiles, type BatchFile, type FileBatchEndpoint, type FileBatchOperation, type FileBatchScope } from "./file-batch";
@@ -13,6 +13,7 @@ type BatchActionOptions = {
   endpoint?: FileBatchEndpoint;
   canDelete?: boolean;
   canRestore?: boolean;
+  confirmInput?: Partial<Record<FileBatchOperation, ConfirmInputOption>>;
   onCleanupStarted?: (id: string) => void;
   onAccepted?: (file: BatchFile, operation: FileBatchOperation) => Promise<void>;
 };
@@ -23,7 +24,7 @@ const labels = {
 } as const satisfies Record<FileBatchOperation, { action: MessageKey; confirmation: MessageKey }>;
 
 /** Each selected file keeps the same ownership and version checks as its row action. */
-export function useFileBatchActions<T extends BatchFile>(items: T[] | undefined, scope: FileBatchScope, refresh: () => Promise<void>, { endpoint = "/account/files", canDelete = true, canRestore = true, onCleanupStarted, onAccepted }: BatchActionOptions = {}) {
+export function useFileBatchActions<T extends BatchFile>(items: T[] | undefined, scope: FileBatchScope, refresh: () => Promise<void>, { endpoint = "/account/files", canDelete = true, canRestore = true, confirmInput, onCleanupStarted, onAccepted }: BatchActionOptions = {}) {
   const { t } = usePreferences();
   const { message } = App.useApp();
   const confirm = useCenteredModalConfirm();
@@ -84,9 +85,16 @@ export function useFileBatchActions<T extends BatchFile>(items: T[] | undefined,
     // Freeze the confirmed records, including versions, before making any writes.
     const files = [...selected];
     confirmationOpen.current = true;
+    const policyKey: DeleteConfirmPolicyKey | undefined =
+      operation === "trash"
+        ? (endpoint === "/platform/files" ? "admin-files.batch-trash" : "files.batch-trash")
+        : operation === "purge"
+          ? (endpoint === "/platform/files" ? "admin-files.batch-purge" : "files.batch-purge")
+          : undefined;
     confirm({
       title: t(labels[operation].confirmation, { count: files.length }),
       content: <ul style={{ maxHeight: 240, overflow: "auto", paddingInlineStart: 20, overflowWrap: "anywhere" }}>{files.map(file => <li key={file.id}>{file.originalName}</li>)}</ul>,
+      confirmInput: resolveConfirmInput(confirmInput?.[operation], t(labels[operation].action), policyKey),
       okText: t(labels[operation].action),
       cancelText: t("cancel"),
       okButtonProps: { danger: operation !== "restore" },

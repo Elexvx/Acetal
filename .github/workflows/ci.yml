@@ -30,16 +30,16 @@ jobs:
       postgres:
         image: postgres:18.6
         env:
-          POSTGRES_DB: lumira_next
-          POSTGRES_USER: lumira_next
+          POSTGRES_DB: acetal
+          POSTGRES_USER: acetal
           POSTGRES_PASSWORD: ci-only
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U lumira_next" --health-interval 5s --health-timeout 3s --health-retries 20
+          --health-cmd "pg_isready -U acetal" --health-interval 5s --health-timeout 3s --health-retries 20
     env:
-      LUMIRA_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/lumira_next
-      LUMIRA_TEST_DB_USER: lumira_next
-      LUMIRA_TEST_DB_PASSWORD: ci-only
+      ACETAL_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/acetal
+      ACETAL_TEST_DB_USER: acetal
+      ACETAL_TEST_DB_PASSWORD: ci-only
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -56,14 +56,14 @@ jobs:
       - name: Install PDFBox Chinese fallback font
         run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends fontconfig fonts-wqy-zenhei
       - run: pnpm check:java-format
-      # Includes the integration tests that need PostgreSQL (enabled by LUMIRA_TEST_DB_URL)
+      # Includes the integration tests that need PostgreSQL (enabled by ACETAL_TEST_DB_URL)
       # and ArchitectureTest, which freezes the module dependency graph.
       - run: node scripts/office-worker-test.mjs verify
       - name: Prepare version-matched PostgreSQL clients
         run: |
           mkdir -p "$RUNNER_TEMP/pg-bin"
           for command in psql createdb dropdb pg_dump pg_restore; do
-            printf '#!/usr/bin/env bash\nexec docker run --rm -i --network host -e PGHOST -e PGPORT -e PGDATABASE -e PGUSER -e PGPASSWORD -e PGOPTIONS -e PGCONNECT_TIMEOUT -e LUMIRA_DB_PASSWORD -e LUMIRA_DB_APP_USER -e LUMIRA_DB_MIGRATION_USER -e LUMIRA_DB_MIGRATION_PASSWORD -e POSTGRES_DB -v /tmp:/tmp postgres:18.6 %s "$@"\n' "$command" > "$RUNNER_TEMP/pg-bin/$command"
+            printf '#!/usr/bin/env bash\nexec docker run --rm -i --network host -e PGHOST -e PGPORT -e PGDATABASE -e PGUSER -e PGPASSWORD -e PGOPTIONS -e PGCONNECT_TIMEOUT -e ACETAL_DB_PASSWORD -e ACETAL_DB_APP_USER -e ACETAL_DB_MIGRATION_USER -e ACETAL_DB_MIGRATION_PASSWORD -e POSTGRES_DB -v /tmp:/tmp postgres:18.6 %s "$@"\n' "$command" > "$RUNNER_TEMP/pg-bin/$command"
             chmod +x "$RUNNER_TEMP/pg-bin/$command"
           done
           echo "$RUNNER_TEMP/pg-bin" >> "$GITHUB_PATH"
@@ -71,44 +71,44 @@ jobs:
         env:
           PGHOST: 127.0.0.1
           PGPORT: 5432
-          PGUSER: lumira_next
+          PGUSER: acetal
           PGPASSWORD: ci-only
-          LUMIRA_RECOVERY_QA: "1"
+          ACETAL_RECOVERY_QA: "1"
         run: python3 scripts/verify-isolated-migrations.py
       - name: Verify read-only key inventory on isolated PostgreSQL
         env:
           PGHOST: 127.0.0.1
           PGPORT: 5432
-          PGUSER: lumira_next
+          PGUSER: acetal
           PGPASSWORD: ci-only
-          LUMIRA_DISPOSABLE_QA: "true"
+          ACETAL_DISPOSABLE_QA: "true"
         run: python3 scripts/verify-key-inventory.py
       - name: Verify non-superuser deployment and plugin initialization
         env:
           PGHOST: 127.0.0.1
           PGPORT: 5432
-          PGUSER: lumira_next
+          PGUSER: acetal
           PGPASSWORD: ci-only
         run: python3 scripts/verify-deployment-role.py
       - name: Verify snapshot-consistent backup and content recovery
         env:
           PGHOST: 127.0.0.1
           PGPORT: 5432
-          PGUSER: lumira_next
+          PGUSER: acetal
           PGPASSWORD: ci-only
         run: python3 scripts/verify-backup-restore.py
       - name: Build trusted plugin release artifacts for recovery verification
         run: |
           pnpm install --frozen-lockfile
-          node scripts/build-plugins.mjs --no-host
+          node scripts/build-plugins.mjs --no-host --core-only
       - name: Verify complete disposable platform recovery
         timeout-minutes: 10
         env:
           PGHOST: 127.0.0.1
           PGPORT: 5432
-          PGUSER: lumira_next
+          PGUSER: acetal
           PGPASSWORD: ci-only
-          LUMIRA_RECOVERY_QA: "1"
+          ACETAL_RECOVERY_QA: "1"
         run: python3 scripts/verify-platform-recovery.py
       - name: Upload sanitized platform recovery evidence
         if: always()
@@ -122,7 +122,7 @@ jobs:
         env:
           PGHOST: 127.0.0.1
           PGPORT: 5432
-          PGUSER: lumira_next
+          PGUSER: acetal
           PGPASSWORD: ci-only
         run: python3 scripts/verify-independent-app.py
   images:
@@ -133,33 +133,33 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f deploy/database.Dockerfile -t lumira-database:ci .
+      - run: docker build -f deploy/database.Dockerfile -t acetal-database:ci .
       - name: Verify non-root database startup and recovery
-        run: bash scripts/verify-database-image.sh lumira-database:ci
+        run: bash scripts/verify-database-image.sh acetal-database:ci
       - name: Record deployed PostgreSQL image digest
         run: |
-          docker image inspect lumira-database:ci --format '{{.Id}}'
+          docker image inspect acetal-database:ci --format '{{.Id}}'
           printf '%s\n' 'base=postgres:18.6@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336'
       - name: Scan deployed PostgreSQL image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.75.0
-          image-ref: lumira-database:ci
+          image-ref: acetal-database:ci
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
-      - run: docker build -f deploy/server.Dockerfile -t lumira-server:ci .
-      - run: docker build -f deploy/web.Dockerfile -t lumira-web:ci .
-      - run: docker build -f deploy/web.Dockerfile --target edge -t lumira-edge:ci .
+      - run: docker build -f deploy/server.Dockerfile -t acetal-server:ci .
+      - run: docker build -f deploy/web.Dockerfile -t acetal-web:ci .
+      - run: docker build -f deploy/web.Dockerfile --target edge -t acetal-edge:ci .
       - name: Validate edge routing configuration
-        run: docker run --rm lumira-edge:ci caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+        run: docker run --rm acetal-edge:ci caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       # Office 构建前释放已结束的构建缓存，保留已标记的交付镜像。
       # Free completed build caches before Office while preserving tagged release images.
       - name: Reclaim completed build cache before Office
         run: |
           docker builder prune --all --force
           df -h
-      - run: docker build -f deploy/office-worker.Dockerfile -t lumira-office-worker:ci .
+      - run: docker build -f deploy/office-worker.Dockerfile -t acetal-office-worker:ci .
       # 临时构建层已不再需要；保留五个已标记镜像，为漏洞数据库腾出空间。
       # Discard temporary build layers, keeping all five tagged images and space for vulnerability databases.
       - name: Reclaim disposable build cache before scanning
@@ -180,14 +180,14 @@ jobs:
           distribution: temurin
           java-version: 25
       - name: Build isolated plugin QA inputs
-        run: node scripts/build-plugins.mjs --no-host payment-core alipay-pay wechat-pay sdk/examples/verification-debugger
+        run: node scripts/build-plugins.mjs --no-host sdk/examples/verification-debugger
       - run: pnpm exec playwright install --with-deps chromium
       - name: Real browser acceptance against disposable production images
         timeout-minutes: 30
         run: |
           status=0
           bash scripts/run-ci-browser.sh || status=1
-          LUMIRA_BROWSER_CI_MODE=dynamic bash scripts/run-ci-browser.sh || status=1
+          ACETAL_BROWSER_CI_MODE=dynamic bash scripts/run-ci-browser.sh || status=1
           exit "$status"
       - name: Upload safe browser acceptance evidence only
         if: always()
@@ -201,28 +201,28 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.75.0
-          image-ref: lumira-server:ci
+          image-ref: acetal-server:ci
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.75.0
-          image-ref: lumira-web:ci
+          image-ref: acetal-web:ci
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.75.0
-          image-ref: lumira-office-worker:ci
+          image-ref: acetal-office-worker:ci
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.75.0
-          image-ref: lumira-edge:ci
+          image-ref: acetal-edge:ci
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"

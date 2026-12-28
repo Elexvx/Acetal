@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: lumira-server
+  name: acetal-server
 spec:
   replicas: 2
   revisionHistoryLimit: 3
@@ -12,11 +12,11 @@ spec:
       maxSurge: 1
   selector:
     matchLabels:
-      app: lumira-server
+      app: acetal-server
   template:
     metadata:
       labels:
-        app: lumira-server
+        app: acetal-server
     spec:
       enableServiceLinks: false
       terminationGracePeriodSeconds: 120
@@ -33,18 +33,18 @@ spec:
           whenUnsatisfiable: ScheduleAnyway
           labelSelector:
             matchLabels:
-              app: lumira-server
+              app: acetal-server
       containers:
         - name: server
-          image: lumira/server
+          image: acetal/server
           ports:
             - name: http
               containerPort: 8090
           envFrom:
             - configMapRef:
-                name: lumira-capacity
+                name: acetal-capacity
             - secretRef:
-                name: lumira-runtime
+                name: acetal-runtime
           resources:
             requests:
               cpu: "1"
@@ -93,10 +93,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: lumira-server
+  name: acetal-server
 spec:
   selector:
-    app: lumira-server
+    app: acetal-server
   ports:
     - name: http
       port: 8090
@@ -105,12 +105,12 @@ spec:
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: lumira-server
+  name: acetal-server
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: lumira-server
+    name: acetal-server
   minReplicas: 2
   maxReplicas: 8
   metrics:
@@ -147,9 +147,9 @@ spec:
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: lumira-server
+  name: acetal-server
 spec:
   minAvailable: 1
   selector:
     matchLabels:
-      app: lumira-server
+      app: acetal-server

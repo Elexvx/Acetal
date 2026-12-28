@@ -16,7 +16,7 @@ export function QueryFailure({title,pending,onRetry}:{title:string;pending:boole
    key:id,
    message:title,
    duration:0,
-   btn:<Button size="small" onClick={()=>{notification.destroy(id);retry.current();}}>{retryLabel}</Button>,
+   btn:<Button onClick={()=>{notification.destroy(id);retry.current();}}>{retryLabel}</Button>,
   });
   return()=>notification.destroy(id);
  },[id,notification,pending,retryLabel,title]);

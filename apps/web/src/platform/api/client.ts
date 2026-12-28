@@ -12,7 +12,7 @@ let authorizationContext: AuthorizationContext | null = null;
 let authorizationContextLoaded = false;
 let authorizationBootstrap: { revision: number; promise: Promise<void> } | null = null;
 const authorizationContextListeners = new Set<() => void>();
-const authorizationRevisionHeader = "X-Lumira-Authorization-Context-Revision";
+const authorizationRevisionHeader = "X-Acetal-Authorization-Context-Revision";
 let lastBlockedRefreshContextKey: string | null = null;
 let lastStaleRefreshRevision: string | null = null;
 
@@ -81,7 +81,7 @@ export async function sessionMe<T = unknown>(source: SessionIdentityRequestSourc
   const startingRevision = currentSessionRevision();
   const trace = typeof window === "undefined"
     ? undefined
-    : (window as Window & { __lumiraSessionTrace?: (entry: Record<string, unknown>) => void }).__lumiraSessionTrace;
+    : (window as Window & { __acetalSessionTrace?: (entry: Record<string, unknown>) => void }).__acetalSessionTrace;
   trace?.({ event: "start", source, revision: startingRevision, at: Date.now() });
   try {
     const identity = await api<T>("/auth/me", { signal });
@@ -121,14 +121,14 @@ async function captureAuthorizationRevision(route: string, signal?: AbortSignal)
 
 function dispatchAuthorizationContextRefresh() {
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event("lumira:authorization-context-refresh"));
+    window.dispatchEvent(new Event("acetal:authorization-context-refresh"));
   }
 }
 
 function broadcastAuthorizationContextRevision() {
   if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") return;
   try {
-    const channel = new BroadcastChannel("lumira:authorization-context");
+    const channel = new BroadcastChannel("acetal:authorization-context");
     channel.postMessage({ revision: authorizationContext?.revision ?? null });
     channel.close();
   } catch {
@@ -302,9 +302,9 @@ export async function api<T>(
     if (response.status === 401 && path !== "/auth/login" && !route.startsWith("/public/") && typeof window !== "undefined") {
       clearAuthorizationContext();
       invalidateSession(true);
-      window.dispatchEvent(new Event("lumira:session-expired"));
+      window.dispatchEvent(new Event("acetal:session-expired"));
     }
-    if(message==="moduleUnavailable"&&typeof window!=="undefined")window.dispatchEvent(new Event("lumira:modules-changed"));
+    if(message==="moduleUnavailable"&&typeof window!=="undefined")window.dispatchEvent(new Event("acetal:modules-changed"));
     if (response.status === 409 && message === "authorizationContextChanged" && typeof window !== "undefined") {
       const requestRevision = headers.get(authorizationRevisionHeader);
       const currentRevision = authorizationContext?.revision ?? null;
@@ -426,9 +426,59 @@ export async function logout() {
   invalidateSession(true);
   return result;
 }
+const MUTATION_BURST_WINDOW_MS = 1_500;
+const recentMutationKeys = new Map<string, { key: string; inFlight: number; expiresAt: number }>();
+
+function generateIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `lmr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function pruneExpiredMutationKeys(now: number) {
+  for (const [signature, entry] of recentMutationKeys) {
+    if (entry.inFlight <= 0 && entry.expiresAt <= now) {
+      recentMutationKeys.delete(signature);
+    }
+  }
+}
+
+function acquireMutationIdempotencyKey(method: string, route: string, bodyText: string | undefined): { signature: string; key: string } | null {
+  if ((method !== "POST" && method !== "PATCH") || route.startsWith("/auth/")) {
+    return null;
+  }
+  const now = Date.now();
+  pruneExpiredMutationKeys(now);
+  const signature = `${method}|${route}|${bodyText ?? ""}`;
+  const existing = recentMutationKeys.get(signature);
+  if (existing && (existing.inFlight > 0 || existing.expiresAt > now)) {
+    existing.inFlight += 1;
+    return { signature, key: existing.key };
+  }
+  const key = generateIdempotencyKey();
+  recentMutationKeys.set(signature, { key, inFlight: 1, expiresAt: now + MUTATION_BURST_WINDOW_MS });
+  return { signature, key };
+}
+
+function releaseMutationIdempotencyKey(signature: string, keepBurstWindow: boolean) {
+  const entry = recentMutationKeys.get(signature);
+  if (!entry) return;
+  entry.inFlight = Math.max(0, entry.inFlight - 1);
+  if (!keepBurstWindow && entry.inFlight === 0) {
+    recentMutationKeys.delete(signature);
+  } else if (entry.inFlight === 0) {
+    entry.expiresAt = Date.now() + MUTATION_BURST_WINDOW_MS;
+  }
+}
+
+export function resetMutationIdempotencyCacheForTest() {
+  recentMutationKeys.clear();
+}
+
 /**
- * 共享写传输：所有平台变更均获取新的 CSRF 令牌。
- * Shared write transport: all platform mutations obtain a fresh CSRF token.
+ * 共享写传输：所有平台变更均获取新的 CSRF 令牌，并为 POST/PATCH 自动附带短窗口防重幂等键。
+ * Shared write transport: all platform mutations obtain a fresh CSRF token and attach a burst-deduplicated Idempotency-Key for POST/PATCH.
  */
 export async function mutate<T>(path: string, method: "POST" | "PUT" | "PATCH" | "DELETE", data?: unknown, signal?: AbortSignal, timeoutMs = 15_000): Promise<T> {
   const route = path.split("?", 1)[0];
@@ -438,10 +488,27 @@ export async function mutate<T>(path: string, method: "POST" | "PUT" | "PATCH" |
     AbortSignal.timeout(timeoutMs),
   ]);
   requestSignal.throwIfAborted();
-  const revision = await captureAuthorizationRevision(route, requestSignal);
-  const token = await csrf(requestSignal);
-  requestSignal.throwIfAborted();
-  const headers = new Headers({ "Content-Type": "application/json", [token.headerName]: token.token });
-  if (revision) headers.set(authorizationRevisionHeader, revision);
-  return api<T>(path, { method, headers, body: data === undefined ? undefined : JSON.stringify(data), signal: requestSignal });
+  const bodyText = data === undefined ? undefined : JSON.stringify(data);
+  const idempotency = acquireMutationIdempotencyKey(method, route, bodyText);
+  let keepBurstWindow = false;
+  try {
+    const revision = await captureAuthorizationRevision(route, requestSignal);
+    const token = await csrf(requestSignal);
+    requestSignal.throwIfAborted();
+    const headers = new Headers({ "Content-Type": "application/json", [token.headerName]: token.token });
+    if (revision) headers.set(authorizationRevisionHeader, revision);
+    if (idempotency) headers.set("Idempotency-Key", idempotency.key);
+    const result = await api<T>(path, { method, headers, body: bodyText, signal: requestSignal });
+    keepBurstWindow = true;
+    return result;
+  } catch (error) {
+    if (error instanceof ApiError && error.status < 500 && error.status !== 401 && error.status !== 403 && error.status !== 429) {
+      keepBurstWindow = true;
+    }
+    throw error;
+  } finally {
+    if (idempotency) {
+      releaseMutationIdempotencyKey(idempotency.signature, keepBurstWindow);
+    }
+  }
 }

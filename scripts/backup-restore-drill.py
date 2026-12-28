@@ -14,7 +14,7 @@ import time
 import uuid
 
 
-TIMEOUT = int(os.environ.get("LUMIRA_BACKUP_TIMEOUT_SECONDS", "900"))
+TIMEOUT = int(os.environ.get("ACETAL_BACKUP_TIMEOUT_SECONDS", "900"))
 if not 1 <= TIMEOUT <= 3600:
     raise ValueError("Backup stage timeout must be between 1 and 3600 seconds")
 
@@ -85,14 +85,14 @@ def bounded_output(process, timeout):
 
 
 def main():
-    source = sys.argv[1] if len(sys.argv) > 1 else "lumira_next"
+    source = sys.argv[1] if len(sys.argv) > 1 else "acetal"
     if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_-]*", source):
         raise ValueError("Use a simple database name without path or SQL punctuation")
-    directory = Path(sys.argv[2] if len(sys.argv) > 2 else os.environ.get("LUMIRA_BACKUP_DIR", ".runtime/backups"))
+    directory = Path(sys.argv[2] if len(sys.argv) > 2 else os.environ.get("ACETAL_BACKUP_DIR", ".runtime/backups"))
     os.umask(0o077)
     directory.mkdir(parents=True, exist_ok=True)
     dump = directory / (source + "-" + time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + "-" + uuid.uuid4().hex[:8] + ".dump")
-    scratch = "lumira_restore_drill_" + uuid.uuid4().hex
+    scratch = "acetal_restore_drill_" + uuid.uuid4().hex
     # 数据库语句和连接均有界；快照持有期间发生故障必须终止，不能继续比较残缺输出。
     # Bound database statements and connections; failure while holding a snapshot aborts rather than comparing partial output.
     os.environ.setdefault("PGCONNECT_TIMEOUT", "10")

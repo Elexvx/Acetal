@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 import { chromium, expect } from "@playwright/test";
 import { observeResponse } from "./browser-support.mjs";
 
-const config = JSON.parse(readFileSync(process.env.LUMIRA_QA_CONFIG ?? ".runtime/local.json", "utf8"));
-const baseURL = process.env.LUMIRA_BASE_URL ?? "http://127.0.0.1:8010";
+const config = JSON.parse(readFileSync(process.env.ACETAL_QA_CONFIG ?? ".runtime/local.json", "utf8"));
+const baseURL = process.env.ACETAL_BASE_URL ?? "http://127.0.0.1:8010";
 const username = `qa_editor_${randomBytes(5).toString("hex")}`;
 const password = `Aa!9${randomBytes(20).toString("base64url")}`;
 const nextPassword = `Bb!8${randomBytes(20).toString("base64url")}`;
@@ -18,7 +18,7 @@ async function login(context, name, secret) {
   assert.equal((await context.request.post("/api/auth/login", { form: { username: name, password: secret }, headers: { [csrf.headerName]: csrf.token } })).status(), 200);
 }
 try {
-  await login(admin, "admin", config.LUMIRA_BOOTSTRAP_PASSWORD);
+  await login(admin, "admin", config.ACETAL_BOOTSTRAP_PASSWORD);
   const page = await admin.newPage();
   await page.goto("/dashboard/users");
   await page.getByRole("button", { name: "新增用户", exact: true }).click();
@@ -80,7 +80,7 @@ try {
   await account.close();
 } finally {
   await browser.close();
-  if (!process.env.LUMIRA_QA_CONFIG && userId) {
+  if (!process.env.ACETAL_QA_CONFIG && userId) {
     assert.match(userId, /^[a-f0-9-]{36}$/);
     execFileSync("python3", ["-c", "import sys; from smoke_support import sql; sql(sys.stdin.read())"], { cwd: "scripts", input: `DELETE FROM platform_audit WHERE target_id='${userId}'; DELETE FROM spring_session WHERE principal_name='${username}'; DELETE FROM platform_user WHERE id='${userId}';`, stdio: ["pipe", "pipe", "pipe"] });
   }

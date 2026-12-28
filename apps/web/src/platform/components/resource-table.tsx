@@ -85,6 +85,55 @@ function requestSearchValues<T>(columns: ProColumns<T>[], request: ListRequest):
   return values;
 }
 
+const MIN_AUTO_COLUMN_PX = 108;
+const MAX_AUTO_COLUMN_PX = 360;
+const ISO_DATETIME_PATTERN = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
+
+function estimateTextWidthPx(text: string): number {
+  let width = 0;
+  for (const ch of text) {
+    width += ch.charCodeAt(0) > 0x7f ? 14 : 8;
+  }
+  return width + 32;
+}
+
+function readCellValue(record: unknown, dataIndex: ProColumns<unknown>["dataIndex"]): unknown {
+  if (!record || typeof record !== "object" || dataIndex === undefined) return undefined;
+  const path = Array.isArray(dataIndex) ? dataIndex : [dataIndex];
+  let current: unknown = record;
+  for (const key of path) {
+    if (!current || typeof current !== "object") return undefined;
+    current = (current as Record<string, unknown>)[String(key)];
+  }
+  return current;
+}
+
+function resolveCellText<T>(column: ProColumns<T>, record: T): string | undefined {
+  const raw = readCellValue(record, column.dataIndex);
+  if (raw === null || raw === undefined || raw === "") return undefined;
+  const rawStr = typeof raw === "string" || typeof raw === "number" || typeof raw === "boolean" ? String(raw) : undefined;
+  if (!rawStr) return undefined;
+  if (column.valueEnum && typeof column.valueEnum === "object" && !(column.valueEnum instanceof Map)) {
+    const entry = (column.valueEnum as Record<string, unknown>)[rawStr];
+    if (typeof entry === "string") return entry;
+    if (entry && typeof entry === "object" && "text" in entry && typeof entry.text === "string") return entry.text;
+  }
+  return rawStr;
+}
+
+function estimateColumnContentWidth<T>(column: ProColumns<T>, items: readonly T[]): number {
+  const headerPx = typeof column.title === "string" ? estimateTextWidthPx(column.title) : MIN_AUTO_COLUMN_PX;
+  let contentPx = headerPx;
+  const sampleSize = Math.min(items.length, 50);
+  for (let i = 0; i < sampleSize; i++) {
+    const text = resolveCellText(column, items[i]);
+    if (!text) continue;
+    const cellPx = ISO_DATETIME_PATTERN.test(text) ? 184 : estimateTextWidthPx(text);
+    if (cellPx > contentPx) contentPx = cellPx;
+  }
+  return Math.max(MIN_AUTO_COLUMN_PX, Math.min(MAX_AUTO_COLUMN_PX, contentPx));
+}
+
 export function ResourceTable<T extends { id: string }>({ result, loading, error, request, onChange, onRetry, columns, actions, onSearch, searchInitialValues, rowSelection, expandable, searchable = true, embedded = false, scroll = { x: "max-content" } }: {
   searchable?: boolean; rowSelection?: TableProps<T>["rowSelection"]; actions?: React.ReactNode;
   expandable?: TableProps<T>["expandable"];
@@ -114,14 +163,61 @@ export function ResourceTable<T extends { id: string }>({ result, loading, error
   // Search only fields deliberately selected by each page; data columns alone
   // do not automatically become query controls.
   // Use a stable actions key across pages; option columns follow the same right-edge policy.
-  const tableColumns = columns.map(column => ({
-    ...column,
-    ...(column.key === "actions" || column.valueType === "option" ? {
-      ...tableActionColumn,
-      className: [column.className, tableActionColumn.className].filter(Boolean).join(" "),
-    } : {}),
-    search: column.search ?? false,
-  }));
+  const rows = result?.items ?? [];
+  const isActionColumn = (column: ProColumns<T>) => column.key === "actions" || column.valueType === "option";
+  const hasActionColumn = columns.some(column => !column.hideInTable && isActionColumn(column));
+  const fixedColumnPx = columns.reduce((sum, column) => (
+    !column.hideInTable && !isActionColumn(column) && typeof column.width === "number"
+      ? sum + column.width
+      : sum
+  ), 0);
+  const reservedChromePx = fixedColumnPx
+    + (hasActionColumn ? 132 : 0)
+    + (rowSelection ? 48 : 0)
+    + (expandable ? 48 : 0);
+  const flexibleWeights = columns.map(column =>
+    !column.hideInTable && !isActionColumn(column) && column.width === undefined
+      ? estimateColumnContentWidth(column, rows)
+      : 0,
+  );
+  const totalFlexibleWeight = flexibleWeights.reduce((sum, weight) => sum + weight, 0);
+  const totalTableWeight = totalFlexibleWeight + reservedChromePx;
+  const tableColumns = columns.map((column, index) => {
+    if (isActionColumn(column)) {
+      return {
+        ...column,
+        ...tableActionColumn,
+        className: [column.className, tableActionColumn.className].filter(Boolean).join(" "),
+        search: column.search ?? false,
+      };
+    }
+    const weight = flexibleWeights[index];
+    const autoWidth = weight > 0 && totalTableWeight > 0
+      ? `${((weight / totalTableWeight) * 100).toFixed(4)}%`
+      : undefined;
+    const shouldAutoEllipsis = !column.hideInTable
+      && column.ellipsis === undefined
+      && !(typeof column.className === "string" && column.className.includes("navigation-label-cell"));
+    const originalOnCell = column.onCell;
+    const maxCellPx = typeof column.width === "number" ? column.width : MAX_AUTO_COLUMN_PX;
+    return {
+      ...column,
+      ...(autoWidth ? { width: autoWidth } : {}),
+      ...(shouldAutoEllipsis ? {
+        className: [column.className, "resource-table-cell-ellipsis"].filter(Boolean).join(" "),
+        onCell: (record: T, rowIndex?: number) => {
+          const base = originalOnCell ? originalOnCell(record, rowIndex) : undefined;
+          const cellText = resolveCellText(column, record);
+          return {
+            ...base,
+            title: base?.title ?? cellText,
+            style: { maxWidth: maxCellPx, ...base?.style },
+          };
+        },
+      } : {}),
+      search: column.search ?? false,
+    };
+  });
   const submitSearch = (values: Record<string, unknown>) => {
     const search = readColumnSearch(columns, values);
     if (onSearch) onSearch(search);
@@ -152,7 +248,7 @@ export function ResourceTable<T extends { id: string }>({ result, loading, error
       onSubmit={submitSearch}
       onReset={resetSearch}
       columns={tableColumns}
-      cardBordered={false}
+      cardBordered={!embedded}
       cardProps={embedded ? { styles: { body: { padding: 0 } } } : undefined}
       defaultSize="middle"
       options={{ reload: onRetry, density: true, setting: true }}

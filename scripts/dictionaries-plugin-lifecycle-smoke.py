@@ -6,7 +6,7 @@ import uuid
 from smoke_support import client, call, login, write, sql, config, wait_for_readiness
 
 session = client()
-assert login(session, "admin", config["LUMIRA_BOOTSTRAP_PASSWORD"]) == 200
+assert login(session, "admin", config["ACETAL_BOOTSTRAP_PASSWORD"]) == 200
 plugins = "/platform/modules/plugins"
 
 
@@ -102,7 +102,7 @@ try:
         assert call(session, path)[0] != 200, path
     assert api("/auth/me")["username"] == "admin"
     assert api("/account/profile-fields")["data"]["fields"]
-    assert login(client(), "admin", config["LUMIRA_BOOTSTRAP_PASSWORD"]) == 200
+    assert login(client(), "admin", config["ACETAL_BOOTSTRAP_PASSWORD"]) == 200
     for table, retained in saved.items():
         assert fingerprint(table) == retained, table
     lifecycle("dictionaries", "install")

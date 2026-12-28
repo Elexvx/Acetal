@@ -1,0 +1,70 @@
+.authentication-security-workspace .auth-config-form.registration-settings-form .auth-config-panel,
+.authentication-security-workspace .auth-config-form.registration-settings-form .auth-config-fields,
+.authentication-security-workspace .auth-config-form.registration-settings-form .auth-config-fields > * {
+  min-width: 0;
+}
+
+.authentication-security-workspace .auth-config-form.registration-settings-form .auth-config-panel > h5.ant-typography {
+  overflow-wrap: anywhere;
+}
+
+.authentication-security-workspace .auth-config-form.registration-settings-form .registration-selected-candidate-alert {
+  margin-block: 0 16px;
+}
+
+.authentication-security-workspace .auth-config-form.registration-settings-form .registration-role-select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.authentication-security-workspace .auth-config-form.registration-settings-form .registration-role-select .ant-select-selection-item,
+.authentication-security-workspace .auth-config-form.registration-settings-form .registration-role-select .ant-select-selection-placeholder,
+.authentication-security-workspace .auth-config-form.registration-settings-form .registration-role-select .ant-select-selection-item-content {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.registration-role-option {
+  box-sizing: border-box;
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.ant-select-item-option-content .registration-role-option {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+}
+
+.registration-role-option .registration-role-option-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.registration-role-option > .ant-tag {
+  flex: 0 0 auto;
+  margin-inline-end: 0;
+}
+
+.registration-role-load-more {
+  padding: 6px 8px 4px;
+  border-block-start: 1px solid var(--ant-color-border-secondary);
+}
+
+.authentication-security-workspace .auth-config-form.registration-settings-form .registration-settings-actions {
+  margin-block-start: 20px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--ant-color-border-secondary);
+}

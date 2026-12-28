@@ -26,7 +26,7 @@ const hash = (value) => createHash("sha256").update(value).digest("hex");
 function fixture({ targetPluginIds = pluginIds, targetConnections = 0 } = {}) {
   if (process.platform === "win32") return null;
 
-  const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), "lumira-local-runtime-cli-test-")));
+  const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), "acetal-local-runtime-cli-test-")));
   temporaryRoots.push(root);
   const scriptsDirectory = path.join(root, "scripts");
   const runtimeDirectory = path.join(root, ".runtime");
@@ -72,7 +72,7 @@ function fixture({ targetPluginIds = pluginIds, targetConnections = 0 } = {}) {
       name: id,
       version,
       sdkVersion: "1",
-      entryClass: `com.lumira.plugins.${id}.Entry`,
+      entryClass: `com.acetal.plugins.${id}.Entry`,
       backend: "backend/plugin.jar",
       frontend: "frontend/plugin.js",
       dependencies: [],
@@ -105,27 +105,27 @@ function fixture({ targetPluginIds = pluginIds, targetConnections = 0 } = {}) {
     database: {
       name,
       oid: String(oid),
-      user: "lumira_test",
+      user: "acetal_test",
       serverAddress: "127.0.0.1",
       serverPort: 5432,
       serverVersionNum: "180006",
       serverVersion: "PostgreSQL 18.6",
       writablePrimary: true,
-      flywayVersion: "52",
+      flywayVersion: "1",
       flywayChecksum: 123456789,
     },
     plugins: records,
     danglingInstallations: [],
   });
   const databases = {
-    lumira_source: {
+    acetal_source: {
       otherConnections: 0,
-      inventory: makeDatabase("lumira_source", 16384, pluginRecords),
+      inventory: makeDatabase("acetal_source", 16384, pluginRecords),
     },
-    lumira_target: {
+    acetal_target: {
       otherConnections: targetConnections,
       inventory: makeDatabase(
-        "lumira_target",
+        "acetal_target",
         16385,
         pluginRecords.filter((plugin) => targetPluginIds.includes(plugin.id)),
       ),
@@ -135,31 +135,31 @@ function fixture({ targetPluginIds = pluginIds, targetConnections = 0 } = {}) {
   writeFileSync(databasesFile, `${JSON.stringify(databases, null, 2)}\n`, { mode: 0o600 });
 
   const configFor = (databaseName) => ({
-    LUMIRA_DB_URL: `jdbc:postgresql://127.0.0.1:5432/${databaseName}`,
-    LUMIRA_DB_USER: "lumira_test",
-    LUMIRA_DB_PASSWORD: "fixture-only-db-password",
-    LUMIRA_FILES_LOCAL_ROOT: filesRoot,
-    LUMIRA_PLUGINS_PATH: pluginsRoot,
-    LUMIRA_API_ORIGIN: "http://127.0.0.1:8090",
-    LUMIRA_PORT: "8090",
-    LUMIRA_BIND: "127.0.0.1",
-    LUMIRA_COOKIE_SECURE: "false",
-    LUMIRA_LOCAL_RUNTIME_PIN_VERSION: "1",
+    ACETAL_DB_URL: `jdbc:postgresql://127.0.0.1:5432/${databaseName}`,
+    ACETAL_DB_USER: "acetal_test",
+    ACETAL_DB_PASSWORD: "fixture-only-db-password",
+    ACETAL_FILES_LOCAL_ROOT: filesRoot,
+    ACETAL_PLUGINS_PATH: pluginsRoot,
+    ACETAL_API_ORIGIN: "http://127.0.0.1:8090",
+    ACETAL_PORT: "8090",
+    ACETAL_BIND: "127.0.0.1",
+    ACETAL_COOKIE_SECURE: "false",
+    ACETAL_LOCAL_RUNTIME_PIN_VERSION: "1",
     PSQL_BIN: fakePsql,
     SPRING_FLYWAY_ENABLED: "true",
     SPRING_FLYWAY_VALIDATE_ON_MIGRATE: "true",
     SPRING_FLYWAY_BASELINE_ON_MIGRATE: "false",
-    SPRING_FLYWAY_BASELINE_VERSION: "52",
+    SPRING_FLYWAY_BASELINE_VERSION: "1",
   });
-  const sourceConfig = configFor("lumira_source");
-  const targetConfig = configFor("lumira_target");
+  const sourceConfig = configFor("acetal_source");
+  const targetConfig = configFor("acetal_target");
   const sourceSnapshot = {
     formatVersion: 1,
     capturedAt: "2026-10-16T00:00:00.000Z",
     database: {
       configuredHost: "127.0.0.1",
       configuredPort: 5432,
-      ...databases.lumira_source.inventory.database,
+      ...databases.acetal_source.inventory.database,
     },
     plugins: [],
   };
@@ -217,7 +217,7 @@ function readTrackedBytes(fixtureRoot) {
 }
 
 function runtimeLockFixture({ createLock = false } = {}) {
-  const root = mkdtempSync(path.join(os.tmpdir(), "lumira-local-runtime-lock-test-"));
+  const root = mkdtempSync(path.join(os.tmpdir(), "acetal-local-runtime-lock-test-"));
   temporaryRoots.push(root);
   const scriptsDirectory = path.join(root, "scripts");
   const runtimeDirectory = path.join(root, ".runtime");
@@ -318,11 +318,11 @@ test("actual local-runtime switch promotes an identical four-plugin target and b
   const config = JSON.parse(configBytes);
   const pin = JSON.parse(pinBytes);
   const inventory = JSON.parse(inventoryBytes);
-  assert.equal(config.LUMIRA_DB_URL, "jdbc:postgresql://127.0.0.1:5432/lumira_target");
-  assert.equal(pin.database.database, "lumira_target");
-  assert.equal(pin.database.user, "lumira_test");
+  assert.equal(config.ACETAL_DB_URL, "jdbc:postgresql://127.0.0.1:5432/acetal_target");
+  assert.equal(pin.database.database, "acetal_target");
+  assert.equal(pin.database.user, "acetal_test");
   assert.equal(pin.configSha256, createPinMetadata(data.root, config).configSha256);
-  assert.equal(inventory.database.name, "lumira_target");
+  assert.equal(inventory.database.name, "acetal_target");
   assert.equal(inventory.database.oid, "16385");
   assert.deepEqual(inventory.plugins.map((plugin) => plugin.id), pluginIds);
 });

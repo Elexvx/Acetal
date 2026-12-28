@@ -78,24 +78,33 @@ export function AccountRolePreviewPage() {
 
   const displayState = state.data ?? authorizationContext;
   const activePreview = displayState?.preview ?? null;
+  const isZh = locale.startsWith("zh");
+  const formatScopeLabel = (scope?: string | null) => {
+    switch (scope) {
+      case "SELF": return t("scopeSelf");
+      case "ORGANIZATION": return t("scopeOrganization");
+      case "SUBTREE": return t("scopeSubtree");
+      case "CUSTOM": return isZh ? "指定自定义分组" : "Custom groups";
+      case "ALL": return t("scopeAll");
+      default: return scope ?? "—";
+    }
+  };
   return <div className="account-settings-page">
     <AccountSettingsSection>
-      {state.isPending ? <Spin /> : state.error ? <Alert type="error" showIcon message={t("unavailable")} action={<Button type="link" onClick={() => void state.refetch()}>{t("retry")}</Button>} /> : activePreview ? <Space direction="vertical" className="w-full">
-        <Alert
-          showIcon
-          type={activePreview.state === "BLOCKED" ? "warning" : "info"}
-          message={t(activePreview.state === "BLOCKED" ? "rolePreviewBlocked" : "rolePreviewActive", { role: activePreview.roleName })}
-          description={<Space direction="vertical" size={2}>
-            <Typography.Text>{t("rolePreviewActor", { name: session.data.displayName })}</Typography.Text>
-            {activePreview.limitedByActor && <Typography.Text type="secondary">{t("rolePreviewLimitedByActor")}</Typography.Text>}
-            <Typography.Text type="secondary">{t("rolePreviewExpires", { time: formatDateTime(activePreview.expiresAt, locale) })}</Typography.Text>
-          </Space>}
-        />
-        <Space wrap>
-          {activePreview.state === "BLOCKED" && <Button onClick={() => { setPage(1); void candidates.refetch(); }}>{t("rolePreviewChoose")}</Button>}
-          <Button danger loading={selectedRole === "__exit__"} disabled={Boolean(selectedRole)} onClick={() => void exitPreview()}>{t("rolePreviewExit")}</Button>
-        </Space>
-      </Space> : <Typography.Paragraph type="secondary">{t("rolePreviewChooseHint")}</Typography.Paragraph>}
+      {state.isPending ? <Spin /> : state.error ? <Alert type="error" showIcon message={t("unavailable")} action={<Button type="link" onClick={() => void state.refetch()}>{t("retry")}</Button>} /> : activePreview ? <Alert
+        showIcon
+        type={activePreview.state === "BLOCKED" ? "warning" : "info"}
+        message={t(activePreview.state === "BLOCKED" ? "rolePreviewBlocked" : "rolePreviewActive", { role: activePreview.roleName })}
+        description={<Space direction="vertical" size={2}>
+          <Typography.Text>{t("rolePreviewActor", { name: session.data.displayName })}</Typography.Text>
+          {activePreview.limitedByActor && <Typography.Text type="secondary">{t("rolePreviewLimitedByActor")}</Typography.Text>}
+          <Typography.Text type="secondary">{t("rolePreviewExpires", { time: formatDateTime(activePreview.expiresAt, locale) })}</Typography.Text>
+        </Space>}
+        action={<Space wrap>
+          {activePreview.state === "BLOCKED" && <Button size="small" onClick={() => { setPage(1); void candidates.refetch(); }}>{t("rolePreviewChoose")}</Button>}
+          <Button size="small" danger loading={selectedRole === "__exit__"} disabled={Boolean(selectedRole)} onClick={() => void exitPreview()}>{t("rolePreviewExit")}</Button>
+        </Space>}
+      /> : <Typography.Paragraph type="secondary" className="!mb-0">{t("rolePreviewChooseHint")}</Typography.Paragraph>}
       <FeedbackBubble id="role-preview-error" content={submit.error ? t(submit.error) : undefined} />
     </AccountSettingsSection>
 
@@ -105,7 +114,7 @@ export function AccountRolePreviewPage() {
           key={role.id}
           label={<Space wrap><Typography.Text strong>{role.name}</Typography.Text><Tag>{role.code}</Tag></Space>}
           value={<Space direction="vertical" size={2}>
-            <Typography.Text type="secondary">{t("dataScope")}: {role.dataScope}</Typography.Text>
+            <Typography.Text type="secondary">{t("dataScope")}: {formatScopeLabel(role.dataScope)}</Typography.Text>
             {role.limitedByActor && <Typography.Text type="secondary">{t("rolePreviewLimitedByActor")}</Typography.Text>}
           </Space>}
           action={<Button

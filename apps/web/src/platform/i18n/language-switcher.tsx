@@ -1,5 +1,6 @@
 "use client";
-import { App, Button, Dropdown } from "antd";
+import { useState } from "react";
+import { App, Button, Dropdown, Tooltip } from "antd";
 import { GlobalOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { usePreferences } from "../providers";
@@ -9,6 +10,7 @@ type RegisteredLocale = { locale: string; displayName: string };
 export function LanguageSwitcher({ className }: { className?: string } = {}) {
   const { locale, setLocale, t } = usePreferences();
   const { message } = App.useApp();
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const registry = useQuery({
     queryKey: ["public-localization-locales"],
     queryFn: ({ signal }) => api<RegisteredLocale[]>("/public/localization/locales", { signal }),
@@ -20,9 +22,13 @@ export function LanguageSwitcher({ className }: { className?: string } = {}) {
   const visibleOptions = options.some((item) => item.value === locale)
     ? options
     : [...options, { value: locale, label: locale }];
+  const activeLabel = visibleOptions.find((item) => item.value === locale)?.label ?? t("language");
   return (
     <Dropdown
       trigger={["click"]}
+      placement="bottomRight"
+      open={dropdownOpen}
+      onOpenChange={setDropdownOpen}
       menu={{
         selectable: true,
         selectedKeys: [locale],
@@ -31,14 +37,15 @@ export function LanguageSwitcher({ className }: { className?: string } = {}) {
           label: <span lang={value}>{label}</span>,
         })),
         onClick: ({ key }) => {
+          setDropdownOpen(false);
           const selected = visibleOptions.find((item) => item.value === key);
           if (selected) void setLocale(selected.value).catch(() => message.error(t("accountLocaleSaveFailed")));
         },
       }}
     >
-      <Button className={className} type="text" aria-label={t("language")} icon={<GlobalOutlined />}>
-        <span className="language-switcher-label">{visibleOptions.find((item) => item.value === locale)?.label}</span>
-      </Button>
+      <Tooltip title={activeLabel} open={dropdownOpen ? false : undefined}>
+        <Button className={className} type="text" aria-label={t("language")} icon={<GlobalOutlined />} />
+      </Tooltip>
     </Dropdown>
   );
 }

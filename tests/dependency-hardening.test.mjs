@@ -202,8 +202,8 @@ test("CI pins Trivy releases without weakening scan gates", () => {
   assert.equal((workflow.match(/exit-code: "1"/g) ?? []).length, 5);
   assert.match(workflow, /node scripts\/verify-trivy-report\.mjs/);
   assert.match(workflow, /name: Populate Maven dependency cache/);
-  assert.match(workflow, /image-ref: lumira-database:ci/);
-  assert.match(workflow, /docker image inspect lumira-database:ci/);
+  assert.match(workflow, /image-ref: acetal-database:ci/);
+  assert.match(workflow, /docker image inspect acetal-database:ci/);
   assert.match(workflow, /docker builder prune --all --force/);
   assert.doesNotMatch(workflow, /docker (?:system|volume) prune/);
   assert.match(workflow, /skip-dirs: \.runtime,\*\*\/target/);
@@ -227,9 +227,9 @@ test("edge deployment uses the patched target and remains covered by CI", () => 
   assert.match(dockerfile, /FROM patched-caddy AS web/);
   assert.match(compose, /edge:\n    build:\n      context: \.\.\n      dockerfile: deploy\/web\.Dockerfile\n      target: edge/);
   assert.doesNotMatch(compose, /image: caddy:/);
-  assert.match(workflow, /--target edge -t lumira-edge:ci/);
-  assert.match(workflow, /lumira-edge:ci caddy validate/);
-  assert.match(workflow, /image-ref: lumira-edge:ci/);
+  assert.match(workflow, /--target edge -t acetal-edge:ci/);
+  assert.match(workflow, /acetal-edge:ci caddy validate/);
+  assert.match(workflow, /image-ref: acetal-edge:ci/);
 });
 
 // 部署必须显式传入持久密钥，并把初始化管理员留在数据库容器内。
@@ -237,14 +237,14 @@ test("edge deployment uses the patched target and remains covered by CI", () => 
 test("production deployment separates bootstrap credentials and enforces role checks", () => {
   const compose = readFileSync("deploy/compose.yml", "utf8");
   const server = compose.split("  server:\n")[1].split("  office-worker:\n")[0];
-  assert.match(compose, /POSTGRES_USER: lumira_bootstrap/);
+  assert.match(compose, /POSTGRES_USER: acetal_bootstrap/);
   assert.match(compose, /10-application-role\.sh/);
-  assert.match(server, /LUMIRA_DB_REQUIRE_UNPRIVILEGED: "true"/);
-  assert.match(server, /LUMIRA_SECRET_KEYS: \$\{LUMIRA_SECRET_KEYS:\?/);
-  assert.match(server, /LUMIRA_SECRET_ACTIVE_KEY:/);
-  assert.match(server, /LUMIRA_DB_MIGRATION_USER: lumira_migrator/);
-  assert.match(server, /LUMIRA_DB_MIGRATION_PASSWORD:/);
-  assert.doesNotMatch(server, /LUMIRA_DB_BOOTSTRAP_PASSWORD/);
+  assert.match(server, /ACETAL_DB_REQUIRE_UNPRIVILEGED: "true"/);
+  assert.match(server, /ACETAL_SECRET_KEYS: \$\{ACETAL_SECRET_KEYS:\?/);
+  assert.match(server, /ACETAL_SECRET_ACTIVE_KEY:/);
+  assert.match(server, /ACETAL_DB_MIGRATION_USER: acetal_migrator/);
+  assert.match(server, /ACETAL_DB_MIGRATION_PASSWORD:/);
+  assert.doesNotMatch(server, /ACETAL_DB_BOOTSTRAP_PASSWORD/);
 });
 
 // 数据库降权工具必须真实重建，不能跳过漏洞或测试密钥扫描。
@@ -262,7 +262,7 @@ test('database image pins upstream gosu and preserves production PostgreSQL entr
   assert.doesNotMatch(image, /^(ENTRYPOINT|CMD|USER|STOPSIGNAL) /m);
   assert.match(image, /rm -f \/etc\/ssl\/private\/ssl-cert-snakeoil.key \/etc\/ssl\/certs\/ssl-cert-snakeoil.pem/);
   assert.match(compose, /dockerfile: deploy\/database.Dockerfile/);
-  assert.match(browser, /database:\n    image: lumira-database:ci/);
+  assert.match(browser, /database:\n    image: acetal-database:ci/);
 });
 
 // 校验服务瞬时故障只能有界重试，不能关闭供应链验证。

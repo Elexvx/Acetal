@@ -5,11 +5,36 @@
 
 .account-settings-form-surface #account-password {
   width: 100%;
-  max-width: 448px;
 }
 
 .account-settings-form-surface #account-profile {
+  width: 100%;
   max-width: none;
+}
+
+.account-settings-form-surface .resource-table--embedded {
+  gap: 0;
+}
+
+.account-settings-form-surface .resource-table--embedded .ant-pro-table-search.ant-pro-table-search:not(.ant-pro-table-search-light-filter),
+.account-settings-form-surface .resource-table--embedded .ant-pro-table-search.resource-search:not(.ant-pro-table-search-light-filter) {
+  margin-block: 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.account-settings-form-surface .resource-table--embedded .ant-pro-table-search .ant-pro-query-filter.ant-pro-query-filter,
+.account-settings-form-surface .resource-table--embedded .ant-pro-table-search .ant-pro-query-filter.resource-search {
+  padding: 0;
+}
+
+.account-settings-form-surface .resource-table--embedded .ant-pro-table-list-toolbar-container {
+  padding-block: 0 12px;
+}
+
+.account-settings-form-surface .resource-table--embedded .ant-table-pagination.ant-pagination {
+  margin-block: 16px 0;
 }
 
 .account-settings-page {
@@ -67,22 +92,42 @@
 }
 
 .account-profile-main {
-  flex: 1 1 448px;
+  flex: 1 1 auto;
   min-width: 0;
-  max-width: 448px;
+  max-width: 720px;
+}
+
+:root[data-display-scale="qhd"] .account-profile-main {
+  max-width: 840px;
+}
+
+:root[data-display-scale="four-k"] .account-profile-main {
+  max-width: 920px;
 }
 
 .account-profile-avatar {
-  flex: 0 0 176px;
-  min-width: 0;
+  display: flex;
+  flex: 1 1 220px;
+  justify-content: center;
+  min-width: 176px;
   padding-block-start: 8px;
 }
 
 .account-profile-avatar-editor {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
+  width: 100%;
+  max-width: 240px;
+  text-align: center;
+}
+
+.account-profile-avatar-editor .acetal-upload-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
 .account-profile-avatar-preview {
@@ -146,6 +191,7 @@
 
   .account-profile-avatar {
     flex-basis: auto;
+    justify-content: flex-start;
     width: 100%;
     padding-block-start: 0;
   }
@@ -157,6 +203,13 @@
     column-gap: 12px;
     row-gap: 8px;
     width: 100%;
+    max-width: none;
+    text-align: start;
+  }
+
+  .account-profile-avatar-editor .acetal-upload-wrap {
+    align-items: flex-start;
+    text-align: start;
   }
 
   .account-profile-avatar-editor > p:first-child {

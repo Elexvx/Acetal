@@ -1,22 +1,22 @@
-name: lumira-next
+name: acetal
 services:
   database:
-    image: lumira-database:18.6
+    image: acetal-database:18.6
     build:
       context: ..
       dockerfile: deploy/database.Dockerfile
     restart: unless-stopped
     environment:
-      POSTGRES_DB: lumira_next
-      POSTGRES_USER: lumira_bootstrap
-      POSTGRES_PASSWORD: ${LUMIRA_DB_BOOTSTRAP_PASSWORD:?Set a separate database bootstrap password}
-      LUMIRA_DB_PASSWORD: ${LUMIRA_DB_PASSWORD:?Set application database password}
-      LUMIRA_DB_MIGRATION_PASSWORD: ${LUMIRA_DB_MIGRATION_PASSWORD:?Set a separate migration password}
+      POSTGRES_DB: acetal
+      POSTGRES_USER: acetal_bootstrap
+      POSTGRES_PASSWORD: ${ACETAL_DB_BOOTSTRAP_PASSWORD:?Set a separate database bootstrap password}
+      ACETAL_DB_PASSWORD: ${ACETAL_DB_PASSWORD:?Set application database password}
+      ACETAL_DB_MIGRATION_PASSWORD: ${ACETAL_DB_MIGRATION_PASSWORD:?Set a separate migration password}
     volumes:
       - postgres_data:/var/lib/postgresql
       - ./database/10-application-role.sh:/docker-entrypoint-initdb.d/10-application-role.sh:ro
     healthcheck:
-      test: [CMD-SHELL, "pg_isready -U lumira_bootstrap -d lumira_next"]
+      test: [CMD-SHELL, "pg_isready -U acetal_bootstrap -d acetal"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -29,23 +29,41 @@ services:
       # 正式配置启用开发调试强制关闭；独立 QA 必须显式覆盖。
       # Production activates the development-debug deny gate; isolated QA must override explicitly.
       SPRING_PROFILES_ACTIVE: production
-      LUMIRA_DB_URL: jdbc:postgresql://database:5432/lumira_next
-      LUMIRA_DB_USER: lumira_next
-      LUMIRA_DB_MIGRATION_USER: lumira_migrator
-      LUMIRA_DB_MIGRATION_PASSWORD: ${LUMIRA_DB_MIGRATION_PASSWORD:?Set a separate migration password}
-      LUMIRA_DB_REQUIRE_UNPRIVILEGED: "true"
-      LUMIRA_SECRET_KEYS: ${LUMIRA_SECRET_KEYS:?Set a persistent encryption key ring}
-      LUMIRA_SECRET_ACTIVE_KEY: ${LUMIRA_SECRET_ACTIVE_KEY:-primary}
-      LUMIRA_DB_PASSWORD: ${LUMIRA_DB_PASSWORD:?Set database password}
-      LUMIRA_BOOTSTRAP_PASSWORD: ${LUMIRA_BOOTSTRAP_PASSWORD:?Set initial administrator password}
-      LUMIRA_OFFICE_WORKER_URL: http://office-worker:18091
-      LUMIRA_OFFICE_WORKER_TOKEN: ${LUMIRA_OFFICE_WORKER_TOKEN:?Set a dedicated Office worker token}
-      LUMIRA_PLUGINS_FIXED_GRAPH: "true"
+      ACETAL_DB_URL: jdbc:postgresql://database:5432/acetal
+      ACETAL_DB_USER: acetal
+      ACETAL_DB_MIGRATION_USER: acetal_migrator
+      ACETAL_DB_MIGRATION_PASSWORD: ${ACETAL_DB_MIGRATION_PASSWORD:?Set a separate migration password}
+      ACETAL_DB_REQUIRE_UNPRIVILEGED: "true"
+      ACETAL_SECRET_KEYS: ${ACETAL_SECRET_KEYS:?Set a persistent encryption key ring}
+      ACETAL_SECRET_ACTIVE_KEY: ${ACETAL_SECRET_ACTIVE_KEY:-primary}
+      ACETAL_DB_PASSWORD: ${ACETAL_DB_PASSWORD:?Set database password}
+      ACETAL_BOOTSTRAP_PASSWORD: ${ACETAL_BOOTSTRAP_PASSWORD:?Set initial administrator password}
+      ACETAL_OFFICE_WORKER_URL: http://office-worker:18091
+      ACETAL_OFFICE_WORKER_TOKEN: ${ACETAL_OFFICE_WORKER_TOKEN:?Set a dedicated Office worker token}
+      ACETAL_PLUGINS_FIXED_GRAPH: ${ACETAL_PLUGINS_FIXED_GRAPH:-false}
+      ACETAL_PLUGINS_AUTO_DISCOVER_BUNDLED: ${ACETAL_PLUGINS_AUTO_DISCOVER_BUNDLED:-false}
+      ACETAL_PLUGINS_MARKETPLACE_URL: ${ACETAL_PLUGINS_MARKETPLACE_URL:-}
+      ACETAL_PLUGINS_MARKETPLACE_GITHUB_REPO: ${ACETAL_PLUGINS_MARKETPLACE_GITHUB_REPO:-Elexvx/Acetal-Plugins}
+      ACETAL_PLUGINS_MARKETPLACE_GITHUB_TAG: ${ACETAL_PLUGINS_MARKETPLACE_GITHUB_TAG:-plugin-marketplace}
+      ACETAL_PLUGINS_MARKETPLACE_GITHUB_ASSET: ${ACETAL_PLUGINS_MARKETPLACE_GITHUB_ASSET:-catalog.json}
+      ACETAL_PLUGINS_MARKETPLACE_PUBLIC_KEY: ${ACETAL_PLUGINS_MARKETPLACE_PUBLIC_KEY:-}
+      ACETAL_PLUGINS_MARKETPLACE_REQUIRE_SIGNATURE: ${ACETAL_PLUGINS_MARKETPLACE_REQUIRE_SIGNATURE:-false}
+      ACETAL_PLUGINS_ARTIFACTS_PATH: /data/plugins-artifacts
+      ACETAL_FILES_STORAGE_BACKEND: ${ACETAL_FILES_STORAGE_BACKEND:-local}
+      ACETAL_FILES_LOCAL_ROOT: /data/files
+      ACETAL_FILES_S3_ENABLED: ${ACETAL_FILES_S3_ENABLED:-false}
+      ACETAL_FILES_S3_ENDPOINT: ${ACETAL_FILES_S3_ENDPOINT:-}
+      ACETAL_FILES_S3_REGION: ${ACETAL_FILES_S3_REGION:-us-east-1}
+      ACETAL_FILES_S3_BUCKET: ${ACETAL_FILES_S3_BUCKET:-}
+      ACETAL_FILES_S3_ACCESS_KEY: ${ACETAL_FILES_S3_ACCESS_KEY:-}
+      ACETAL_FILES_S3_SECRET_KEY: ${ACETAL_FILES_S3_SECRET_KEY:-}
+      ACETAL_FILES_S3_KEY_PREFIX: ${ACETAL_FILES_S3_KEY_PREFIX:-acetal}
+      ACETAL_FILES_S3_PATH_STYLE_ACCESS: ${ACETAL_FILES_S3_PATH_STYLE_ACCESS:-true}
       # Optional: bearer token (>=32 chars) that enables /actuator/prometheus for scrapers on the private network.
-      LUMIRA_METRICS_TOKEN: ${LUMIRA_METRICS_TOKEN:-}
-      LUMIRA_TRUSTED_PROXY_ADDRESSES: ${LUMIRA_EDGE_ADDRESS:-172.30.78.2}
+      ACETAL_METRICS_TOKEN: ${ACETAL_METRICS_TOKEN:-}
+      ACETAL_TRUSTED_PROXY_ADDRESSES: ${ACETAL_EDGE_ADDRESS:-172.30.78.2}
       # Production must make the transport decision explicitly. Use false only for local HTTP.
-      LUMIRA_COOKIE_SECURE: ${LUMIRA_COOKIE_SECURE:?Set LUMIRA_COOKIE_SECURE=true for HTTPS (false only for local HTTP)}
+      ACETAL_COOKIE_SECURE: ${ACETAL_COOKIE_SECURE:?Set ACETAL_COOKIE_SECURE=true for HTTPS (false only for local HTTP)}
     healthcheck:
       test:
         - CMD
@@ -72,6 +90,7 @@ services:
       - no-new-privileges:true
     volumes:
       - files_data:/data/files
+      - plugins_artifacts:/data/plugins-artifacts
     networks:
       - default
       - proxy
@@ -82,8 +101,8 @@ services:
       context: ..
       dockerfile: deploy/office-worker.Dockerfile
     environment:
-      LUMIRA_OFFICE_WORKER_TOKEN: ${LUMIRA_OFFICE_WORKER_TOKEN:?Set a dedicated Office worker token}
-      LUMIRA_OFFICE_WORKER_TEST_MODE: "false"
+      ACETAL_OFFICE_WORKER_TOKEN: ${ACETAL_OFFICE_WORKER_TOKEN:?Set a dedicated Office worker token}
+      ACETAL_OFFICE_WORKER_TEST_MODE: "false"
     mem_limit: 1g
     memswap_limit: 1g
     cpus: "1.0"
@@ -137,12 +156,12 @@ services:
     security_opt:
       - no-new-privileges:true
     ports:
-      - ${LUMIRA_BIND_HOST:-127.0.0.1}:${LUMIRA_HTTP_PORT:-8010}:8010
+      - ${ACETAL_BIND_HOST:-127.0.0.1}:${ACETAL_HTTP_PORT:-8010}:8010
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
     networks:
       proxy:
-        ipv4_address: ${LUMIRA_EDGE_ADDRESS:-172.30.78.2}
+        ipv4_address: ${ACETAL_EDGE_ADDRESS:-172.30.78.2}
     depends_on:
       web:
         condition: service_started
@@ -154,11 +173,12 @@ networks:
   proxy:
     ipam:
       config:
-        - subnet: ${LUMIRA_PROXY_SUBNET:-172.30.78.0/24}
+        - subnet: ${ACETAL_PROXY_SUBNET:-172.30.78.0/24}
           # Dynamic allocation must never hand out the edge's fixed address (it starts last, so the
-          # other services would otherwise take it first). If you change LUMIRA_PROXY_SUBNET, set
-          # LUMIRA_PROXY_POOL to a range inside it that excludes LUMIRA_EDGE_ADDRESS.
-          ip_range: ${LUMIRA_PROXY_POOL:-172.30.78.128/25}
+          # other services would otherwise take it first). If you change ACETAL_PROXY_SUBNET, set
+          # ACETAL_PROXY_POOL to a range inside it that excludes ACETAL_EDGE_ADDRESS.
+          ip_range: ${ACETAL_PROXY_POOL:-172.30.78.128/25}
 volumes:
   postgres_data:
   files_data:
+  plugins_artifacts:

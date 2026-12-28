@@ -1,7 +1,7 @@
 /** 在一次性 CI 部署上验证真实登录和权限组件，不访问已有或生产数据。
  * Verify real login and permission components in disposable CI, never saved or production data. */
 import assert from 'node:assert/strict';
-import {verifyWechatDraft,verifyProfileDraft,verifyPaymentDrafts} from './ci-browser-draft-pages.mjs';
+import {verifyProfileDraft} from './ci-browser-draft-pages.mjs';
 import { verifyReliabilityLoad } from './ci-reliability-load.mjs';
 import { verifyExtraComponents, verifyRegistrationSameValueReload, verifySettingsDraftConflict, installDebuggerExample, verifyDebuggerQueue } from './ci-browser-extra-components.mjs';
 import { verifyDynamicPlugins } from './ci-browser-dynamic-plugins.mjs';
@@ -12,7 +12,7 @@ import { chromium, expect as baseExpect } from '@playwright/test';
 const expect = baseExpect.configure({ timeout: 20000 });
 
 assert.equal(process.env.GITHUB_ACTIONS, 'true', 'Only a disposable GitHub CI runner is supported');
-const config = JSON.parse(readFileSync(process.env.LUMIRA_BROWSER_CI_CONFIG, 'utf8'));
+const config = JSON.parse(readFileSync(process.env.ACETAL_BROWSER_CI_CONFIG, 'utf8'));
 assert.equal(config.runId, process.env.GITHUB_RUN_ID);
 const baseURL = 'http://127.0.0.1:8010';
 assert.ok(['immutable','dynamic'].includes(config.mode));
@@ -30,7 +30,7 @@ const adminPassword = secret();
 const userPassword = secret();
 async function context() {
   const value = await browser.newContext({ baseURL, locale: 'zh-CN', viewport: { width: 1440, height: 1000 } });
-  await value.addCookies([{ name: 'lumira-next.preferences', value: encodeURIComponent(JSON.stringify({locale:'zh-CN'})), url:baseURL }]);
+  await value.addCookies([{ name: 'acetal.preferences', value: encodeURIComponent(JSON.stringify({locale:'zh-CN'})), url:baseURL }]);
   // 原始 trace 包含合成凭据，只允许上传独立 evidence 目录。
   // Raw traces contain synthetic credentials. Keep local only; artifact upload MUST allowlist evidence/.
   await value.tracing.start({screenshots:true,snapshots:true,sources:false});
@@ -44,7 +44,7 @@ async function write(ctx, path, method, data) {
   const revision = identity?.authorizationContext?.revision;
   return ctx.request.fetch(path, { method, data, headers: {
     [csrf.headerName]: csrf.token,
-    ...(revision ? {'X-Lumira-Authorization-Context-Revision':revision}:{}),
+    ...(revision ? {'X-Acetal-Authorization-Context-Revision':revision}:{}),
   }});
 }
 async function uiLogin(page, name, password) {
@@ -117,7 +117,7 @@ try {
   // 仅本次合成凭据，不进入结果或上传附件。
   // Only synthetic credentials, never returned in evidence or uploaded artifacts.
   config.currentAdminPassword = adminPassword;
-  writeFileSync(process.env.LUMIRA_BROWSER_CI_CONFIG,JSON.stringify(config),{mode:0o600});
+  writeFileSync(process.env.ACETAL_BROWSER_CI_CONFIG,JSON.stringify(config),{mode:0o600});
   await record('bootstrap completes once; UI logout and normal login',page);
   stage = 'user-editor-persistence';
   await page.goto('/dashboard/users');
@@ -193,11 +193,11 @@ with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as z:
   assert.equal(roleResponse.status(),201);const role=await roleResponse.json();
   assert.equal((await write(admin,`/api/platform/users/${user.id}/roles`,'PUT',{version:(await (await write(admin,`/api/platform/users/${user.id}`,'GET')).json()).version,roleIds:[role.id]})).status(),200);
   await memberPage.goto('/dashboard/modules');
-  await expect(memberPage.getByRole('tab',{name:'可管理模块',exact:true})).toBeVisible();
-  await memberPage.getByRole('tab',{name:'可管理模块',exact:true}).click();
-  await expect(memberPage.locator('.modules-card').filter({hasText:'feedback'}).getByRole('switch')).toBeDisabled();
-  await expect(memberPage.getByRole('button',{name:'卸载插件',exact:true})).toHaveCount(0);
+  await expect(memberPage.getByRole('tab',{name:'核心模块',exact:true})).toBeVisible();
   assert.equal((await write(member,'/api/platform/modules','GET')).status(),200);
+  const memberPlugins=await write(member,'/api/platform/modules/plugins','GET');
+  assert.equal(memberPlugins.status(),200);
+  assert.deepEqual(await memberPlugins.json(),[]);
   await record('read-only role grant is visible in existing browser session',memberPage);
   assert.equal((await write(admin,`/api/platform/users/${user.id}/roles`,'PUT',{version:(await (await write(admin,`/api/platform/users/${user.id}`,'GET')).json()).version,roleIds:[]})).status(),200);
   await memberPage.reload();
@@ -208,10 +208,9 @@ with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as z:
     stage='extra-components-and-draft';currentPage=page;
     // 独立页面分别收集失败，保留全部业务断言，最后统一失败。
     // Collect independent page failures without dropping assertions; fail the suite after all probes.
-    const probes=[...['swagger','smtp','dictionaries','print-templates'].map(only=>[only,()=>verifyExtraComponents({page,admin,member,write,record,only})]),
+    const probes=[...['dictionaries','print-templates'].map(only=>[only,()=>verifyExtraComponents({page,admin,member,write,record,only})]),
       ['captcha-draft',()=>verifySettingsDraftConflict({page,admin,write,record})],
       ['registration-reload',()=>verifyRegistrationSameValueReload({page,admin,write,record})],
-      ['wechat-draft',()=>verifyWechatDraft({page,admin,write,record})],
       ['profile-draft',()=>verifyProfileDraft({page,admin,write,record})]];
     for(const [name,run] of probes) {
       try {await page.bringToFront();await run();} catch(error) {
@@ -235,11 +234,9 @@ with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as z:
   if(config.mode === 'dynamic') {
     stage='dynamic-plugin-lifecycle';currentPage=page;
     await verifyDynamicPlugins({admin,page,member,write,record});
-    stage='payment-drafts';
-    try {await verifyPaymentDrafts({page,admin,write,record});}catch(error){probeFailures.push({name:'payment-drafts',...failureDetails(error)});}
     stage='verification-debugger-otp';
     const debuggerManifest=JSON.parse(readFileSync('plugins/sdk/examples/verification-debugger/plugin.json','utf8'));
-    await installDebuggerExample({page,admin,write,archivePath:`plugins/sdk/examples/verification-debugger/dist/verification-debugger-${debuggerManifest.version}.lumira-plugin.zip`});
+    await installDebuggerExample({page,admin,write,archivePath:`plugins/sdk/examples/verification-debugger/dist/verification-debugger-${debuggerManifest.version}.acetal-plugin.zip`});
     await verifyDebuggerQueue({page,admin,member,write,record,adminPassword,uiLogin});
   }
   stage='session-revocation';
@@ -250,20 +247,13 @@ with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as z:
   if(config.mode === 'immutable') {
   stage='fixed-graph-plugin-lifecycle-denied';currentPage=page;
   await page.goto('/dashboard/modules');
-  await page.getByRole('tab',{name:'可管理模块',exact:true}).click();
-  const card=page.locator('.modules-card').filter({hasText:'feedback'});
-  await expect(card).toBeVisible();
-  await expect(card.getByRole('switch')).toBeDisabled();
-  await expect(card.getByRole('button',{name:'卸载插件',exact:true})).toBeDisabled();
-  const plan=await write(admin,'/api/platform/modules/plugins/feedback/uninstall-plan','POST',{});
+  const plan=await write(admin,'/api/platform/modules/plugins/site-console/uninstall-plan','POST',{});
   assert.equal(plan.status(),200);
   const blockedPlan=await plan.json();
-  assert.ok(blockedPlan.blockers.includes('pluginFixedGraph'));
-  const denied=await write(admin,'/api/platform/modules/plugins/feedback/uninstall','POST',{revision:blockedPlan.revision,dataMode:'PRESERVE'});
+  assert.ok(blockedPlan.blockers.includes('requiredModule'));
+  const denied=await write(admin,'/api/platform/modules/plugins/site-console/uninstall','POST',{revision:blockedPlan.revision,dataMode:'PRESERVE'});
   assert.equal(denied.status(),409);
-  await page.reload();
-  await expect(card.getByRole('button',{name:'卸载插件',exact:true})).toBeDisabled();
-  await record('immutable production graph blocks switch and uninstall through UI and API',page);
+  await record('core modules are excluded from plugin lists and reject plugin uninstall through API',page);
   }
   if(probeFailures.length)throw new AggregateError([], 'Independent component acceptance failed');
   writeFileSync(`${out}/results.json`,JSON.stringify({status:'passed',checks},null,2));

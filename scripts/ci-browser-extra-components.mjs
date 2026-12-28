@@ -42,44 +42,6 @@ export async function verifyExtraComponents({page,admin,member,write,record,only
   const writes=[];const observe=r=>{const p=new URL(r.url()).pathname;if(p.startsWith('/api/platform/')&&!['GET','HEAD','OPTIONS'].includes(r.method()))writes.push(p);};
   page.on('request',observe);
   try {
-    if(!only||only==='swagger') {
-    const doc=responseFor(page,'/api/platform/api-docs','GET');
-    await page.goto('/dashboard/api-docs');assert.equal((await doc).status(),200);
-    const swagger=page.locator('.api-docs-swagger');
-    await swagger.locator('.opblock-tag').first().click();
-    await expect(swagger.locator('.opblock').first()).toBeVisible();
-    await swagger.locator('.opblock-summary').first().click();
-    await expect(swagger.locator('.opblock.is-open').first()).toBeVisible();
-    await expect(swagger.locator('.try-out__btn,.execute,.authorize')).toHaveCount(0);
-    await page.getByRole('textbox',{name:'搜索路径、接口名称、说明或标签',exact:true}).fill('QA_NO_SUCH_OPERATION_12345');
-    await page.locator('.api-docs-search').getByRole('button',{name:/查\s*询/}).click();
-    await expect(page.locator('.api-docs-document .ant-empty')).toBeVisible();
-    await page.locator('.api-docs-search').getByRole('button',{name:/重\s*置/}).click();
-    await expect(swagger.locator('.opblock-tag').first()).toBeVisible();
-    if(member)assert.equal((await write(member,'/api/platform/api-docs','GET')).status(),403);
-    await record('Swagger renders, expands, searches and resets without execution controls',page);
-
-    }
-    if(!only||only==='smtp') {
-    await page.goto('/dashboard/smtp');
-    const form=page.locator('form.settings-form');
-    const enabled=form.getByRole('switch',{name:'启用邮件服务',exact:true});
-    if(!await enabled.isChecked())await enabled.click(); // 仅改未保存界面；unsaved UI only
-    const port=form.locator('input[id$="_data_port"]');
-    await expect(port).toHaveCount(1);await expect(port).toHaveAttribute('role','spinbutton');
-    assert.equal(await port.evaluate(input=>[...input.labels].some(label=>label.htmlFor===input.id&&label.textContent.trim()==='端口')),true);
-    // 先校验全新配置的标准端口，不能预填预期值伪造联动。
-    // Fresh CI defaults must be standard; do not overwrite baseline before testing inference.
-    assert.ok(['465','587'].includes(await port.inputValue()));
-    const security=form.getByLabel('连接加密',{exact:true});
-    await choose(page,security,'TLS');await expect(port).toHaveValue('465');
-    await choose(page,security,'STARTTLS');await expect(port).toHaveValue('587');
-    await port.fill('2525');await choose(page,security,'TLS');await expect(port).toHaveValue('2525');
-    await port.fill('');await choose(page,security,'STARTTLS');await expect(port).toHaveValue('');
-    await record('SMTP inferred ports follow security; explicit custom and cleared values persist',page);
-    await page.reload(); // 丢弃草稿，不保存或发送；discard edits, never save/send mail
-
-    }
     // 文件只暂存在浏览器，beforeUpload 返回 false。
     // These uploads are staged client-side only (beforeUpload returns false).
     for(const item of [
@@ -108,7 +70,7 @@ export async function verifyExtraComponents({page,admin,member,write,record,only
 }
 
 export async function installQAPlugin({page,admin,archivePath,id}) {
-  assert.equal(process.env.LUMIRA_BROWSER_CI_MODE,'dynamic');
+  assert.equal(process.env.ACETAL_BROWSER_CI_MODE,'dynamic');
   const root='/api/platform/modules/plugins';
   await page.goto('/dashboard/modules');
   await page.getByRole('tab',{name:'可管理模块',exact:true}).click();
@@ -122,7 +84,7 @@ export async function installQAPlugin({page,admin,archivePath,id}) {
   const installed=responseFor(page,`${root}/${id}/install`,'POST');
   await page.getByRole('dialog',{name:'安装插件',exact:true}).getByRole('button',{name:/确\s*认/}).click();
   const response=await installed;assert.equal(response.status(),200);const op=await response.json();
-  await expect.poll(async()=>{const r=await admin.request.get(`${root}/operations/${op.id}`,{headers:{'X-Lumira-Authorization-Context-Revision':revision}});assert.equal(r.status(),200);return(await r.json()).status;},{timeout:60000}).toBe('SUCCEEDED');
+  await expect.poll(async()=>{const r=await admin.request.get(`${root}/operations/${op.id}`,{headers:{'X-Acetal-Authorization-Context-Revision':revision}});assert.equal(r.status(),200);return(await r.json()).status;},{timeout:60000}).toBe('SUCCEEDED');
   await expect(page.getByRole('dialog',{name:'安装插件',exact:true})).toHaveCount(0);
 }
 
@@ -148,7 +110,7 @@ export async function installDebuggerExample({page,admin,write,archivePath}) {
 // 仅用于全新动态 QA，不使用真实供应商、号码、凭据或 fixture 替代流程。
 // Only fresh dynamic QA. No real providers, numbers, credentials or fixtures endpoint.
 export async function verifyDebuggerQueue({admin,page,write,record,adminPassword,member,uiLogin}) {
-  assert.equal(process.env.LUMIRA_BROWSER_CI_MODE,'dynamic');
+  assert.equal(process.env.ACETAL_BROWSER_CI_MODE,'dynamic');
   const root='/api/plugins/verification-debugger';
   const oldResponse=await write(admin,'/api/platform/settings/sms','GET');assert.equal(oldResponse.status(),200);
   const old=await oldResponse.json();assert.equal(old.data.enabled,false);assert.equal(old.credentialConfigured,false);
@@ -161,7 +123,7 @@ export async function verifyDebuggerQueue({admin,page,write,record,adminPassword
     await page.getByRole('button',{name:'开始短信调试',exact:true}).click();
     const sr=await started;assert.equal(sr.status(),200);const session=await sr.json();sessionStarted=true;
     const url=new URL(session.endpoint);assert.equal(url.protocol,'http:');assert.equal(url.hostname,'127.0.0.1');assert.equal(url.pathname,'/send');assert.ok(url.port);
-    assert.equal(session.recipient,'+15555550123');assert.equal(session.configuration.sender,'LumiraDebug');
+    assert.equal(session.recipient,'+15555550123');assert.equal(session.configuration.sender,'AcetalDebug');
     if(member)assert.equal((await write(member,`${root}/messages`,'GET')).status(),403);
     const put=await write(admin,'/api/platform/settings/sms','PUT',{version:old.version,data:{...old.data,...session.configuration},credentials:{action:'REPLACE',value:session.bearerToken}});
     assert.equal(put.status(),200);configured=true;
@@ -176,7 +138,7 @@ export async function verifyDebuggerQueue({admin,page,write,record,adminPassword
     await drawer.getByRole('button',{name:'发送验证码短信',exact:true}).click();
     assert.equal((await request).status(),202);
     await expect.poll(async()=>{const r=await write(admin,`${root}/messages`,'GET');assert.equal(r.status(),200);const items=(await r.json()).items;otp=items.find(x=>x.recipient==='+15555550123'&&x.provider==='webhook'&&/^\d{6}$/.test(x.code));return Boolean(otp);},{timeout:30000}).toBe(true);
-    assert.equal(otp.message,`Lumira verification code: ${otp.code}`);
+    assert.equal(otp.message,`Acetal verification code: ${otp.code}`);
     await page.bringToFront();
     const modal=page.getByRole('dialog',{name:'收到本地测试验证码',exact:true});
     await expect(modal).toBeVisible();await expect(modal.getByText(otp.code,{exact:true})).toBeVisible();
@@ -189,13 +151,13 @@ export async function verifyDebuggerQueue({admin,page,write,record,adminPassword
     const inbox=await write(admin,`${root}/messages`,'GET');const rows=(await inbox.json()).items;
     // 真实回环桥接必须严格拒绝契约外正文。
     // Strict rejection of non-contract text through the real loopback bridge.
-    for(const message of ['Lumira verification code: 1234567','Lumira local SMS transport test. No account code is included. EXTRA']) {
-      const rejected=await write(admin,`${root}/invoke`,'POST',{provider:'webhook',body:{to:'+15555550123',sender:'LumiraDebug',message}});
+    for(const message of ['Acetal verification code: 1234567','Acetal local SMS transport test. No account code is included. EXTRA']) {
+      const rejected=await write(admin,`${root}/invoke`,'POST',{provider:'webhook',body:{to:'+15555550123',sender:'AcetalDebug',message}});
       assert.equal(rejected.status(),200);assert.equal((await rejected.json()).status,400);
     }
     const unchanged=await write(admin,`${root}/messages`,'GET');assert.equal(unchanged.status(),200);
     assert.deepEqual((await unchanged.json()).items.map(x=>x.id).sort(),rows.map(x=>x.id).sort());
-    const probe=rows.find(x=>x.provider==='transport-test');assert.equal(probe.code,'');assert.equal(probe.recipient,'+15555550123');assert.equal(probe.message,'Lumira local SMS transport test. No account code is included.');
+    const probe=rows.find(x=>x.provider==='transport-test');assert.equal(probe.code,'');assert.equal(probe.recipient,'+15555550123');assert.equal(probe.message,'Acetal local SMS transport test. No account code is included.');
     const row=page.getByRole('row').filter({hasText:'transport-test'});await expect(row).toBeVisible();await expect(row.getByRole('button',{name:'查看验证码',exact:true})).toHaveCount(0);await expect(modal).toHaveCount(0);
     // 窗口凭据和验证码可见时不截图，只记录检查名称。
     // No screenshot while the window/token/OTP remains visible. Mark success without page argument.

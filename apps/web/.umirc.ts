@@ -23,7 +23,7 @@ function preparePdfjsAssets() {
     ["standard_fonts", "standard_fonts"],
     ["wasm", "wasm"],
   ];
-  const markerRoot = resolve(appRoot, "node_modules/.cache/lumira-pdfjs-assets");
+  const markerRoot = resolve(appRoot, "node_modules/.cache/acetal-pdfjs-assets");
   const marker = resolve(markerRoot, `${packageVersion}.prepared`);
   const expectedMarker = `${packageVersion}\n`;
   if (
@@ -48,11 +48,11 @@ function preparePdfjsAssets() {
 
 preparePdfjsAssets();
 
-const backend = process.env.LUMIRA_API_ORIGIN ?? "http://127.0.0.1:8090";
+const backend = process.env.ACETAL_API_ORIGIN ?? "http://127.0.0.1:8090";
 const preferenceBootstrap = `(() => {
   const fallback = { dark: false, locale: "zh-CN" };
   try {
-    const prefix = "lumira-next.preferences=";
+    const prefix = "acetal.preferences=";
     const item = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(prefix));
     const value = item ? JSON.parse(decodeURIComponent(item.slice(prefix.length))) : fallback;
     const locales = ["zh-CN", "zh-TW", "en", "ja", "ko", "fr", "es", "de"];
@@ -65,7 +65,9 @@ const preferenceBootstrap = `(() => {
 })();`;
 
 export default defineConfig({
-  title: "Lumira",
+  title: "Acetal",
+  favicons: ["/favicon.ico", "/favicon.png"],
+  links: [{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" }],
   headScripts: [{ content: preferenceBootstrap }],
   npmClient: "pnpm",
   // 官方 CommonJS core 保留宿主 React，避免 Mako 对 ESM 外部依赖的默认导入错配。
@@ -89,9 +91,12 @@ export default defineConfig({
     { path: "/user/login", component: "@/pages/user/login" },
     { path: "/user/register", component: "@/pages/user/register" },
     { path: "/user/wechat-result", component: "@/pages/user/wechat-result" },
-    { path: "/share/ai/:token", component: "@/pages/share/ai" },
+    { path: "/403", component: "@/pages/exception/403" },
+    { path: "/404", component: "@/pages/exception/404" },
+    { path: "/500", component: "@/pages/exception/500" },
+    { path: "/offline", component: "@/pages/exception/offline" },
     { path: "/dashboard/:section", component: "@/pages/dashboard/section" },
-    { path: "*", component: "@/pages/not-found" },
+    { path: "*", redirect: "/404" },
   ],
   proxy: {
     "/api": {

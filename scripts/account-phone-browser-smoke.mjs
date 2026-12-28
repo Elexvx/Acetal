@@ -7,10 +7,10 @@ const browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_
 const context = await browser.newContext({ baseURL: 'http://127.0.0.1:8010', viewport: { width: 1213, height: 886 } });
 try {
   const csrf = await (await context.request.get('/api/auth/csrf')).json();
-  assert.equal((await context.request.post('/api/auth/login', { form: { username: 'admin', password: config.LUMIRA_BOOTSTRAP_PASSWORD }, headers: { [csrf.headerName]: csrf.token } })).status(), 200);
+  assert.equal((await context.request.post('/api/auth/login', { form: { username: 'admin', password: config.ACETAL_BOOTSTRAP_PASSWORD }, headers: { [csrf.headerName]: csrf.token } })).status(), 200);
   const state = await context.request.get('/api/account/phone'); assert.equal(state.status(), 200);
   const mutationCsrf = await (await context.request.get('/api/auth/csrf')).json();
-  const unavailable = await context.request.post('/api/account/phone/request', { data: { version: 0, phone: '+8613800138000', currentPassword: config.LUMIRA_BOOTSTRAP_PASSWORD, locale: 'zh-CN' }, headers: { [mutationCsrf.headerName]: mutationCsrf.token } });
+  const unavailable = await context.request.post('/api/account/phone/request', { data: { version: 0, phone: '+8613800138000', currentPassword: config.ACETAL_BOOTSTRAP_PASSWORD, locale: 'zh-CN' }, headers: { [mutationCsrf.headerName]: mutationCsrf.token } });
   assert.equal(unavailable.status(), 503); assert.equal((await unavailable.json()).detail, 'smsUnavailable');
   const page = await context.newPage(); const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/dashboard/sms'); await expect(page.getByRole('heading', { name: '短信服务', exact: true })).toBeVisible();

@@ -1,6 +1,6 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: lumira
+namespace: acetal
 resources:
   - namespace.yaml
   - office-runtime.yaml
@@ -9,24 +9,24 @@ resources:
   - web.yaml
   - network-policy.yaml
 configMapGenerator:
-  - name: lumira-capacity
+  - name: acetal-capacity
     literals:
-      - LUMIRA_HTTP_MAX_IN_FLIGHT=256
-      - LUMIRA_SESSION_TOUCH_WINDOW_MS=1000
+      - ACETAL_HTTP_MAX_IN_FLIGHT=256
+      - ACETAL_SESSION_TOUCH_WINDOW_MS=1000
       - SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=12
       - SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE=2
       - SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT=3000
       - SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE=30s
       - SERVER_SHUTDOWN=graceful
-      - LUMIRA_COOKIE_SECURE=true
-      - LUMIRA_PLUGINS_FIXED_GRAPH=true
-      - LUMIRA_OFFICE_WORKER_URL=http://lumira-office-worker:18091
-      - LUMIRA_TRUSTED_PROXY_ADDRESSES=
+      - ACETAL_COOKIE_SECURE=true
+      - ACETAL_PLUGINS_FIXED_GRAPH=true
+      - ACETAL_OFFICE_WORKER_URL=http://acetal-office-worker:18091
+      - ACETAL_TRUSTED_PROXY_ADDRESSES=
 # Replace these with immutable image digests in the environment overlay before applying.
 images:
-  - name: lumira/server
+  - name: acetal/server
     newTag: replace-me
-  - name: lumira/office-worker
+  - name: acetal/office-worker
     newTag: replace-me
-  - name: lumira/web
+  - name: acetal/web
     newTag: replace-me

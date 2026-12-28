@@ -12,7 +12,11 @@ import { spawn, spawnSync } from "node:child_process";
 import path from "node:path";
 import net from "node:net";
 import { fileURLToPath } from "node:url";
-import { startOfficeWorker, stopOfficeWorker } from "./office-worker-runtime.mjs";
+import {
+  isDockerAvailable,
+  startOfficeWorker,
+  stopOfficeWorker,
+} from "./office-worker-runtime.mjs";
 import {
   buildChildEnvironment,
   readLocalRuntime,
@@ -79,12 +83,12 @@ await withLocalRuntimeLock(root, "start", async () => {
   const backendPort = resolveLocalBackendPort(localRuntime, process.env);
   const frontendPort = 8010;
   const startupTimeoutMs = (() => {
-    const raw = process.env.LUMIRA_LOCAL_STARTUP_TIMEOUT_MS;
+    const raw = process.env.ACETAL_LOCAL_STARTUP_TIMEOUT_MS;
     if (raw === undefined || raw === "") return 600000;
     const value = Number(raw);
     if (!Number.isInteger(value) || value < 30000 || value > 1800000)
       throw new Error(
-        "LUMIRA_LOCAL_STARTUP_TIMEOUT_MS 必须是 30000 到 1800000 之间的整数\nLUMIRA_LOCAL_STARTUP_TIMEOUT_MS must be an integer from 30000 to 1800000.",
+        "ACETAL_LOCAL_STARTUP_TIMEOUT_MS 必须是 30000 到 1800000 之间的整数\nACETAL_LOCAL_STARTUP_TIMEOUT_MS must be an integer from 30000 to 1800000.",
       );
     return value;
   })();
@@ -121,16 +125,16 @@ await withLocalRuntimeLock(root, "start", async () => {
       if (backendHealthy && webHealthy) {
         const webLoginUrl = `http://127.0.0.1:${frontendPort}/user/login`;
         const backendUrl = `http://127.0.0.1:${backendPort}`;
-        banner("Lumira 本地服务已在运行", "Lumira Local Services Already Running");
+        banner("Acetal 本地服务已在运行", "Acetal Local Services Already Running");
         ok("检测到后端与前端均健康在线，已自动跳过重复启动", "Backend & web console are healthy; skipped restart");
         console.log(`  前端控制台 : ${cyanBold(webLoginUrl)}  ${green(`(端口: ${frontendPort})`)}`);
         console.log(dim(`  Web Console: ${webLoginUrl}  (Port: ${frontendPort})`));
         console.log(`  后端接口   : ${cyan(backendUrl)}  ${green(`(端口: ${backendPort})`)}`);
         console.log(dim(`  Backend API: ${backendUrl}  (Port: ${backendPort})`));
-        console.log(dim(`  数据库 (DB): ${summarizeDatabaseUrl(config.LUMIRA_DB_URL)}`));
+        console.log(dim(`  数据库 (DB): ${summarizeDatabaseUrl(config.ACETAL_DB_URL)}`));
         console.log(`  停止服务   : ${cyan("pnpm stop")}`);
         console.log(`${cyanBold(line)}\n`);
-        console.log(`Lumira scaffold ready: ${webLoginUrl}`);
+        console.log(`Acetal scaffold ready: ${webLoginUrl}`);
         return;
       }
       info("检测到残留或异常进程，正在自动清理后重新启动...", "Stale or unhealthy processes detected; auto-healing...");
@@ -158,14 +162,14 @@ await withLocalRuntimeLock(root, "start", async () => {
   }
 
   const workerUrl = localRuntime.pinned
-    ? config.LUMIRA_OFFICE_WORKER_URL
-    : process.env.LUMIRA_OFFICE_WORKER_URL;
+    ? config.ACETAL_OFFICE_WORKER_URL
+    : process.env.ACETAL_OFFICE_WORKER_URL;
   const workerToken = localRuntime.pinned
-    ? config.LUMIRA_OFFICE_WORKER_TOKEN
-    : process.env.LUMIRA_OFFICE_WORKER_TOKEN;
+    ? config.ACETAL_OFFICE_WORKER_TOKEN
+    : process.env.ACETAL_OFFICE_WORKER_TOKEN;
   if (Boolean(workerUrl) !== Boolean(workerToken)) {
     throw new Error(
-      "请同时设置 LUMIRA_OFFICE_WORKER_URL 和 LUMIRA_OFFICE_WORKER_TOKEN，或两者均留空以使用本地隔离预览服务\nSet both LUMIRA_OFFICE_WORKER_URL and LUMIRA_OFFICE_WORKER_TOKEN, or leave both unset to start the local isolated worker.",
+      "请同时设置 ACETAL_OFFICE_WORKER_URL 和 ACETAL_OFFICE_WORKER_TOKEN，或两者均留空以使用本地隔离预览服务\nSet both ACETAL_OFFICE_WORKER_URL and ACETAL_OFFICE_WORKER_TOKEN, or leave both unset to start the local isolated worker.",
     );
   }
 
@@ -173,7 +177,7 @@ await withLocalRuntimeLock(root, "start", async () => {
   let officeWorker;
 
   function resolveJavaHome(env) {
-    const explicit = env.LUMIRA_JAVA_HOME ?? env.JAVA_HOME;
+    const explicit = env.ACETAL_JAVA_HOME ?? env.JAVA_HOME;
     if (explicit && existsSync(path.join(explicit, "bin", "java"))) return explicit;
     const candidates = [
       "/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home",
@@ -189,7 +193,7 @@ await withLocalRuntimeLock(root, "start", async () => {
       if (existsSync(path.join(candidate, "bin", "java"))) return candidate;
     }
     throw new Error(
-      "未找到 JDK 25，请安装 OpenJDK 25 或设置 JAVA_HOME\nJDK 25 not found. Install OpenJDK 25 or set JAVA_HOME before starting Lumira.",
+      "未找到 JDK 25，请安装 OpenJDK 25 或设置 JAVA_HOME\nJDK 25 not found. Install OpenJDK 25 or set JAVA_HOME before starting Acetal.",
     );
   }
 
@@ -216,7 +220,7 @@ await withLocalRuntimeLock(root, "start", async () => {
     }
   }
 
-  banner("Lumira 本地服务启动中", "Starting Lumira Local Services");
+  banner("Acetal 本地服务启动中", "Starting Acetal Local Services");
 
   const step1Start = Date.now();
   step("1/4", "检查运行环境与构建产物...", "Checking environment & build artifacts...");
@@ -226,7 +230,7 @@ await withLocalRuntimeLock(root, "start", async () => {
   const [nodeMajor, nodeMinor, nodePatch] = process.versions.node.split(".").map(Number);
   if (nodeMajor !== 26 || nodeMinor < 15 || (nodeMinor === 15 && nodePatch < 1)) {
     throw new Error(
-      `需要原生 Node.js >=26.15.1 <27，当前版本 ${process.versions.node}\nLumira requires native Node.js >=26.15.1 <27 (patched for CVE-2026-143945); received ${process.versions.node}.`,
+      `需要原生 Node.js >=26.15.1 <27，当前版本 ${process.versions.node}\nAcetal requires native Node.js >=26.15.1 <27 (patched for CVE-2026-143945); received ${process.versions.node}.`,
     );
   }
 
@@ -243,7 +247,7 @@ await withLocalRuntimeLock(root, "start", async () => {
         "正在首次编译后端服务包（仅缺少产物时执行）",
         "Building backend JAR (first-time artifact setup)",
         path.join(root, "backend/mvnw"),
-        ["-f", "pom.xml", "-pl", "backend", "-am", "-B", "-DskipTests", "clean", "package"],
+        ["-f", "pom.xml", "-pl", "backend", "-am", "-B", "-Dmaven.test.skip=true", "clean", "package"],
         { JAVA_HOME: javaHome },
       );
       jars = existsSync(jarDir)
@@ -269,7 +273,7 @@ await withLocalRuntimeLock(root, "start", async () => {
         if (!existsSync(manifestPath)) return false;
         const { version } = JSON.parse(readFileSync(manifestPath, "utf8"));
         return !existsSync(
-          path.join(root, "plugins", id, "dist", `${id}-${version}.lumira-plugin.zip`),
+          path.join(root, "plugins", id, "dist", `${id}-${version}.acetal-plugin.zip`),
         );
       });
       if (missingPlugin) {
@@ -277,7 +281,7 @@ await withLocalRuntimeLock(root, "start", async () => {
           "正在构建内置核心插件包",
           "Building core platform plugins",
           node,
-          [path.join(root, "scripts/build-plugins.mjs")],
+          [path.join(root, "scripts/build-plugins.mjs"), "--core-only"],
           { JAVA_HOME: javaHome },
         );
       }
@@ -307,12 +311,12 @@ await withLocalRuntimeLock(root, "start", async () => {
   function launch(name, command, args, cwd, extraEnv = {}) {
     const fd = openSync(path.join(runtime, `${name}.log`), "w", 0o600);
     const cookieSecure = localRuntime.pinned
-      ? config.LUMIRA_COOKIE_SECURE ?? "false"
-      : process.env.LUMIRA_COOKIE_SECURE ?? config.LUMIRA_COOKIE_SECURE ?? "false";
+      ? config.ACETAL_COOKIE_SECURE ?? "false"
+      : process.env.ACETAL_COOKIE_SECURE ?? config.ACETAL_COOKIE_SECURE ?? "false";
     const childEnv = buildChildEnvironment(process.env, config, {
       pinned: localRuntime.pinned,
       service: name,
-      extra: { ...extraEnv, LUMIRA_COOKIE_SECURE: cookieSecure },
+      extra: { ...extraEnv, ACETAL_COOKIE_SECURE: cookieSecure },
     });
     const child = spawn(command, args, {
       cwd,
@@ -331,9 +335,16 @@ await withLocalRuntimeLock(root, "start", async () => {
   try {
     const step2Start = Date.now();
     step("2/4", "启动文档预览服务...", "Starting Office Preview Worker...");
+    const requireOfficeWorker = process.env.ACETAL_OFFICE_WORKER_REQUIRED === "true";
     if (workerUrl) {
       officeWorker = { url: workerUrl, token: workerToken };
       ok(`使用外部文档预览服务 (${officeWorker.url})`, `Using external Office Worker (${officeWorker.url})`);
+    } else if (!requireOfficeWorker && !isDockerAvailable()) {
+      officeWorker = null;
+      info(
+        "未检测到运行中的 Docker，已跳过文档预览容器（其余功能正常可用；如需 Office 预览请启动 Docker 后重启）",
+        "Docker Engine not running; skipped local Office Worker (core features work normally)",
+      );
     } else {
       managedOfficeWorker = true;
       writeFileSync(officeWorkerLogFile, "", { mode: 0o600 });
@@ -359,12 +370,15 @@ await withLocalRuntimeLock(root, "start", async () => {
 
     const step3Start = Date.now();
     step("3/4", `启动后端 API 服务 (端口 ${backendPort})...`, `Starting Backend API Server (Port ${backendPort})...`);
-    launch("backend", java, ["-jar", backendJar], root, {
-      LUMIRA_OFFICE_WORKER_URL: officeWorker.url,
-      LUMIRA_OFFICE_WORKER_TOKEN: officeWorker.token,
-    });
+    const backendExtraEnv = officeWorker
+      ? {
+          ACETAL_OFFICE_WORKER_URL: officeWorker.url,
+          ACETAL_OFFICE_WORKER_TOKEN: officeWorker.token,
+        }
+      : {};
+    launch("backend", java, ["-jar", backendJar], root, backendExtraEnv);
 
-    const productionWeb = process.env.LUMIRA_WEB_MODE === "production";
+    const productionWeb = process.env.ACETAL_WEB_MODE === "production";
     if (productionWeb) {
       const productionIndex = path.join(root, "apps/web/dist/index.html");
       if (!existsSync(productionIndex)) {
@@ -465,25 +479,29 @@ await withLocalRuntimeLock(root, "start", async () => {
     const totalElapsed = formatElapsed(Date.now() - totalStart);
     const webLoginUrl = `http://127.0.0.1:${frontendPort}/user/login`;
     const backendUrl = `http://127.0.0.1:${backendPort}`;
-    const workerPortMatch = /:(\d+)$/.exec(officeWorker.url.replace(/\/$/, ""));
-    const workerPortLabel = workerPortMatch ? green(` (端口: ${workerPortMatch[1]})`) : "";
-    const workerPortEn = workerPortMatch ? ` (Port: ${workerPortMatch[1]})` : "";
-
-    banner(`Lumira 启动成功 (${totalElapsed})`, `Lumira is Ready (${totalElapsed})`);
+    banner(`Acetal 启动成功 (${totalElapsed})`, `Acetal is Ready (${totalElapsed})`);
     console.log(`  前端控制台 : ${cyanBold(webLoginUrl)}  ${green(`(端口: ${frontendPort})`)}`);
     console.log(dim(`  Web Console: ${webLoginUrl}  (Port: ${frontendPort})`));
     console.log(`  后端接口   : ${cyan(backendUrl)}  ${green(`(端口: ${backendPort})`)}`);
     console.log(dim(`  Backend API: ${backendUrl}  (Port: ${backendPort})`));
-    console.log(`  文档预览   : ${cyan(officeWorker.url)}${workerPortLabel}`);
-    console.log(dim(`  Office     : ${officeWorker.url}${workerPortEn}`));
+    if (officeWorker) {
+      const workerPortMatch = /:(\d+)$/.exec(officeWorker.url.replace(/\/$/, ""));
+      const workerPortLabel = workerPortMatch ? green(` (端口: ${workerPortMatch[1]})`) : "";
+      const workerPortEn = workerPortMatch ? ` (Port: ${workerPortMatch[1]})` : "";
+      console.log(`  文档预览   : ${cyan(officeWorker.url)}${workerPortLabel}`);
+      console.log(dim(`  Office     : ${officeWorker.url}${workerPortEn}`));
+    } else {
+      console.log(`  文档预览   : ${yellow("未启用（未运行 Docker，其余功能正常）")}`);
+      console.log(dim("  Office     : Disabled (Docker not running; core features unaffected)"));
+    }
     console.log(dim(`  健康检查 (Health): ${backendUrl}/actuator/health/readiness`));
-    console.log(dim(`  数据库 (PostgreSQL): ${summarizeDatabaseUrl(config.LUMIRA_DB_URL)}`));
+    console.log(dim(`  数据库 (PostgreSQL): ${summarizeDatabaseUrl(config.ACETAL_DB_URL)}`));
     console.log("");
     console.log(dim("  运行日志 (Logs) : .runtime/backend.log, .runtime/web.log, .runtime/office-worker.log"));
     console.log(`  停止服务 (Stop) : ${cyan("pnpm stop")}`);
     console.log(`  查看状态 (Stat) : ${cyan("pnpm status")}`);
     console.log(`${cyanBold(line)}\n`);
-    console.log(`Lumira scaffold ready: ${webLoginUrl}`);
+    console.log(`Acetal scaffold ready: ${webLoginUrl}`);
   } catch (error) {
     if (error.code === "READINESS_TIMEOUT") throw error;
     for (const p of processes) {
@@ -493,7 +511,10 @@ await withLocalRuntimeLock(root, "start", async () => {
     }
     if (managedOfficeWorker) {
       try {
-        await stopOfficeWorker("local", { logFile: officeWorkerLogFile });
+        await stopOfficeWorker("local", {
+          logFile: officeWorkerLogFile,
+          allowMissingDocker: true,
+        });
       } catch (cleanupError) {
         console.error(
           `文档预览容器清理失败: ${cleanupError.message}\nOffice worker cleanup failed: ${cleanupError.message}`,

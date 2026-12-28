@@ -26,7 +26,7 @@ async function expectSelectedMenuItem(item, label) {
 try {
   const token = await (await context.request.get('/api/auth/csrf')).json();
   assert.equal((await context.request.post('/api/auth/login', {
-    form: { username: 'admin', password: config.LUMIRA_BOOTSTRAP_PASSWORD },
+    form: { username: 'admin', password: config.ACETAL_BOOTSTRAP_PASSWORD },
     headers: { [token.headerName]: token.token },
   })).status(), 200);
   const page = await context.newPage();

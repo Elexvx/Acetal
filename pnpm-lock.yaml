@@ -73,8 +73,8 @@ importers:
         specifier: 6.3.4
         version: 6.3.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@ant-design/pro-components':
-        specifier: 3.1.14-7
-        version: 3.1.14-7(antd@6.6.3(date-fns@2.30.0)(moment@2.31.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 3.1.16-2
+        version: 3.1.16-2(antd@6.6.3(date-fns@2.30.0)(moment@2.31.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@ant-design/x':
         specifier: 2.7.0
         version: 2.7.0(antd@6.6.3(date-fns@2.30.0)(moment@2.31.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -229,8 +229,8 @@ packages:
       react: '>=17.0.0'
       react-dom: '>=17.0.0'
 
-  '@ant-design/pro-components@3.1.14-7':
-    resolution: {integrity: sha512-MzoReTBhwCxXqjN/h7yB7tkedY/eKZ3nlTM6i0pDbUrssorrUCpwPpmx/1zJWbZYq0RvgPFl/+BcrJPUCOIIPg==}
+  '@ant-design/pro-components@3.1.16-2':
+    resolution: {integrity: sha512-+awusdiH9guJatXN3GRYZjsvntFKNP5tLKHJ1Wz44pqTH+usyqtUEaNCPQqfds8etvkyJL1JFLYebeGPcp0KAQ==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       antd: ^6.0.0
@@ -3250,10 +3250,6 @@ packages:
     resolution: {integrity: sha512-beMpP7BOtTipFuW8hrJvREQ2DrRu3BE7by0ZpibtfBA+qfHYvMGTc2Yb1JMYPKg/JUw0CHYvpg796aNTSW9z7Q==}
     engines: {node: '>=6'}
 
-  clsx@1.2.1:
-    resolution: {integrity: sha512-EcR6r5a8bj6pu3ycsa/E/cKVGuTgZJZdsyUYHOksG/UHIiKfjxzRxYJpyVBwYaQeOvghal9fcc4PidlgzugAQg==}
-    engines: {node: '>=6'}
-
   clsx@2.1.1:
     resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
     engines: {node: '>=6'}
@@ -4691,6 +4687,7 @@ packages:
   image-size@0.5.5:
     resolution: {integrity: sha512-6TDAlDPZxUFCv+fuOkIoXT/V/f3Qbq8e37p+YOiYrUv3v9cc3/6x78VdfPgFVaB9dZYeLUfKgHRebpkm/oP2VQ==}
     engines: {node: '>=0.10.0'}
+    deprecated: Please migrate to image-size@2.x
     hasBin: true
 
   immer@9.0.6:
@@ -6735,12 +6732,6 @@ packages:
     peerDependencies:
       react: ^19.2.8
 
-  react-draggable@4.4.6:
-    resolution: {integrity: sha512-LtY5Xw1zTPqHkVmtM3X8MUOxNDOUhv/khTgBgrUvwaS064bwVvxT+q5El0uUFNx5IEPKXuRejr7UqLwBIg5pdw==}
-    peerDependencies:
-      react: '>= 16.3.0'
-      react-dom: '>= 16.3.0'
-
   react-error-overlay@6.0.9:
     resolution: {integrity: sha512-nQTTcUu+ATDbrSD1BZHr5kgSD4oF8OFjxun8uAaL8RwPBacGBNPf/yAuVVdx17N8XNzRDMrZ9XcKZHCjPW+9ew==}
 
@@ -8225,7 +8216,7 @@ snapshots:
     transitivePeerDependencies:
       - rc-field-form
 
-  '@ant-design/pro-components@3.1.14-7(antd@6.6.3(date-fns@2.30.0)(moment@2.31.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@ant-design/pro-components@3.1.16-2(antd@6.6.3(date-fns@2.30.0)(moment@2.31.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@ant-design/cssinjs': 2.1.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@ant-design/cssinjs-utils': 2.1.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -8236,24 +8227,19 @@ snapshots:
       '@dnd-kit/modifiers': 9.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
       '@dnd-kit/sortable': 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
       '@dnd-kit/utilities': 3.2.2(react@19.2.8)
-      '@emotion/css': 11.13.5
       '@rc-component/form': 1.8.6(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@rc-component/resize-observer': 1.1.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@rc-component/table': 1.12.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@rc-component/util': 1.13.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@umijs/route-utils': 4.0.3
       antd: 6.6.3(date-fns@2.30.0)(moment@2.31.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       clsx: 2.1.1
       dayjs: 1.11.23
-      lodash-es: 4.18.1
+      es-toolkit: 1.52.0
       path-to-regexp: 8.4.2
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
-      react-draggable: 4.4.6(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       safe-stable-stringify: 2.5.0
       swr: 2.5.1(react@19.2.8)
-    transitivePeerDependencies:
-      - supports-color
 
   '@ant-design/pro-descriptions@2.6.10(antd@4.24.16(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(rc-field-form@1.38.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
@@ -12282,8 +12268,6 @@ snapshots:
     dependencies:
       is-regexp: 2.1.0
 
-  clsx@1.2.1: {}
-
   clsx@2.1.1: {}
 
   color-convert@1.9.3:
@@ -16255,13 +16239,6 @@ snapshots:
     dependencies:
       react: 19.2.8
       scheduler: 0.27.0
-
-  react-draggable@4.4.6(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
-    dependencies:
-      clsx: 1.2.1
-      prop-types: 15.8.1(patch_hash=f536ff487254ff3ec405b04051fd8c8807aa7d8378a81a13fbfb086ce2469072)
-      react: 19.2.8
-      react-dom: 19.2.8(react@19.2.8)
 
   react-error-overlay@6.0.9: {}
 

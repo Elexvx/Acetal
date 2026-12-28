@@ -16,17 +16,17 @@ function sorted(values) {
 }
 
 function permissionCatalogFromSources() {
-  const pageSource = read('framework/platform-contracts/src/main/java/com/lumira/platform/common/PlatformPageId.java');
+  const pageSource = read('framework/platform-contracts/src/main/java/com/acetal/platform/common/PlatformPageId.java');
   const pageIds = new Map(
     [...pageSource.matchAll(/^\s*([A-Z][A-Z0-9_]*)\("([^"]+)"/gm)]
       .map(([, constant, id]) => [constant, id]),
   );
-  const operationSource = read('framework/platform-contracts/src/main/java/com/lumira/platform/common/PlatformOperation.java');
+  const operationSource = read('framework/platform-contracts/src/main/java/com/acetal/platform/common/PlatformOperation.java');
   const operations = new Map(
     [...operationSource.matchAll(/^\s*([A-Z][A-Z0-9_]*)\(PlatformPageId\.([A-Z][A-Z0-9_]*),\s*"([^"]+)"/gm)]
       .map(([, constant, page, action]) => [constant, `platform:${pageIds.get(page)}:${action}`]),
   );
-  const catalog = read('plugins/directory/backend/src/main/java/com/lumira/plugins/directory/roles/PlatformPermissionCatalog.java');
+  const catalog = read('plugins/directory/backend/src/main/java/com/acetal/plugins/directory/roles/PlatformPermissionCatalog.java');
   const pageConstants = new Set(
     [...catalog.matchAll(/\bpage\(\s*PlatformPageId\.([A-Z][A-Z0-9_]*)/g)]
       .map(([, constant]) => constant),
@@ -61,7 +61,7 @@ function permissionCatalogFromSources() {
 }
 
 function seedSections() {
-  const baseline = read('backend/src/main/resources/db/migration/B52__platform_initialization.sql');
+  const baseline = read('backend/src/main/resources/db/migration/main.sql');
   const roleSectionStart = baseline.indexOf('-- Data for Name: platform_role;');
   const registrationSectionStart = baseline.indexOf('-- Data for Name: platform_registration_policy;');
   const authoritySectionStart = baseline.indexOf('-- Data for Name: platform_role_authority;');
@@ -100,24 +100,20 @@ test('B52 seeds editable default roles and binds registration to the self-scoped
   assert.doesNotMatch(baseline, /^\s*INSERT INTO public\.platform_authority\s*\(/im);
 });
 
-test('B52 administrator grants exactly the platform catalog and all attached plugin permissions', () => {
+test('B52 administrator grants exactly all platform catalog and core module permissions without wildcards or retired plugin grants', () => {
   const { authorities } = seedSections();
   const expected = permissionCatalogFromSources();
   const actual = roleGrants(authorities, adminRoleId);
   assert.deepEqual(sorted(actual), sorted(expected));
-  assert.ok([...actual].every((authority) => !authority.includes('*')));
+  assert.ok([...actual].every((authority) => !authority.includes('*') && authority.startsWith('platform:')));
 });
 
 test('B52 user grants exactly the registration self-service allowlist', () => {
   const { authorities } = seedSections();
-  const contract = read('backend/src/main/java/com/lumira/platform/common/RegistrationRolePort.java');
+  const contract = read('backend/src/main/java/com/acetal/platform/common/RegistrationRolePort.java');
   const allowlist = contract.match(/SELF_SERVICE_AUTHORITIES\s*=\s*Set\.of\(([\s\S]*?)\);/);
   assert.ok(allowlist, 'registration role allowlist must remain explicit');
   const allowed = new Set([...allowlist[1].matchAll(/"([^"]+)"/g)].map(([, authority]) => authority));
-  assert.deepEqual(sorted(allowed), sorted([
-    'platform:feedback:access',
-    'platform:feedback:create',
-    'platform:feedback:read',
-  ]));
+  assert.deepEqual(sorted(allowed), []);
   assert.deepEqual(sorted(roleGrants(authorities, userRoleId)), sorted(allowed));
 });

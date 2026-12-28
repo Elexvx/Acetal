@@ -46,14 +46,14 @@ const plugin = (id, version, marker) => ({
 const database = {
   configuredHost: '127.0.0.1',
   configuredPort: 5432,
-  name: 'lumira_next',
+  name: 'acetal',
   oid: '16384',
-  user: 'lumira_next',
+  user: 'acetal',
   serverAddress: '172.17.0.2',
   serverPort: 5432,
   serverVersionNum: '180006',
   serverVersion: 'PostgreSQL 18.6',
-  flywayVersion: '52',
+  flywayVersion: '1',
   flywayChecksum: 123456789,
   writablePrimary: true,
 };
@@ -86,7 +86,7 @@ function artifact(id, marker) {
     name: id,
     version: '1.0.0',
     sdkVersion: '1.0.0',
-    entryClass: `com.lumira.plugin.${id}.PluginEntry`,
+    entryClass: `com.acetal.plugin.${id}.PluginEntry`,
     backend: 'backend.jar',
     frontend: 'frontend.js',
     dependencies: [],
@@ -125,7 +125,7 @@ function databaseSnapshot(name, oid, plugins) {
       serverVersionNum: '180006',
       serverVersion: 'PostgreSQL 18.6',
       writablePrimary: true,
-      flywayVersion: '52',
+      flywayVersion: '1',
       flywayChecksum: 123456789,
     },
     plugins,
@@ -139,7 +139,7 @@ function shellQuote(value) {
 
 function createInventoryFixture({ sourcePlugins, targetPlugins = sourcePlugins, emptySource = false } = {}) {
   if (process.platform === 'win32') throw new Error('The isolated fake-psql fixture requires WSL/Linux.');
-  const root = mkdtempSync(path.join(os.tmpdir(), 'lumira-plugin-inventory-test-'));
+  const root = mkdtempSync(path.join(os.tmpdir(), 'acetal-plugin-inventory-test-'));
   temporaryRoots.push(root);
   const pluginsRoot = path.join(root, '.runtime', 'plugins');
   mkdirSync(path.join(pluginsRoot, 'artifacts'), { recursive: true });
@@ -158,23 +158,23 @@ function createInventoryFixture({ sourcePlugins, targetPlugins = sourcePlugins, 
   const psql = path.join(root, '.runtime', 'fake-psql');
   const fixtureData = {
     databases: {
-      lumira_qa_source: {
-        inventory: databaseSnapshot('lumira_qa_source', '41001', emptySource ? [] : sourcePlugins.map(item => item.row)),
+      acetal_qa_source: {
+        inventory: databaseSnapshot('acetal_qa_source', '41001', emptySource ? [] : sourcePlugins.map(item => item.row)),
         canInspectAll: true,
         otherClients: 0,
-        activityIdentity: { database: 'lumira_qa_source', oid: '41001', postmasterStartEpoch: '1792200123.125' },
+        activityIdentity: { database: 'acetal_qa_source', oid: '41001', postmasterStartEpoch: '1792200123.125' },
         adminActivity: {
-          database: 'lumira_qa_source', oid: '41001', postmasterStartEpoch: '1792200123.125',
+          database: 'acetal_qa_source', oid: '41001', postmasterStartEpoch: '1792200123.125',
           canInspectAll: true, otherClients: 0,
         },
       },
-      lumira_qa_target: {
-        inventory: databaseSnapshot('lumira_qa_target', '41002', targetPlugins.map(item => item.row)),
+      acetal_qa_target: {
+        inventory: databaseSnapshot('acetal_qa_target', '41002', targetPlugins.map(item => item.row)),
         canInspectAll: true,
         otherClients: 0,
-        activityIdentity: { database: 'lumira_qa_target', oid: '41002', postmasterStartEpoch: '1792200123.125' },
+        activityIdentity: { database: 'acetal_qa_target', oid: '41002', postmasterStartEpoch: '1792200123.125' },
         adminActivity: {
-          database: 'lumira_qa_target', oid: '41002', postmasterStartEpoch: '1792200123.125',
+          database: 'acetal_qa_target', oid: '41002', postmasterStartEpoch: '1792200123.125',
           canInspectAll: true, otherClients: 0,
         },
       },
@@ -236,22 +236,22 @@ else process.stdout.write(JSON.stringify(fixture.inventory));
   chmodSync(docker, 0o700);
 
   const config = (databaseName, dockerAdmin = false) => ({
-    LUMIRA_DB_URL: `jdbc:postgresql://127.0.0.1:5432/${databaseName}`,
-    LUMIRA_DB_USER: 'inventory_user',
-    LUMIRA_DB_PASSWORD: 'fixture-only-secret',
-    LUMIRA_PLUGINS_PATH: path.join(root, '.runtime', 'plugins'),
+    ACETAL_DB_URL: `jdbc:postgresql://127.0.0.1:5432/${databaseName}`,
+    ACETAL_DB_USER: 'inventory_user',
+    ACETAL_DB_PASSWORD: 'fixture-only-secret',
+    ACETAL_PLUGINS_PATH: path.join(root, '.runtime', 'plugins'),
     PSQL_BIN: psql,
-    ...(dockerAdmin ? { LUMIRA_PSQL_DOCKER_CONTAINER: 'lumira-qa-postgres' } : {}),
+    ...(dockerAdmin ? { ACETAL_PSQL_DOCKER_CONTAINER: 'acetal-qa-postgres' } : {}),
   });
   const writeFixtures = value => writeFileSync(fixtureFile, JSON.stringify(value));
   return {
     root,
     fixtureData,
     writeFixtures,
-    sourceConfig: config('lumira_qa_source'),
-    targetConfig: config('lumira_qa_target'),
-    dockerAdminSourceConfig: config('lumira_qa_source', true),
-    dockerAdminTargetConfig: config('lumira_qa_target', true),
+    sourceConfig: config('acetal_qa_source'),
+    targetConfig: config('acetal_qa_target'),
+    dockerAdminSourceConfig: config('acetal_qa_source', true),
+    dockerAdminTargetConfig: config('acetal_qa_target', true),
     docker,
   };
 }
@@ -318,7 +318,7 @@ test('PostgreSQL maintenance version changes need an explicit refresh but do not
   assert.deepEqual(localPluginDatabaseIdentityDifferences(pinned.database, patched.database), []);
   assert.ok(compareLocalPluginInventory(pinned, patched).some(item => item.startsWith('database.serverVersion')));
 
-  const renamed = { ...patched.database, name: 'lumira_qa_plugin_transfer_test' };
+  const renamed = { ...patched.database, name: 'acetal_qa_plugin_transfer_test' };
   assert.ok(localPluginDatabaseIdentityDifferences(pinned.database, renamed).includes('name'));
 });
 
@@ -340,59 +340,57 @@ test('snapshot parsing rejects missing identity, duplicate plugin keys, and inva
   assert.throws(() => parseLocalPluginInventorySnapshot(JSON.stringify(unknownState)), /incomplete plugin record/);
 });
 
-test('manifest comparison mirrors PluginManifest defaults for live feedback package', () => {
-  const disk = JSON.parse(readFileSync(new URL('../plugins/feedback/plugin.json', import.meta.url), 'utf8'));
+test('manifest comparison mirrors PluginManifest defaults for live core navigation-console package', () => {
+  const disk = JSON.parse(readFileSync(new URL('../plugins/navigation-console/plugin.json', import.meta.url), 'utf8'));
   const persisted = structuredClone(disk);
-  persisted.permissionGroups = disk.permissionGroups.map(group => ({
+  persisted.permissionGroups = (disk.permissionGroups || []).map(group => ({
     ...group,
-    permissions: group.permissions.map(permission => ({ ...permission, requires: [] })),
+    permissions: group.permissions.map(permission => ({ ...permission, requires: permission.requires ?? [] })),
   }));
-  persisted.dataSets = disk.dataSets.filter(set => !(set.table === 'platform_account_draft'
-    && set.column === 'draft_key' && set.value === 'feedback.create'));
-  assert.deepEqual(normalizePersistedPluginManifest(disk), normalizePersistedPluginManifest(persisted), 'feedback');
+  assert.deepEqual(normalizePersistedPluginManifest(disk), normalizePersistedPluginManifest(persisted), 'navigation-console');
 });
 
-test('database configuration requires a loopback Lumira database and separates credentials', t => {
+test('database configuration requires a loopback Acetal database and separates credentials', t => {
   const inheritedClient = process.env.PSQL_BIN;
-  const inheritedContainer = process.env.LUMIRA_PSQL_DOCKER_CONTAINER;
+  const inheritedContainer = process.env.ACETAL_PSQL_DOCKER_CONTAINER;
   t.after(() => {
     if (inheritedClient === undefined) delete process.env.PSQL_BIN;
     else process.env.PSQL_BIN = inheritedClient;
-    if (inheritedContainer === undefined) delete process.env.LUMIRA_PSQL_DOCKER_CONTAINER;
-    else process.env.LUMIRA_PSQL_DOCKER_CONTAINER = inheritedContainer;
+    if (inheritedContainer === undefined) delete process.env.ACETAL_PSQL_DOCKER_CONTAINER;
+    else process.env.ACETAL_PSQL_DOCKER_CONTAINER = inheritedContainer;
   });
   delete process.env.PSQL_BIN;
-  delete process.env.LUMIRA_PSQL_DOCKER_CONTAINER;
+  delete process.env.ACETAL_PSQL_DOCKER_CONTAINER;
   const config = {
-    LUMIRA_DB_URL: 'jdbc:postgresql://127.0.0.1:5432/lumira_qa_plugin_transfer_test',
-    LUMIRA_DB_USER: 'lumira_next',
-    LUMIRA_DB_PASSWORD: 'test-only-password',
+    ACETAL_DB_URL: 'jdbc:postgresql://127.0.0.1:5432/acetal_qa_plugin_transfer_test',
+    ACETAL_DB_USER: 'acetal',
+    ACETAL_DB_PASSWORD: 'test-only-password',
   };
   assert.deepEqual(parseLocalPluginDatabaseConfig(config), {
     host: '127.0.0.1',
     port: 5432,
-    databaseName: 'lumira_qa_plugin_transfer_test',
-    user: 'lumira_next',
+    databaseName: 'acetal_qa_plugin_transfer_test',
+    user: 'acetal',
     password: 'test-only-password',
     sslmode: null,
     psqlBin: undefined,
     dockerContainer: undefined,
   });
   assert.equal(parseLocalPluginDatabaseConfig({ ...config, PSQL_BIN: 'C:/tools/psql.exe' }).psqlBin, 'C:/tools/psql.exe');
-  assert.equal(parseLocalPluginDatabaseConfig({ ...config, LUMIRA_PSQL_DOCKER_CONTAINER: 'local-pg-client' }).dockerContainer, 'local-pg-client');
+  assert.equal(parseLocalPluginDatabaseConfig({ ...config, ACETAL_PSQL_DOCKER_CONTAINER: 'local-pg-client' }).dockerContainer, 'local-pg-client');
   process.env.PSQL_BIN = '/usr/lib/postgresql/18/bin/psql';
-  process.env.LUMIRA_PSQL_DOCKER_CONTAINER = 'qa-pg-client';
+  process.env.ACETAL_PSQL_DOCKER_CONTAINER = 'qa-pg-client';
   assert.equal(parseLocalPluginDatabaseConfig(config).psqlBin, process.env.PSQL_BIN);
   assert.equal(parseLocalPluginDatabaseConfig(config).dockerContainer, 'qa-pg-client');
   assert.equal(parseLocalPluginDatabaseConfig({ ...config, PSQL_BIN: '/custom/psql' }).psqlBin, '/custom/psql');
-  assert.equal(parseLocalPluginDatabaseConfig({ ...config, LUMIRA_PSQL_DOCKER_CONTAINER: 'explicit-pg' }).dockerContainer, 'explicit-pg');
+  assert.equal(parseLocalPluginDatabaseConfig({ ...config, ACETAL_PSQL_DOCKER_CONTAINER: 'explicit-pg' }).dockerContainer, 'explicit-pg');
   assert.throws(() => parseLocalPluginDatabaseConfig({
     ...config,
-    LUMIRA_DB_URL: 'jdbc:postgresql://bookkin-db:5432/bookkin',
-  }), /loopback|lumira database/);
+    ACETAL_DB_URL: 'jdbc:postgresql://bookkin-db:5432/bookkin',
+  }), /loopback|acetal database/);
   assert.throws(() => parseLocalPluginDatabaseConfig({
     ...config,
-    LUMIRA_DB_URL: 'jdbc:postgresql://user:secret@127.0.0.1:5432/lumira_next',
+    ACETAL_DB_URL: 'jdbc:postgresql://user:secret@127.0.0.1:5432/acetal',
   }), /must not embed credentials/);
 });
 
@@ -406,7 +404,7 @@ test('isolated capture pins a real artifact tree, reports drift, and requires ex
   const snapshotFile = path.join(fixture.root, snapshotPath);
   const beforeDrift = readFileSync(snapshotFile);
 
-  fixture.fixtureData.databases.lumira_qa_source.inventory.plugins[0].enabled = false;
+  fixture.fixtureData.databases.acetal_qa_source.inventory.plugins[0].enabled = false;
   fixture.writeFixtures(fixture.fixtureData);
   assert.throws(() => assertLocalPluginInventory({ root: fixture.root, config: fixture.sourceConfig }), /enabled: pinned=true, current=false/);
   assert.throws(() => captureLocalPluginInventory({ root: fixture.root, config: fixture.sourceConfig }), /non-empty reason/);
@@ -432,24 +430,24 @@ test('isolated transfer rejects empty inventory, missing plugins, state drift, a
   );
   assert.deepEqual(readFileSync(pinnedFile), pinnedBytes);
 
-  fixture.fixtureData.databases.lumira_qa_target.inventory.plugins = sourcePlugins.map(item => ({ ...item.row }));
-  fixture.fixtureData.databases.lumira_qa_target.inventory.plugins[0].enabled = false;
+  fixture.fixtureData.databases.acetal_qa_target.inventory.plugins = sourcePlugins.map(item => ({ ...item.row }));
+  fixture.fixtureData.databases.acetal_qa_target.inventory.plugins[0].enabled = false;
   fixture.writeFixtures(fixture.fixtureData);
   assert.throws(
     () => verifyLocalPluginInventoryTransfer({ root: fixture.root, sourceConfig: fixture.sourceConfig, targetConfig: fixture.targetConfig }),
     /enabled: pinned=true, current=false/,
   );
 
-  fixture.fixtureData.databases.lumira_qa_target.inventory.plugins[0].enabled = true;
-  fixture.fixtureData.databases.lumira_qa_source.otherClients = 1;
+  fixture.fixtureData.databases.acetal_qa_target.inventory.plugins[0].enabled = true;
+  fixture.fixtureData.databases.acetal_qa_source.otherClients = 1;
   fixture.writeFixtures(fixture.fixtureData);
   assert.throws(
     () => verifyLocalPluginInventoryTransfer({ root: fixture.root, sourceConfig: fixture.sourceConfig, targetConfig: fixture.targetConfig }),
     /no other client connections/,
   );
 
-  fixture.fixtureData.databases.lumira_qa_source.otherClients = 0;
-  fixture.fixtureData.databases.lumira_qa_source.canInspectAll = false;
+  fixture.fixtureData.databases.acetal_qa_source.otherClients = 0;
+  fixture.fixtureData.databases.acetal_qa_source.canInspectAll = false;
   fixture.writeFixtures(fixture.fixtureData);
   assert.throws(
     () => verifyLocalPluginInventoryTransfer({ root: fixture.root, sourceConfig: fixture.sourceConfig, targetConfig: fixture.targetConfig }),
@@ -462,8 +460,8 @@ test('Docker admin opt-in uses only a read-only activity audit and still reads i
   const plugins = [artifact('diffuse-avatar', 'g'), artifact('feedback', 'h')];
   const fixture = createInventoryFixture({ sourcePlugins: plugins });
   captureLocalPluginInventory({ root: fixture.root, config: fixture.sourceConfig });
-  fixture.fixtureData.databases.lumira_qa_source.canInspectAll = false;
-  fixture.fixtureData.databases.lumira_qa_target.canInspectAll = false;
+  fixture.fixtureData.databases.acetal_qa_source.canInspectAll = false;
+  fixture.fixtureData.databases.acetal_qa_target.canInspectAll = false;
   fixture.writeFixtures(fixture.fixtureData);
 
   const transfer = withFixtureDocker(fixture, () => verifyLocalPluginInventoryTransfer({
@@ -476,7 +474,7 @@ test('Docker admin opt-in uses only a read-only activity audit and still reads i
   assert.equal(transfer.verified, true);
   const persistedFixtures = JSON.parse(readFileSync(path.join(fixture.root, '.runtime', 'postgres-fixtures.json'), 'utf8'));
   assert.equal(persistedFixtures.dockerAuditCalls.length, 2);
-  assert.deepEqual(persistedFixtures.dockerAuditCalls.map(call => call.database).sort(), ['lumira_qa_source', 'lumira_qa_target']);
+  assert.deepEqual(persistedFixtures.dockerAuditCalls.map(call => call.database).sort(), ['acetal_qa_source', 'acetal_qa_target']);
   assert.ok(persistedFixtures.applicationQueryCalls.some(call => call.statement.includes('platform_plugin_artifact') && call.user === 'inventory_user'));
   assert.ok(persistedFixtures.applicationQueryCalls.some(call => call.statement.includes('pg_postmaster_start_time') && call.user === 'inventory_user'));
   for (const call of persistedFixtures.dockerAuditCalls) {
@@ -496,7 +494,7 @@ test('Docker admin activity audit rejects active clients, instance mismatch, and
   const fixture = createInventoryFixture({ sourcePlugins: plugins });
   captureLocalPluginInventory({ root: fixture.root, config: fixture.sourceConfig });
 
-  fixture.fixtureData.databases.lumira_qa_source.adminActivity.otherClients = 1;
+  fixture.fixtureData.databases.acetal_qa_source.adminActivity.otherClients = 1;
   fixture.writeFixtures(fixture.fixtureData);
   assert.throws(() => withFixtureDocker(fixture, () => verifyLocalPluginInventoryTransfer({
     root: fixture.root,
@@ -505,8 +503,8 @@ test('Docker admin activity audit rejects active clients, instance mismatch, and
     activityAuditDockerAdmin: true,
   })), /no other client connections/);
 
-  fixture.fixtureData.databases.lumira_qa_source.adminActivity.otherClients = 0;
-  fixture.fixtureData.databases.lumira_qa_source.adminActivity.oid = '41099';
+  fixture.fixtureData.databases.acetal_qa_source.adminActivity.otherClients = 0;
+  fixture.fixtureData.databases.acetal_qa_source.adminActivity.oid = '41099';
   fixture.writeFixtures(fixture.fixtureData);
   assert.throws(() => withFixtureDocker(fixture, () => verifyLocalPluginInventoryTransfer({
     root: fixture.root,
@@ -515,8 +513,8 @@ test('Docker admin activity audit rejects active clients, instance mismatch, and
     activityAuditDockerAdmin: true,
   })), /different PostgreSQL database instance/);
 
-  fixture.fixtureData.databases.lumira_qa_source.adminActivity.oid = '41001';
-  fixture.fixtureData.databases.lumira_qa_source.adminActivity.postmasterStartEpoch = '1792200124.125';
+  fixture.fixtureData.databases.acetal_qa_source.adminActivity.oid = '41001';
+  fixture.fixtureData.databases.acetal_qa_source.adminActivity.postmasterStartEpoch = '1792200124.125';
   fixture.writeFixtures(fixture.fixtureData);
   assert.throws(() => withFixtureDocker(fixture, () => verifyLocalPluginInventoryTransfer({
     root: fixture.root,
@@ -549,6 +547,6 @@ test('isolated matching transfer promotes only its verified target snapshot', { 
     expectedSourceDigest: transfer.sourceSnapshotDigest,
   });
   const promoted = assertLocalPluginInventory({ root: fixture.root, config: fixture.targetConfig });
-  assert.equal(promoted.database.name, 'lumira_qa_target');
+  assert.equal(promoted.database.name, 'acetal_qa_target');
   assert.deepEqual(promoted.plugins.map(item => item.id), ['diffuse-avatar', 'feedback']);
 });

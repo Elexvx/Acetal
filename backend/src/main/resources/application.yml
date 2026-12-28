@@ -1,21 +1,21 @@
 spring:
   application:
-    name: lumira-platform
+    name: acetal-platform
   datasource:
-    url: ${LUMIRA_DB_URL:jdbc:postgresql://127.0.0.1:5432/lumira_next}
-    username: ${LUMIRA_DB_USER:lumira_next}
-    password: ${LUMIRA_DB_PASSWORD}
+    url: ${ACETAL_DB_URL:jdbc:postgresql://127.0.0.1:5432/acetal}
+    username: ${ACETAL_DB_USER:acetal}
+    password: ${ACETAL_DB_PASSWORD}
     hikari:
-      maximum-pool-size: ${LUMIRA_DB_POOL_MAX:12}
-      minimum-idle: ${LUMIRA_DB_POOL_MIN:2}
-      connection-timeout: ${LUMIRA_DB_POOL_TIMEOUT_MS:3000}
+      maximum-pool-size: ${ACETAL_DB_POOL_MAX:12}
+      minimum-idle: ${ACETAL_DB_POOL_MIN:2}
+      connection-timeout: ${ACETAL_DB_POOL_TIMEOUT_MS:3000}
       data-source-properties:
-        prepareThreshold: ${LUMIRA_DB_PREPARE_THRESHOLD:1}
-        options: ${LUMIRA_DB_OPTIONS:-c random_page_cost=0.2 -c cpu_index_tuple_cost=0.0005}
-        preparedStatementCacheQueries: ${LUMIRA_DB_PREPARED_STATEMENT_CACHE_QUERIES:512}
-        preparedStatementCacheSizeMiB: ${LUMIRA_DB_PREPARED_STATEMENT_CACHE_SIZE_MIB:16}
-        reWriteBatchedInserts: ${LUMIRA_DB_REWRITE_BATCHED_INSERTS:true}
-        tcpKeepAlive: ${LUMIRA_DB_TCP_KEEP_ALIVE:true}
+        prepareThreshold: ${ACETAL_DB_PREPARE_THRESHOLD:1}
+        options: ${ACETAL_DB_OPTIONS:-c random_page_cost=0.2 -c cpu_index_tuple_cost=0.0005}
+        preparedStatementCacheQueries: ${ACETAL_DB_PREPARED_STATEMENT_CACHE_QUERIES:512}
+        preparedStatementCacheSizeMiB: ${ACETAL_DB_PREPARED_STATEMENT_CACHE_SIZE_MIB:16}
+        reWriteBatchedInserts: ${ACETAL_DB_REWRITE_BATCHED_INSERTS:true}
+        tcpKeepAlive: ${ACETAL_DB_TCP_KEEP_ALIVE:true}
   session:
     timeout: 30m
     jdbc:
@@ -28,7 +28,7 @@ spring:
   flyway:
     locations: classpath:db/migration
     baseline-on-migrate: ${SPRING_FLYWAY_BASELINE_ON_MIGRATE:false}
-    baseline-version: ${SPRING_FLYWAY_BASELINE_VERSION:52}
+    baseline-version: ${SPRING_FLYWAY_BASELINE_VERSION:1}
   threads:
     virtual:
       enabled: true
@@ -44,18 +44,18 @@ springdoc:
   swagger-ui:
     enabled: false
 server:
-  address: ${LUMIRA_BIND:127.0.0.1}
-  port: ${LUMIRA_PORT:8090}
+  address: ${ACETAL_BIND:127.0.0.1}
+  port: ${ACETAL_PORT:8090}
   tomcat:
-    accept-count: ${LUMIRA_TOMCAT_ACCEPT_COUNT:2048}
-    max-keep-alive-requests: ${LUMIRA_TOMCAT_MAX_KEEP_ALIVE_REQUESTS:10000}
+    accept-count: ${ACETAL_TOMCAT_ACCEPT_COUNT:2048}
+    max-keep-alive-requests: ${ACETAL_TOMCAT_MAX_KEEP_ALIVE_REQUESTS:10000}
   servlet:
     session:
       cookie:
-        name: LUMIRA_NEXT_SESSION
+        name: ACETAL_SESSION
         http-only: true
         # Secure by default; local HTTP is explicitly opted into by scripts/start.mjs.
-        secure: ${LUMIRA_COOKIE_SECURE:true}
+        secure: ${ACETAL_COOKIE_SECURE:true}
         same-site: lax
 logging:
   pattern:
@@ -80,40 +80,63 @@ management:
         liveness:
           include: livenessState
       show-details: never
-lumira:
+acetal:
   session:
-    touch-window-ms: ${LUMIRA_SESSION_TOUCH_WINDOW_MS:0}
+    touch-window-ms: ${ACETAL_SESSION_TOUCH_WINDOW_MS:0}
   plugins:
-    path: ${LUMIRA_PLUGINS_PATH:.runtime/plugins}
-    artifacts-path: ${LUMIRA_PLUGINS_ARTIFACTS_PATH:}
-    fixed-graph: ${LUMIRA_PLUGINS_FIXED_GRAPH:false}
-    approved-graph: ${LUMIRA_PLUGINS_APPROVED_GRAPH:plugins/approved-graph.json}
+    path: ${ACETAL_PLUGINS_PATH:.runtime/plugins}
+    artifacts-path: ${ACETAL_PLUGINS_ARTIFACTS_PATH:}
+    fixed-graph: ${ACETAL_PLUGINS_FIXED_GRAPH:false}
+    approved-graph: ${ACETAL_PLUGINS_APPROVED_GRAPH:plugins/approved-graph.json}
+    auto-discover-bundled: ${ACETAL_PLUGINS_AUTO_DISCOVER_BUNDLED:false}
+    marketplace:
+      registry-url: ${ACETAL_PLUGINS_MARKETPLACE_URL:}
+      github-repo: ${ACETAL_PLUGINS_MARKETPLACE_GITHUB_REPO:Elexvx/lumira-plugins}
+      github-release-tag: ${ACETAL_PLUGINS_MARKETPLACE_GITHUB_TAG:plugin-marketplace}
+      github-catalog-asset: ${ACETAL_PLUGINS_MARKETPLACE_GITHUB_ASSET:catalog.json}
+      public-key: ${ACETAL_PLUGINS_MARKETPLACE_PUBLIC_KEY:MCowBQYDK2VwAyEAwVj7u9WZYHGjZkfLO2bkqhx+XHeJHQgK7cacCUicpnc=}
+      require-signature: ${ACETAL_PLUGINS_MARKETPLACE_REQUIRE_SIGNATURE:true}
+      connect-timeout-ms: ${ACETAL_PLUGINS_MARKETPLACE_CONNECT_TIMEOUT_MS:5000}
+      read-timeout-ms: ${ACETAL_PLUGINS_MARKETPLACE_READ_TIMEOUT_MS:60000}
+      cache-ttl-seconds: ${ACETAL_PLUGINS_MARKETPLACE_CACHE_TTL_SECONDS:60}
+      allow-insecure-http: ${ACETAL_PLUGINS_MARKETPLACE_ALLOW_INSECURE_HTTP:false}
   metrics:
     # Bearer token required for /actuator/prometheus (min 32 chars); unset means the endpoint is disabled.
-    token: ${LUMIRA_METRICS_TOKEN:}
+    token: ${ACETAL_METRICS_TOKEN:}
   http:
-    max-in-flight: ${LUMIRA_HTTP_MAX_IN_FLIGHT:256}
-    upload-idle-timeout-ms: ${LUMIRA_UPLOAD_IDLE_TIMEOUT_MS:30000}
+    max-in-flight: ${ACETAL_HTTP_MAX_IN_FLIGHT:256}
+    upload-idle-timeout-ms: ${ACETAL_UPLOAD_IDLE_TIMEOUT_MS:30000}
   files:
-    account-per-minute: ${LUMIRA_UPLOAD_ACCOUNT_PER_MINUTE:30}
-    source-per-minute: ${LUMIRA_UPLOAD_SOURCE_PER_MINUTE:120}
-    local-root: ${LUMIRA_FILES_LOCAL_ROOT:.runtime/files}
+    storage-backend: ${ACETAL_FILES_STORAGE_BACKEND:local}
+    migrate-postgres-to-active: ${ACETAL_FILES_MIGRATE_POSTGRES_TO_ACTIVE:false}
+    account-per-minute: ${ACETAL_UPLOAD_ACCOUNT_PER_MINUTE:30}
+    source-per-minute: ${ACETAL_UPLOAD_SOURCE_PER_MINUTE:120}
+    local-root: ${ACETAL_FILES_LOCAL_ROOT:.runtime/files}
+    s3:
+      enabled: ${ACETAL_FILES_S3_ENABLED:false}
+      endpoint: ${ACETAL_FILES_S3_ENDPOINT:}
+      region: ${ACETAL_FILES_S3_REGION:us-east-1}
+      bucket: ${ACETAL_FILES_S3_BUCKET:}
+      access-key: ${ACETAL_FILES_S3_ACCESS_KEY:}
+      secret-key: ${ACETAL_FILES_S3_SECRET_KEY:}
+      key-prefix: ${ACETAL_FILES_S3_KEY_PREFIX:acetal}
+      path-style-access: ${ACETAL_FILES_S3_PATH_STYLE_ACCESS:true}
     # The legacy MAXIMUM environment names remain aliases for the system fallback values.
-    default-bytes: ${LUMIRA_FILES_DEFAULT_BYTES:${LUMIRA_FILES_MAXIMUM_BYTES:${lumira.files.maximum-bytes:1073741824}}}
-    default-files: ${LUMIRA_FILES_DEFAULT_COUNT:${LUMIRA_FILES_MAXIMUM_COUNT:${lumira.files.maximum-files:1000}}}
+    default-bytes: ${ACETAL_FILES_DEFAULT_BYTES:${ACETAL_FILES_MAXIMUM_BYTES:${acetal.files.maximum-bytes:1073741824}}}
+    default-files: ${ACETAL_FILES_DEFAULT_COUNT:${ACETAL_FILES_MAXIMUM_COUNT:${acetal.files.maximum-files:1000}}}
   login:
-    trusted-proxy-addresses: ${LUMIRA_TRUSTED_PROXY_ADDRESSES:}
-    account-per-minute: ${LUMIRA_LOGIN_ACCOUNT_PER_MINUTE:30}
-    source-per-minute: ${LUMIRA_LOGIN_SOURCE_PER_MINUTE:120}
+    trusted-proxy-addresses: ${ACETAL_TRUSTED_PROXY_ADDRESSES:}
+    account-per-minute: ${ACETAL_LOGIN_ACCOUNT_PER_MINUTE:30}
+    source-per-minute: ${ACETAL_LOGIN_SOURCE_PER_MINUTE:120}
   audit:
-    retention: ${LUMIRA_AUDIT_RETENTION:365d}
-    retention-batch: ${LUMIRA_AUDIT_RETENTION_BATCH:1000}
-    retention-interval-ms: ${LUMIRA_AUDIT_RETENTION_INTERVAL_MS:86400000}
-    retention-initial-delay-ms: ${LUMIRA_AUDIT_RETENTION_INITIAL_DELAY_MS:86400000}
+    retention: ${ACETAL_AUDIT_RETENTION:365d}
+    retention-batch: ${ACETAL_AUDIT_RETENTION_BATCH:1000}
+    retention-interval-ms: ${ACETAL_AUDIT_RETENTION_INTERVAL_MS:86400000}
+    retention-initial-delay-ms: ${ACETAL_AUDIT_RETENTION_INITIAL_DELAY_MS:86400000}
   delivery:
-    terminal-retention: ${LUMIRA_DELIVERY_TERMINAL_RETENTION:30d}
-    retention-batch: ${LUMIRA_DELIVERY_RETENTION_BATCH:1000}
-    retention-interval-ms: ${LUMIRA_DELIVERY_RETENTION_INTERVAL_MS:86400000}
-    retention-initial-delay-ms: ${LUMIRA_DELIVERY_RETENTION_INITIAL_DELAY_MS:86400000}
+    terminal-retention: ${ACETAL_DELIVERY_TERMINAL_RETENTION:30d}
+    retention-batch: ${ACETAL_DELIVERY_RETENTION_BATCH:1000}
+    retention-interval-ms: ${ACETAL_DELIVERY_RETENTION_INTERVAL_MS:86400000}
+    retention-initial-delay-ms: ${ACETAL_DELIVERY_RETENTION_INITIAL_DELAY_MS:86400000}
   bootstrap:
-    password: ${LUMIRA_BOOTSTRAP_PASSWORD:}
+    password: ${ACETAL_BOOTSTRAP_PASSWORD:}

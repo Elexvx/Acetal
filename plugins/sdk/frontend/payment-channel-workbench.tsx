@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { Alert, App, Button, Card, Input, InputNumber, Modal, QRCode, Popconfirm, Space, Spin, Select, Tag, Typography } from "antd";
+import { Alert, App, Button, Card, Input, InputNumber, Modal, QRCode, Space, Spin, Select, Tag, Typography } from "antd";
 import { useSessionScope } from "@/platform/auth/use-session-scope";
 import { api, mutate } from "@/platform/api/client";
 import { FeedbackBubble } from "@/platform/components/feedback-bubble";
@@ -218,7 +218,7 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
   const confirm = useCenteredModalConfirm();
   const [request, setRequest] = useListRequest();
   const [settingsForm] = Form.useForm<Record<string, string>>();
-  const [createForm] = Form.useForm<{ amountFen?: number; subject?: string }>();
+  const [createForm] = Form.useForm<{ providerId?: string; amountFen?: number; subject?: string }>();
   const operationSignal = useSessionScope();
   const currentProvider = useRef(providerId);
   currentProvider.current = providerId;
@@ -245,6 +245,7 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
   const [refundPending, setRefundPending] = useState(false);
   const [refundError, setRefundError] = useState<string | null>(null);
   const [secretInputValues, setSecretInputValues] = useState<Record<string, string>>({});
+  const [secretFieldErrors, setSecretFieldErrors] = useState<Record<string, string>>({});
   const [qrNow, setQrNow] = useState(() => Date.now());
   const createAttempt = useRef<{ fingerprint: string; key: string } | null>(null);
   const refundAttempt = useRef<string | null>(null);
@@ -252,6 +253,13 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
 
   const cacheOwner = providerId ?? "payment-core";
   const apiBase = providerId ? `/plugins/${encodeURIComponent(providerId)}` : PAYMENT_API;
+
+  const publicChannelsQuery = useQuery({
+    queryKey: ["payment-channels"],
+    enabled: section === "orders" && !providerId && canCreateOrders,
+    queryFn: ({ signal }) => api<{ enabled: boolean; channels: { channelId: string; displayName: string }[] }>("/account/payments/channels", { signal }),
+  });
+  const dynamicChannels = publicChannelsQuery.data?.channels ?? [];
 
   const settingsQuery = useQuery({
     queryKey: providerId ? paymentSettingsQueryKey(providerId) : [cacheOwner, "settings"],
@@ -308,17 +316,19 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
   async function saveSettings(values: Record<string, string>) {
     const signal = operationSignal();
     const owner = providerId;
-    const current = settingsSnapshot?.owner === owner ? settingsSnapshot.data : null;
+    const current = settingsSnapshot && owner && settingsSnapshot.owner === owner ? settingsSnapshot.data : null;
     if (!current || !owner || !canUpdateSettings || !mayWrite || signal.aborted || settingsSaving.current) return;
-    const missingSecret = fields.some(field =>
-      field.kind === "secret"
-      && field.required
-      && !current.secrets[field.key]
-      && !(secretInputValues[field.key] ?? "").trim());
-    if (missingSecret) {
-      setSettingsError(text("requestFailed"));
+    const nextSecretErrors: Record<string, string> = {};
+    for (const field of fields) {
+      if (field.kind === "secret" && field.required && !current.secrets[field.key] && !(secretInputValues[field.key] ?? "").trim()) {
+        nextSecretErrors[field.key] = t("fieldRequired");
+      }
+    }
+    if (Object.keys(nextSecretErrors).length > 0) {
+      setSecretFieldErrors(nextSecretErrors);
       return;
     }
+    setSecretFieldErrors({});
     const attempt = Symbol(owner);
     const generation = providerGeneration.current;
     const isCurrent = () => !signal.aborted && currentProvider.current === owner && providerGeneration.current === generation;
@@ -343,7 +353,11 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
       setSettingsSnapshot({ owner, data: saved });
       setSecretInputValues({});
       client.setQueryData(paymentSettingsQueryKey(owner), saved);
-      await client.invalidateQueries({ queryKey: paymentSettingsQueryKey(owner) });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: paymentSettingsQueryKey(owner) }),
+        client.invalidateQueries({ queryKey: ["payment-channels"] }),
+        client.invalidateQueries({ queryKey: ["navigation-runtime"] }),
+      ]);
       if (isCurrent()) void message.success(text("saved"));
     } catch {
       if (isCurrent()) setSettingsError(text("requestFailed"));
@@ -381,6 +395,9 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
   function openCreate() {
     createAttempt.current = null;
     createForm.resetFields();
+    if (!providerId && dynamicChannels[0]?.channelId) {
+      createForm.setFieldsValue({ providerId: dynamicChannels[0].channelId });
+    }
     setCreateError(null);
     setCreateOpen(true);
   }
@@ -392,8 +409,9 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
     setCreateError(null);
   }
 
-  async function createOrder(values: { amountFen?: number; subject?: string }) {
-    if (!providerId || !canCreateOrders || !mayWrite) return;
+  async function createOrder(values: { providerId?: string; amountFen?: number; subject?: string }) {
+    const targetProvider = providerId ?? values.providerId?.trim();
+    if (!targetProvider || !canCreateOrders || !mayWrite) return;
     setCreatePending(true);
     setCreateError(null);
     try {
@@ -405,13 +423,13 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
         setCreateError(text("requestFailed"));
         return;
       }
-      const fingerprint = JSON.stringify([providerId, amountFen, subject]);
+      const fingerprint = JSON.stringify([targetProvider, amountFen, subject]);
       if (!createAttempt.current || createAttempt.current.fingerprint !== fingerprint) {
         createAttempt.current = { fingerprint, key: window.crypto.randomUUID() };
       }
       const result = await mutate<CreateOrderResult>(apiBase + "/orders", "POST", {
         idempotencyKey: createAttempt.current.key,
-        providerId,
+        providerId: targetProvider,
         amountFen,
         subject,
       });
@@ -531,6 +549,15 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
 
   const orderColumns: ProColumns<WorkbenchOrder>[] = [
     { title: text("merchantOrderNo"), dataIndex: "merchantOrderNo" },
+    ...(!providerId ? [{
+      title: t("paymentChannel"),
+      dataIndex: "providerId",
+      render: (_: unknown, row: WorkbenchOrder) => row.providerId === "wechat-pay"
+        ? t("wechatPay")
+        : row.providerId === "alipay-pay"
+          ? t("alipayPay")
+          : row.providerId,
+    }] : []),
     { title: text("providerTradeNo"), dataIndex: "providerTradeNo" },
     { title: text("amountYuan"), dataIndex: "amountFen", render: (_, row) => money(row.amountFen, locale) },
     { title: text("subject"), dataIndex: "subject" },
@@ -568,21 +595,27 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
     const snapshot = settingsSnapshot?.owner === providerId ? settingsSnapshot.data : null;
     const secretConfigured = snapshot?.secrets ?? {};
     return (
-      <Space direction="vertical" size="large" style={{ width: "100%" }}>
-        <Card title={text("settingsTitle")} extra={snapshot && (
-          <Tag color={snapshot.configured ? "success" : "warning"}>
-            {snapshot.configured ? text("ready") : text("notReady")}
-          </Tag>
-        )}>
-          <Popconfirm title={t("reloadSettingsHint")} okText={t("reloadSettings")} cancelText={t("cancel")} onConfirm={reloadSettings} disabled={settingsPending}>
-            <Button disabled={settingsPending}>{t("reloadSettings")}</Button>
-          </Popconfirm>
-          <FeedbackBubble id="payment-settings-error" content={settingsError} />
-          {settingsQuery.isLoading ? <Spin /> : null}
-          {settingsQuery.error ? <Alert type="error" showIcon message={text("loadFailed")} action={<Button onClick={() => void settingsQuery.refetch()}>{text("query")}</Button>} /> : null}
-          {!settingsQuery.error && snapshot && (
+      <Card className="platform-settings-card">
+        <FeedbackBubble id="payment-settings-error" content={settingsError} />
+        {settingsQuery.isLoading ? <Spin /> : null}
+        {settingsQuery.error ? <Alert type="error" showIcon message={text("loadFailed")} action={<Button onClick={() => void settingsQuery.refetch()}>{text("query")}</Button>} /> : null}
+        {!settingsQuery.error && snapshot && (
+          <>
+            <div className="mb-4 flex items-center gap-3">
+              <Tag color={snapshot.configured ? "success" : "warning"}>
+                {snapshot.configured ? text("ready") : text("notReady")}
+              </Tag>
+              {fields.some(field => field.kind === "secret") && (
+                <Typography.Text type="secondary">
+                  {fields.filter(field => field.kind === "secret").map(field =>
+                    text(field.labelKey) + ": " + (secretConfigured[field.key] ? text("secretConfigured") : text("secretNotConfigured")),
+                  ).join(" · ")}
+                </Typography.Text>
+              )}
+            </div>
             <Form
               form={settingsForm}
+              className="settings-form"
               layout="vertical"
               disabled={settingsPending || !canUpdateSettings || !mayWrite}
               onFinish={values => saveSettings(values)}
@@ -596,8 +629,11 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
                     key={field.key}
                     name={isSecret ? undefined : field.key}
                     label={text(field.labelKey)}
-                    help={field.helpKey ? text(field.helpKey) : undefined}
-                    rules={required ? [{ required: true, whitespace: true, message: text("requestFailed") }] : []}
+                    required={isSecret ? required : undefined}
+                    validateStatus={isSecret && secretFieldErrors[field.key] ? "error" : undefined}
+                    help={isSecret && secretFieldErrors[field.key] ? secretFieldErrors[field.key] : undefined}
+                    extra={field.helpKey ? text(field.helpKey) : undefined}
+                    rules={!isSecret && required ? [{ required: true, whitespace: true, message: t("fieldRequired") }] : []}
                   >
                     {isSecret ? (
                       <Input.Password
@@ -606,7 +642,12 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
                         autoComplete="new-password"
                         maxLength={field.maxLength}
                         placeholder={configured ? text("secretKeepHint") : text("secretNotConfigured")}
-                        onChange={event => setSecretInputValues(current => ({ ...current, [field.key]: event.target.value }))}
+                        onChange={event => {
+                          setSecretInputValues(current => ({ ...current, [field.key]: event.target.value }));
+                          if (secretFieldErrors[field.key]) {
+                            setSecretFieldErrors(current => { const next = { ...current }; delete next[field.key]; return next; });
+                          }
+                        }}
                       />
                     ) : field.kind === "select" ? (
                       <Select options={field.options?.map(option => ({ value: option.value, label: text(option.labelKey) }))} />
@@ -618,18 +659,14 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
                   </Form.Item>
                 );
               })}
-              {fields.some(field => field.kind === "secret") && (
-                <Typography.Paragraph type="secondary">
-                  {fields.filter(field => field.kind === "secret").map(field =>
-                    text(field.labelKey) + ": " + (secretConfigured[field.key] ? text("secretConfigured") : text("secretNotConfigured")),
-                  ).join(" · ")}
-                </Typography.Paragraph>
-              )}
-              {canUpdateSettings && mayWrite && <Button type="primary" htmlType="submit" loading={settingsPending}>{text("saveSettings")}</Button>}
+              <Space className="form-actions" size={8} wrap>
+                {canUpdateSettings && mayWrite && <Button type="primary" htmlType="submit" loading={settingsPending}>{text("saveSettings")}</Button>}
+                <Button disabled={settingsPending} onClick={() => confirm({ title: t("reloadSettingsHint"), okText: t("reloadSettings"), cancelText: t("cancel"), maskClosable: false, onOk: reloadSettings })}>{t("reloadSettings")}</Button>
+              </Space>
             </Form>
-          )}
-        </Card>
-      </Space>
+          </>
+        )}
+      </Card>
     );
   }
 
@@ -637,9 +674,7 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
   return (
     <>
       {ordersQuery.error && <FeedbackBubble id="payment-orders-error" content={text("loadFailed")} />}
-      <Card title={text("ordersTitle")}>
       <ResourceTable<WorkbenchOrder>
-        embedded
         result={ordersQuery.data}
         loading={ordersQuery.isFetching}
         error={ordersQuery.error}
@@ -647,12 +682,11 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
         onChange={setRequest}
         onRetry={() => void ordersQuery.refetch()}
         searchable={false}
-        actions={canCreateOrders && mayWrite && providerId ? (
+        actions={canCreateOrders && mayWrite && (Boolean(providerId) || dynamicChannels.length > 0) ? (
           <Button type="primary" onClick={openCreate}>{text("createOrder")}</Button>
         ) : undefined}
         columns={orderColumns}
       />
-      </Card>
 
       <FormDrawer
         open={createOpen}
@@ -669,12 +703,26 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
           disabled={createPending}
           onFinish={values => createOrder(values)}
         >
+          {!providerId && (
+            <Form.Item
+              name="providerId"
+              label={t("paymentChannel")}
+              rules={[{ required: true, message: t("fieldRequired") }]}
+            >
+              <Select
+                options={dynamicChannels.map(ch => ({
+                  value: ch.channelId,
+                  label: ch.channelId === "wechat-pay" ? t("wechatPay") : ch.channelId === "alipay-pay" ? t("alipayPay") : ch.displayName,
+                }))}
+              />
+            </Form.Item>
+          )}
           <Form.Item
             name="amountFen"
             label={text("amountFen")}
             rules={[
-              { required: true, message: text("requestFailed") },
-              { type: "number", min: 1, max: 2_147_483_647, message: text("requestFailed") },
+              { required: true, message: t("fieldRequired") },
+              { type: "number", min: 1, max: 2_147_483_647, message: t("invalidIntegerRange", { min: 1, max: 2_147_483_647 }) },
             ]}
           >
             <InputNumber min={1} max={2_147_483_647} precision={0} step={1} style={{ width: "100%" }} />
@@ -683,11 +731,11 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
             name="subject"
             label={text("subject")}
             rules={[
-              { required: true, whitespace: true, message: text("requestFailed") },
+              { required: true, whitespace: true, message: t("fieldRequired") },
               {
                 validator: (_rule, value: string | undefined) => !value
                   || validPaymentText(value.trim(), Math.min(subjectMaxLength, 127))
-                  ? Promise.resolve() : Promise.reject(new Error(text("requestFailed"))),
+                  ? Promise.resolve() : Promise.reject(new Error(t("invalidCodeFormat"))),
               },
             ]}
           >
@@ -715,14 +763,19 @@ export function PaymentChannelWorkbench(props: PaymentChannelWorkbenchProps) {
         <Typography.Paragraph>
           {text("confirmRefundBody")} {refundTarget ? money(refundTarget.amountFen, locale) : ""}
         </Typography.Paragraph>
-        <Input.TextArea
-          maxLength={80}
-          value={refundReason}
-          disabled={refundPending}
-          placeholder={text("refundReason")}
-          onChange={event => setRefundReason(event.target.value)}
-        />
-        <FeedbackBubble id="payment-refund-error" content={refundError} />
+        <Form.Item
+          validateStatus={refundError ? "error" : undefined}
+          help={refundError ?? undefined}
+          style={{ marginBottom: 0 }}
+        >
+          <Input.TextArea
+            maxLength={80}
+            value={refundReason}
+            disabled={refundPending}
+            placeholder={text("refundReason")}
+            onChange={event => { setRefundReason(event.target.value); if (refundError) setRefundError(null); }}
+          />
+        </Form.Item>
       </Modal>
 
       <Modal

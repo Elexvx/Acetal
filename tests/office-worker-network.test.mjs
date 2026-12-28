@@ -3,8 +3,8 @@ import test from "node:test";
 import { legacyUnlabeledNetworkCanBeRetired } from "../scripts/office-worker-runtime.mjs";
 
 const expected = {
-  expectedName: "lumira-office-abc-local-private",
-  expectedProject: "lumira-office-abc-local",
+  expectedName: "acetal-office-abc-local-private",
+  expectedProject: "acetal-office-abc-local",
   expectedNetworkKey: "office-worker",
   allowedEndpointIds: ["worker"],
 };

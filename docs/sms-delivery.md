@@ -55,7 +55,7 @@ Webhook 是自建网关接入方式，并非短信服务商；已从管理页选
 `POST`、`Content-Type: application/json`、`Authorization: Bearer <credential>`，正文：
 
 ```json
-{"to":"+8613800138000","sender":"Lumira","message":"Code 002569"}
+{"to":"+8613800138000","sender":"Acetal","message":"Code 002569"}
 ```
 
 仅本地回环 `/send` 支持现有开发测试入口；禁止使用该入口测试云端账号或真实收费号码。

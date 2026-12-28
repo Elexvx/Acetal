@@ -5,6 +5,7 @@
 import type { ProLayoutProps } from "@ant-design/pro-components";
 import {
   ApartmentOutlined,
+  ApiOutlined,
   AppstoreOutlined,
   AuditOutlined,
   BgColorsOutlined,
@@ -44,7 +45,7 @@ type LayoutRoute = NonNullable<ProLayoutProps["route"]>;
 export const SIDER_WIDTH = 256;
 export const COLLAPSED_SIDER_WIDTH = 64;
 
-function pagePath(page: NavigationPage): string {
+export function pagePath(page: NavigationPage): string {
   return page.path || `/dashboard/${page.id}`;
 }
 
@@ -60,13 +61,14 @@ function groupIcon(groupId: string): ReactNode {
   return <AppstoreOutlined />;
 }
 
-function pageIcon(pageId: string): ReactNode {
+export function pageIcon(pageId: string): ReactNode {
   const icons: Record<string, ReactNode> = {
     home: <DashboardOutlined />,
     files: <FolderOutlined />,
     "files-all": <FolderOutlined />,
     modules: <AppstoreOutlined />,
     monitoring: <DashboardOutlined />,
+    "api-docs": <ApiOutlined />,
     users: <UserOutlined />,
     "online-users": <TeamOutlined />,
     roles: <SafetyCertificateOutlined />,
@@ -94,6 +96,10 @@ function pageIcon(pageId: string): ReactNode {
     "alipay-pay-orders": <PayCircleOutlined />,
     "wechat-pay-settings": <PayCircleOutlined />,
     "alipay-pay-settings": <PayCircleOutlined />,
+    "aliyun-oss-settings": <FolderOutlined />,
+    "tencent-cos-settings": <FolderOutlined />,
+    "aws-s3-settings": <FolderOutlined />,
+    "minio-storage-settings": <FolderOutlined />,
     navigation: <MenuOutlined />,
   };
   return icons[pageId] ?? <FileOutlined />;

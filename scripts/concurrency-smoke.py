@@ -11,7 +11,7 @@ try:
     for id,name in [(actor,prefix),(target,prefix+'_target')]:
         sql("INSERT INTO platform_user(id,username,display_name,password_hash) SELECT '"+id+"','"+name+"','Unchanged',password_hash FROM platform_user WHERE username='admin'")
     sql("INSERT INTO platform_authority(user_id,authority) VALUES('"+actor+"','platform:users:write')")
-    c=client();assert login(c,prefix,config['LUMIRA_BOOTSTRAP_PASSWORD'])==200
+    c=client();assert login(c,prefix,config['ACETAL_BOOTSTRAP_PASSWORD'])==200
     headers={**token(c),'Content-Type':'application/json'}
     locker=subprocess.Popen(psql_command(),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,bufsize=1,env=psql_environment())
     locker.stdin.write("BEGIN;\nSELECT pg_advisory_xact_lock(481026);\n\\echo LOCK_READY\n");locker.stdin.flush()
@@ -37,7 +37,7 @@ try:
     # Two simultaneous requests holding the same version must not both succeed.
     sql("INSERT INTO platform_authority(user_id,authority) VALUES('"+actor+"','platform:users:write')")
     clients=[client(),client()]
-    for item in clients:assert login(item,prefix,config['LUMIRA_BOOTSTRAP_PASSWORD'])==200
+    for item in clients:assert login(item,prefix,config['ACETAL_BOOTSTRAP_PASSWORD'])==200
     tokens=[{**token(item),'Content-Type':'application/json'} for item in clients]
     futures=[pool.submit(call,item,'/platform/users/'+target,'PUT',json.dumps({'displayName':'Concurrent '+str(i),'enabled':True,'version':0}).encode(),tokens[i]) for i,item in enumerate(clients)]
     assert sorted(f.result(timeout=15)[0] for f in futures)==[200,409]

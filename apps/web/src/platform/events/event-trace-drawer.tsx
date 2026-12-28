@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Descriptions, Empty, List, Pagination, Skeleton, Space, Tag, Timeline, Typography } from "antd";
+import { Alert, Button, Descriptions, Empty, List, Pagination, Skeleton, Space, Tag, Timeline, Tooltip, Typography } from "antd";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, api } from "@/platform/api/client";
 import type { PageResult } from "@/platform/api/pagination";
@@ -127,7 +127,7 @@ function formatTime(value: string | null | undefined, locale: string) {
   return value ? formatDateTime(value, locale, { dateStyle: "medium", timeStyle: "medium" }) : "—";
 }
 
-function traceCodeText(code: string, t: (key: MessageKey) => string) {
+export function traceCodeText(code: string, t: (key: MessageKey) => string) {
   const keys: Record<string, MessageKey> = {
     "event.replay": "eventReplay",
     "notification.broadcast": "eventTraceNotificationBroadcast",
@@ -159,6 +159,11 @@ function traceCodeText(code: string, t: (key: MessageKey) => string) {
     DUPLICATE: "eventTraceAlreadyExists",
     GLOBAL_FEEDBACK_MANAGER: "eventTraceGlobalFeedbackManager",
     RECIPIENT_UNAVAILABLE: "eventTraceRecipientUnavailable",
+    CONSUMER_FAILED: "eventTraceConsumerFailed",
+    LEASE_EXPIRED: "eventTraceLeaseExpired",
+    OTHER_ERROR: "eventTraceOtherError",
+    UNSPECIFIED: "eventTraceUnspecified",
+    EVENT: "eventTraceEvent",
   };
   const key = keys[code];
   return key ? t(key) : code;
@@ -167,17 +172,15 @@ function traceCodeText(code: string, t: (key: MessageKey) => string) {
 function TraceCodeText({ code }: { code: string }) {
   const { t } = usePreferences();
   const label = traceCodeText(code, t);
-  return <Space wrap size={[4, 2]}>
-    <Typography.Text style={{ overflowWrap: "anywhere" }}>{label}</Typography.Text>
-    {label !== code && <Typography.Text type="secondary" code style={{ whiteSpace: "normal", wordBreak: "break-all" }}>{code}</Typography.Text>}
-  </Space>;
+  const text = <Typography.Text style={{ overflowWrap: "anywhere" }}>{label}</Typography.Text>;
+  return label !== code ? <Tooltip title={code}>{text}</Tooltip> : text;
 }
 
 function FailureAlert({ error, pending, onRetry }: { error: unknown; pending: boolean; onRetry: () => void }) {
   const { t } = usePreferences();
   if (!error) return null;
   const message = error instanceof ApiError && error.status === 403 ? t("forbidden") : t("unavailable");
-  return <Alert type="error" showIcon message={message} action={<Button size="small" loading={pending} onClick={onRetry}>{t("retry")}</Button>} />;
+  return <Alert type="error" showIcon message={message} action={<Button loading={pending} onClick={onRetry}>{t("retry")}</Button>} />;
 }
 
 function ResultSummary({ result, completedAt, locale, resultCode, unknownState = "pending" }: {
@@ -283,7 +286,7 @@ function EventDetail({ eventId, onBack }: { eventId: string; onBack?: () => void
                   <Typography.Text type="secondary">{formatTime(entry.occurredAt, locale)}</Typography.Text>
                 </Space>
                 {entry.nextRetryAt && <Typography.Paragraph type="secondary" style={{ marginBlock: 4 }}>{t("eventTraceNextRetry")}: {formatTime(entry.nextRetryAt, locale)}</Typography.Paragraph>}
-                {entry.errorCode && <Typography.Paragraph type="danger" style={{ marginBlock: 4, overflowWrap: "anywhere" }}>{t("eventTraceErrorCode")}: <Typography.Text code style={{ whiteSpace: "normal", wordBreak: "break-all" }}>{entry.errorCode}</Typography.Text></Typography.Paragraph>}
+                {entry.errorCode && <Typography.Paragraph type="danger" style={{ marginBlock: 4, overflowWrap: "anywhere" }}>{t("eventTraceErrorCode")}: <TraceCodeText code={entry.errorCode} /></Typography.Paragraph>}
                 {entry.result?.known && <Typography.Paragraph type="secondary" style={{ marginBlock: 4 }}>{t("eventTraceInboxCreated")}: {entry.result.inboxCreated} · {t("eventTraceInboxSkipped")}: {entry.result.inboxSkipped}</Typography.Paragraph>}
                 {entry.result?.known && entry.result.resultCode && <Typography.Paragraph type="secondary" style={{ marginBlock: 4, overflowWrap: "anywhere" }}>{t("eventTraceResultCode")}: <TraceCodeText code={entry.result.resultCode} /></Typography.Paragraph>}
                 {entry.result?.known && Object.keys(entry.result.skippedByReason ?? {}).length > 0 && <Space wrap size={[4, 2]} style={{ marginBlock: 4 }}>

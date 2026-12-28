@@ -1,4 +1,4 @@
-# Lumira 模块化架构
+# Acetal 模块化架构
 
 ## 结论
 
@@ -129,16 +129,16 @@ db/migration/B52__platform_initialization.sql
 
 ```text
 backend/
-  lumira-kernel/
-  lumira-identity/
-  lumira-platform/
-  lumira-communication/
-  lumira-audit/
-  lumira-optional/
-  lumira-app/
+  acetal-kernel/
+  acetal-identity/
+  acetal-platform/
+  acetal-communication/
+  acetal-audit/
+  acetal-optional/
+  acetal-app/
 ```
 
-`lumira-app` 只负责 Spring Boot 启动和模块装配。拆分前必须先做到“删除一个模块的依赖，编译就失败且错误位置清晰”；否则 Maven 多模块只是把一个大模块搬成多个目录，反而增加构建复杂度。
+`acetal-app` 只负责 Spring Boot 启动和模块装配。拆分前必须先做到“删除一个模块的依赖，编译就失败且错误位置清晰”；否则 Maven 多模块只是把一个大模块搬成多个目录，反而增加构建复杂度。
 
 ## 模块完成标准
 
@@ -172,7 +172,7 @@ backend/
 ## 可执行的插件源码边界
 
 `scripts/plugin_boundaries.py` 从正式插件及 `plugins/sdk/examples/*/plugin.json`
-发现源目录，不假设 Java 包都在 `com.lumira.platform` 下。每个插件保留自己的
+发现源目录，不假设 Java 包都在 `com.acetal.platform` 下。每个插件保留自己的
 命名空间和实现；宿主公共入口限定为 `common`、`modules`、明确的模块 `api`
 契约以及共享 `content.RichText`。跨插件实现不能直接导入，应使用 SDK SPI。
 使用身份、字典或通知模块的公共 API 仍须在清单声明对应依赖。

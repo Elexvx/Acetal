@@ -180,6 +180,7 @@ export interface AuthenticationSettings {
    * Provider readiness, independent of the global enabled-method policy.
    */
   availableMethods: PrimaryMethod[];
+  installedMethods?: PrimaryMethod[];
   affectedAccountCount: number;
 }
 
@@ -196,6 +197,7 @@ export interface CaptchaSettingsData {
   enabled: boolean;
   provider: "LOCAL";
   type: "IMAGE_TEXT" | "SLIDER";
+  accessibleAlternativeEnabled?: boolean;
   actions: Record<CaptchaAction, CaptchaMode>;
 }
 

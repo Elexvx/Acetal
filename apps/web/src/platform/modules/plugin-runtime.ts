@@ -9,12 +9,12 @@ import type { PluginSdkModules } from './plugin-sdk';
 import { accountAvatarKey } from '../api/account-avatar-contract';
 import { registerPluginPages } from './page-store';
 import type { FrontendModule } from './types';
-export type PluginView = { id:string; name:string; version:string; digest:string; installed:boolean; enabled:boolean; explicitInstall:boolean; status:'UNINSTALLED'|'RUNNING'|'STOPPED'|'FAILED'; lifecycleChangesAllowed:boolean; lifecycleBlockReason?:string|null; manifest:{ routes: readonly {id:string}[]; files:Record<string,string> } };
+export type PluginView = { id:string; name:string; version:string; digest:string; installed:boolean; enabled:boolean; explicitInstall:boolean; status:'UNINSTALLED'|'RUNNING'|'STOPPED'|'FAILED'; lifecycleChangesAllowed:boolean; lifecycleBlockReason?:string|null; manifest:{ description?:string|null; routes: readonly {id:string}[]; files:Record<string,string> } };
 declare global {
   interface Window {
-    __lumiraPluginSdk?: PluginSdkModules;
-    __lumiraRegisterPlugin?: (id: string, bundle: Record<string, FrontendModule>) => void;
-    LumiraPluginBundle?: unknown;
+    __acetalPluginSdk?: PluginSdkModules;
+    __acetalRegisterPlugin?: (id: string, bundle: Record<string, FrontendModule>) => void;
+    AcetalPluginBundle?: unknown;
   }
 }
 let runtimeObservers=0;
@@ -23,6 +23,12 @@ let currentNotify:(()=>void)|null=null;
 let sdkPromise:Promise<PluginSdkModules>|null=null;
 const pending=new Map<string,{version:string;digest:string;revision:string|null|undefined;script:HTMLScriptElement;resolve:(module:FrontendModule)=>void;reject:(error:Error)=>void}>();
 const loaded=new Map<string,{digest:string;revision:string|null|undefined;remove:()=>void;script:HTMLScriptElement;styles:HTMLLinkElement[]}>();
+const failed=new Map<string,string>();
+export function isPluginRoutePending(plugins:PluginView[]|undefined,isCatalogPending:boolean,routeId:string):boolean{
+ if(!routeId)return false;
+ if(isCatalogPending)return true;
+ return Boolean(plugins?.some(plugin=>plugin.manifest.routes.some(route=>route.id===routeId)&&!loaded.has(plugin.id)&&failed.get(plugin.id)!==plugin.digest));
+}
 function ensurePluginSdk():Promise<PluginSdkModules>{
  if(!sdkPromise)sdkPromise=import('./plugin-sdk').then(mod=>mod.pluginSdkModules,error=>{sdkPromise=null;throw error;});
  return sdkPromise;
@@ -37,7 +43,7 @@ function scheduleLoadedFlush(client:ReturnType<typeof useQueryClient>,fallbackNo
   void client.invalidateQueries({queryKey:['plugins']});
   void client.invalidateQueries({queryKey:['navigation-runtime']});
   void client.invalidateQueries({queryKey:accountAvatarKey});
-  window.dispatchEvent(new Event('lumira:localization-changed'));
+  window.dispatchEvent(new Event('acetal:localization-changed'));
   currentNotify?.();
  });
 }
@@ -47,10 +53,10 @@ function isFixedPluginGraph(plugins:PluginView[]|undefined):boolean{
 function assetUrl(digest:string,file:string){const url=new URL(`/api/platform/modules/plugins/assets/${digest}/${file}`,window.location.origin);const revision=getAuthorizationContext()?.revision;if(!revision)throw new Error('authorizationContextUnavailable');url.searchParams.set('authorizationContextRevision',revision);return url.toString();}
 function loadPlugin(plugin:PluginView):Promise<FrontendModule>{
  const w=window;
- w.__lumiraRegisterPlugin=(id,bundle)=>{const waiter=pending.get(id);if(!waiter||document.currentScript!==waiter.script){w.LumiraPluginBundle=undefined;return;}
+ w.__acetalRegisterPlugin=(id,bundle)=>{const waiter=pending.get(id);if(!waiter||document.currentScript!==waiter.script){w.AcetalPluginBundle=undefined;return;}
   const module=Object.values(bundle).find(m=>m?.id===id);
   if(!module||module.version!==waiter.version){pending.delete(id);waiter.reject(new Error('pluginFrontendIncompatible'));}else waiter.resolve(module);
-  w.LumiraPluginBundle=undefined;
+  w.AcetalPluginBundle=undefined;
  };
  return new Promise((resolve,reject)=>{const script=document.createElement('script');const revision=getAuthorizationContext()?.revision;pending.set(plugin.id,{version:plugin.version,digest:plugin.digest,revision,script,resolve,reject});
   script.onload=()=>{if(pending.get(plugin.id)?.script===script)fail(new Error('pluginFrontendMissing'));};
@@ -60,8 +66,8 @@ function loadPlugin(plugin:PluginView):Promise<FrontendModule>{
   const styles=Object.keys(plugin.manifest.files).filter(p=>p.startsWith('frontend/')&&p.endsWith('.css')).map(p=>{const link=document.createElement('link');link.rel='stylesheet';link.href=assetUrl(plugin.digest,p.slice('frontend/'.length));document.head.appendChild(link);return link;});
   const timer=setTimeout(()=>fail(new Error('pluginFrontendLoadFailed')),15000);
   const fail=(error:Error)=>{clearTimeout(timer);if(pending.get(plugin.id)?.script===script)pending.delete(plugin.id);script.remove();styles.forEach(s=>s.remove());reject(error);};
-  const waiter=pending.get(plugin.id)!;waiter.reject=fail;waiter.resolve=module=>{if(pending.get(plugin.id)!==waiter||getAuthorizationContext()?.revision!==revision){fail(new Error('pluginFrontendCancelled'));return;}clearTimeout(timer);pending.delete(plugin.id);try{if(module.routes.length!==plugin.manifest.routes.length||module.routes.some(r=>!plugin.manifest.routes.some(expected=>expected.id===r.id)))throw new Error('pluginFrontendIncompatible');loaded.set(plugin.id,{digest:plugin.digest,revision,remove:registerPluginPages(module),script,styles});resolve(module);}catch(error){script.remove();styles.forEach(s=>s.remove());reject(error);}};
-  void ensurePluginSdk().then(sdk=>{if(pending.get(plugin.id)?.script!==script)return;w.__lumiraPluginSdk=sdk;script.src=assetUrl(plugin.digest,'plugin.js');document.head.appendChild(script);},()=>fail(new Error('pluginFrontendLoadFailed')));
+  const waiter=pending.get(plugin.id)!;waiter.reject=fail;waiter.resolve=module=>{if(pending.get(plugin.id)!==waiter||getAuthorizationContext()?.revision!==revision){fail(new Error('pluginFrontendCancelled'));return;}clearTimeout(timer);pending.delete(plugin.id);try{if(module.routes.length!==plugin.manifest.routes.length||module.routes.some(r=>!plugin.manifest.routes.some(expected=>expected.id===r.id)))throw new Error('pluginFrontendIncompatible');failed.delete(plugin.id);loaded.set(plugin.id,{digest:plugin.digest,revision,remove:registerPluginPages(module),script,styles});resolve(module);}catch(error){script.remove();styles.forEach(s=>s.remove());reject(error);}};
+  void ensurePluginSdk().then(sdk=>{if(pending.get(plugin.id)?.script!==script)return;w.__acetalPluginSdk=sdk;script.src=assetUrl(plugin.digest,'plugin.js');document.head.appendChild(script);},()=>fail(new Error('pluginFrontendLoadFailed')));
  });
 }
 export function usePluginRuntime(){
@@ -71,12 +77,13 @@ export function usePluginRuntime(){
   const notify=()=>{if(!cancelled)render(n=>n+1);};
   currentNotify=notify;
   const active=query.data?new Map(query.data.map(p=>[p.id,p])):undefined;
+  for(const [id,digest] of failed)if(!active||active.get(id)?.digest!==digest)failed.delete(id);
   for(const [id,item] of pending)if(item.revision!==authorizationRevision||active&&active.get(id)?.digest!==item.digest)item.reject(new Error('pluginFrontendCancelled'));
-  for(const [id,item] of loaded)if(item.revision!==authorizationRevision||active&&active.get(id)?.digest!==item.digest){item.remove();item.script.remove();item.styles.forEach(s=>s.remove());loaded.delete(id);client.removeQueries({predicate:q=>q.queryKey.some(k=>typeof k==='string'&&(k.startsWith(id)||id==='sensitive-words'&&k.startsWith('sensitive')||id==='localization'&&k.includes('localization')))});render(n=>n+1);void client.invalidateQueries({queryKey:['modules']});void client.invalidateQueries({queryKey:['plugins']});void client.invalidateQueries({queryKey:['session']});void client.invalidateQueries({queryKey:['navigation-runtime']});void client.invalidateQueries({queryKey:accountAvatarKey});window.dispatchEvent(new Event('lumira:localization-changed'));}
-  for(const plugin of query.data??[])if(!loaded.has(plugin.id)&&!pending.has(plugin.id))void loadPlugin(plugin).then(()=>{scheduleLoadedFlush(client,notify);}).catch(error=>{console.error('Plugin frontend failed',plugin.id,error);});
+  for(const [id,item] of loaded)if(item.revision!==authorizationRevision||active&&active.get(id)?.digest!==item.digest){item.remove();item.script.remove();item.styles.forEach(s=>s.remove());loaded.delete(id);client.removeQueries({predicate:q=>q.queryKey.some(k=>typeof k==='string'&&(k.startsWith(id)||id==='sensitive-words'&&k.startsWith('sensitive')||id==='localization'&&k.includes('localization')))});render(n=>n+1);void client.invalidateQueries({queryKey:['modules']});void client.invalidateQueries({queryKey:['plugins']});void client.invalidateQueries({queryKey:['session']});void client.invalidateQueries({queryKey:['navigation-runtime']});void client.invalidateQueries({queryKey:accountAvatarKey});window.dispatchEvent(new Event('acetal:localization-changed'));}
+  for(const plugin of query.data??[])if(!loaded.has(plugin.id)&&!pending.has(plugin.id))void loadPlugin(plugin).then(()=>{scheduleLoadedFlush(client,notify);}).catch(error=>{if(error instanceof Error&&error.message!=='pluginFrontendCancelled')failed.set(plugin.id,plugin.digest);notify();console.error('Plugin frontend failed',plugin.id,error);});
   return ()=>{cancelled=true;if(currentNotify===notify)currentNotify=null;};
  },[query.data,query.dataUpdatedAt,client,authorizationRevision]);
- useEffect(()=>{const refresh=()=>{void query.refetch();void client.invalidateQueries({queryKey:['modules']});void client.invalidateQueries({queryKey:['plugins']});void client.invalidateQueries({queryKey:['session']});void client.invalidateQueries({queryKey:['navigation-runtime']});window.dispatchEvent(new Event('lumira:localization-changed'));};window.addEventListener('lumira:modules-changed',refresh);return()=>window.removeEventListener('lumira:modules-changed',refresh);},[client,query.refetch]);
- useEffect(()=>{runtimeObservers++;return()=>{runtimeObservers--;if(runtimeObservers===0){for(const item of pending.values())item.reject(new Error('pluginFrontendCancelled'));for(const item of loaded.values()){item.remove();item.script.remove();item.styles.forEach(s=>s.remove());}loaded.clear();}};},[]);
+ useEffect(()=>{const refresh=()=>{void query.refetch();void client.invalidateQueries({queryKey:['modules']});void client.invalidateQueries({queryKey:['plugins']});void client.invalidateQueries({queryKey:['session']});void client.invalidateQueries({queryKey:['navigation-runtime']});window.dispatchEvent(new Event('acetal:localization-changed'));};window.addEventListener('acetal:modules-changed',refresh);return()=>window.removeEventListener('acetal:modules-changed',refresh);},[client,query.refetch]);
+ useEffect(()=>{runtimeObservers++;return()=>{runtimeObservers--;if(runtimeObservers===0){for(const item of pending.values())item.reject(new Error('pluginFrontendCancelled'));for(const item of loaded.values()){item.remove();item.script.remove();item.styles.forEach(s=>s.remove());}loaded.clear();failed.clear();}};},[]);
  return query;
 }

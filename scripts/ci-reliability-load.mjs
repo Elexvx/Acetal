@@ -17,10 +17,10 @@ export async function verifyReliabilityLoad({ admin, member, page, memberPage, u
   assert.equal(process.env.GITHUB_ACTIONS,'true');
   assert.match(process.env.GITHUB_RUN_ID ?? '',/^\d+$/);
   assert.match(process.env.GITHUB_RUN_ATTEMPT ?? '',/^\d+$/);
-  assert.equal(process.env.LUMIRA_BROWSER_CI_MODE,'immutable');
-  const project=`lumira-browser-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}-immutable`;
+  assert.equal(process.env.ACETAL_BROWSER_CI_MODE,'immutable');
+  const project=`acetal-browser-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}-immutable`;
   const work=resolve('.runtime/browser-ci/immutable');
-  const configPath=resolve(process.env.LUMIRA_BROWSER_CI_CONFIG ?? '');
+  const configPath=resolve(process.env.ACETAL_BROWSER_CI_CONFIG ?? '');
   assert.equal(configPath,resolve(work,'private.json'));
   assert.equal(lstatSync(configPath).isSymbolicLink(),false);
   assert.equal(lstatSync(configPath).mode & 0o077,0);
@@ -57,7 +57,7 @@ export async function verifyReliabilityLoad({ admin, member, page, memberPage, u
   assert.equal(memberMe.userId,userId);assert.notEqual(adminMe.userId,memberMe.userId);
   assert.ok(adminMe.authorizationContext?.revision && memberMe.authorizationContext?.revision);
   const sameGrants=(actual,expected)=>JSON.stringify([...(actual.authorities??[])].sort())===JSON.stringify([...(expected.authorities??[])].sort())&&JSON.stringify([...(actual.globalAuthorities??[])].sort())===JSON.stringify([...(expected.globalAuthorities??[])].sort());
-  const headers=who=>({'X-Lumira-Authorization-Context-Revision':who.authorizationContext.revision});
+  const headers=who=>({'X-Acetal-Authorization-Context-Revision':who.authorizationContext.revision});
   const cases=[
     {name:'admin-user-detail',ctx:admin,path:`/api/platform/users/${userId}`,status:200,who:adminMe,validate:b=>b.id===userId&&b.username===username&&b.displayName===expectedDisplayName},
     {name:'admin-self',ctx:admin,path:'/api/auth/me',status:200,who:adminMe,validate:b=>b.userId===adminMe.userId&&b.username==='admin'&&sameGrants(b,adminMe)},
@@ -163,7 +163,7 @@ export async function verifyReliabilityLoad({ admin, member, page, memberPage, u
       assert.ok(stats.every(s=>Number(s.PIDs)<512),'Stop at excessive per-container process count');
       let database=null;
       if(!activeFault) {
-        const value=(await run(['exec','-T','database','psql','-U','lumira_bootstrap','-d','lumira_next','-Atc',"SELECT count(*) FILTER (WHERE backend_type='client backend')::text||'/'||current_setting('max_connections')||'/'||count(*)::text FROM pg_stat_activity"])).trim();
+        const value=(await run(['exec','-T','database','psql','-U','acetal_bootstrap','-d','acetal','-Atc',"SELECT count(*) FILTER (WHERE backend_type='client backend')::text||'/'||current_setting('max_connections')||'/'||count(*)::text FROM pg_stat_activity"])).trim();
         const [connections,maximum,totalBackends]=value.split('/').map(Number);
         assert.ok(Number.isFinite(connections)&&connections<maximum*0.8,'Stop before 80% database connection occupancy');
         database={connections,maximum,totalBackends};

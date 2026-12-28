@@ -116,8 +116,8 @@ test("a forbidden refetch leaves no previously cached rows to render", async () 
 
 test("authorization refresh preserves shared public configuration while clearing protected data", async () => {
   const client = createClient();
-  const branding = { websiteName: "Lumira", websiteFaviconUrl: "/favicon.ico" };
-  const watermark = { enabled: true, text: "Lumira" };
+  const branding = { websiteName: "Acetal", websiteFaviconUrl: "/favicon.ico" };
+  const watermark = { enabled: true, text: "Acetal" };
   const locales = ["zh-CN", "en"];
   const authMethods = { capabilities: { password: true } };
   const passwordPolicy = { passwordRules: { minLength: 12 } };

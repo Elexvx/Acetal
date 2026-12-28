@@ -31,7 +31,7 @@ type AuthorizationContext = {
 
 ## 请求、事务与资源
 
-所有已认证业务 API 请求携带 `X-Lumira-Authorization-Context-Revision`，缺失/过时返回 409 `authorizationContextChanged`；BLOCKED 返回 403 `rolePreviewBlocked`。`/auth/me`、CSRF、预览状态/控制与退出登录是受控例外。每次切换后的旧请求只能刷新状态并由用户重新操作，不能自动重试旧写入。
+所有已认证业务 API 请求携带 `X-Acetal-Authorization-Context-Revision`，缺失/过时返回 409 `authorizationContextChanged`；BLOCKED 返回 403 `rolePreviewBlocked`。`/auth/me`、CSRF、预览状态/控制与退出登录是受控例外。每次切换后的旧请求只能刷新状态并由用户重新操作，不能自动重试旧写入。
 
 状态存在共享数据库，以真实会话绑定，不能只存 JVM Map/HTTP session 的可能过期快照。模式切换与业务写使用兼容的每会话数据库锁或 CAS；检查必须在实际事务/副作用边界生效。不同用户不使用一个全局排他锁；供应商网络调用不持有数据库长锁。排队中的旧修订写请求，在进入写边界时必须被拒绝。
 

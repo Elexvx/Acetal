@@ -2,8 +2,8 @@
 
 当前提供内部 SecretStore、运行时 SecretKeys 和类型化 SMTP 配置接口。SMTP 配置页面已接入 `/dashboard/smtp`；实际发送由持久队列与 MailDeliveryWorker 执行，供应商受理与最终送达分别判断。
 
-- `LUMIRA_SECRET_KEYS` 格式：`primary=<标准 Base64 编码的 32 字节随机密钥>,previous=<另一把密钥>`。最多 16 把；编号使用字母、数字、下划线或连字符。不要使用口令代替随机密钥。
-- `LUMIRA_SECRET_ACTIVE_KEY` 指定新写入使用的编号，默认 `primary`。读取可使用密文中引用的保留密钥。
+- `ACETAL_SECRET_KEYS` 格式：`primary=<标准 Base64 编码的 32 字节随机密钥>,previous=<另一把密钥>`。最多 16 把；编号使用字母、数字、下划线或连字符。不要使用口令代替随机密钥。
+- `ACETAL_SECRET_ACTIVE_KEY` 指定新写入使用的编号，默认 `primary`。读取可使用密文中引用的保留密钥。
 - 未设置密钥环时，其余平台能力仍可启动；加密或读取已有密文返回不可用。非空但格式错误的配置拒绝启动。不会自动生成临时替代密钥。
 - 密钥通过部署环境的秘密配置注入，不能写入数据库、前端、普通配置历史或日志。应独立保护并备份密钥；只备份数据库不足以恢复凭据。更换 active 与移除旧钥是两种独立操作：除密文重新加密外，还需盘点无 key-id 的 HMAC、在途挑战、幂等回执及限流窗口。保留旧钥不保证所有按当前 active 比对的路径无感切换；当前尚无全库自动重加密或无感退钥流程。
 
@@ -11,7 +11,7 @@ SecretStore 仅由类型明确的内部服务调用，不作为通用 HTTP 接�
 
 普通配置 DTO 只返回是否已设置和版本，不能返回密文或明文。`reveal` 返回由调用方持有的字节数组，仅供发送服务短时使用，完成后清除数组。清除凭据可在密钥缺失时执行，但需要调用者授权；数据库保留空值和递增版本，阻止旧请求重新写入。
 
-默认 Maven 测试跳过依赖数据库的四项 SecretStoreIntegrationTest。要完整执行，设置 `LUMIRA_TEST_DB_URL`、`LUMIRA_TEST_DB_USER`、`LUMIRA_TEST_DB_PASSWORD` 后运行 Maven verify。测试在指定数据库内创建随机临时 schema，并在结束后删除，不使用平台业务表。CI 已运行该路径；具体证据以对应提交的 backend 门禁为准。
+默认 Maven 测试跳过依赖数据库的四项 SecretStoreIntegrationTest。要完整执行，设置 `ACETAL_TEST_DB_URL`、`ACETAL_TEST_DB_USER`、`ACETAL_TEST_DB_PASSWORD` 后运行 Maven verify。测试在指定数据库内创建随机临时 schema，并在结束后删除，不使用平台业务表。CI 已运行该路径；具体证据以对应提交的 backend 门禁为准。
 
 ## SMTP 配置契约
 

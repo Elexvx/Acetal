@@ -12,14 +12,14 @@
     @api path /api /api/*
     handle @api {
         reverse_proxy server:8090 {
-            header_up X-Lumira-Client-IP {remote_host}
+            header_up X-Acetal-Client-IP {remote_host}
             header_up -Forwarded
             header_up -X-Real-IP
         }
     }
     handle {
         reverse_proxy web:8010 {
-            header_up -X-Lumira-Client-IP
+            header_up -X-Acetal-Client-IP
         }
     }
 }

@@ -15,7 +15,7 @@ def public_types():
             result.add(match[1] + "." + source.stem)
     # 宿主共享基础契约目录允许受控引用，同时排除私有实现类。
     # Allow controlled references to shared host foundation contracts while excluding private implementations.
-    host_base = SDK_ROOT.parent / "backend/src/main/java/com/lumira/platform"
+    host_base = SDK_ROOT.parent / "backend/src/main/java/com/acetal/platform"
     excluded = {
         "SecretKeys",
         "SecretCipher",
@@ -39,9 +39,9 @@ def public_types():
     return result
 
 PUBLIC_MODULES = {
-    "com.lumira.platform.identity.api.": "identity",
-    "com.lumira.platform.dictionaries.api.": "dictionaries",
-    "com.lumira.platform.notifications.api.": "notifications",
+    "com.acetal.platform.identity.api.": "identity",
+    "com.acetal.platform.dictionaries.api.": "dictionaries",
+    "com.acetal.platform.notifications.api.": "notifications",
 }
 
 
@@ -86,7 +86,7 @@ def validate_plugin_sources(root):
             # 注释不算依赖；导入与全限定名引用均算依赖。
             # Comments are not dependencies; fully-qualified references as well as imports are.
             text = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
-            references = re.findall(r"\bcom\.lumira\.[\w.*]+", text)
+            references = re.findall(r"\bcom\.acetal\.[\w.*]+", text)
             for target in references:
                 for prefix, module in PUBLIC_MODULES.items():
                     if target.startswith(prefix) and module != data['id'] and module not in dependencies:
@@ -96,7 +96,7 @@ def validate_plugin_sources(root):
                 )
                 if not is_contract and any(target.startswith(prefix) for prefix in foreign):
                     raise ValueError(f"private cross-plugin dependency {target}: {source.relative_to(root)}")
-                if target.startswith(("com.lumira.platform.", "com.lumira.plugin.sdk.")) and not (
+                if target.startswith(("com.acetal.platform.", "com.acetal.plugin.sdk.")) and not (
                     any(target.startswith(prefix) or target == prefix[:-1] for prefix in own)
                     or is_contract
                 ):
