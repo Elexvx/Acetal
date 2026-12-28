@@ -20,7 +20,7 @@ $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $Line = "================================================================"
-$RepoUrl = if ($env:ACETAL_REPO_URL) { $env:ACETAL_REPO_URL } else { "https://github.com/Elexvx/Acetal.git" }
+$RepoUrl = if ($env:ACETAL_REPO_URL) { $env:ACETAL_REPO_URL } else { "https://github.com/johntao2004/Acetal.git" }
 $RepoBranch = if ($env:ACETAL_BRANCH) { $env:ACETAL_BRANCH } else { "main" }
 $InstallDir = if ($env:ACETAL_INSTALL_DIR) { $env:ACETAL_INSTALL_DIR } else { ".\acetal" }
 $StartTime = Get-Date
