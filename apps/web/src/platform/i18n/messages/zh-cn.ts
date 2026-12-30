@@ -657,7 +657,7 @@ export const messages = {
     invalidWatermark: "请检查水印参数与模板",
     maintenanceActive: "系统维护中，当前账号暂不可登录",
     maintenance: "维护设置",
-    systemUpdate: "基座更新",
+    systemUpdate: "系统更新",
     maintenanceTitle: "维护标题",
     maintenanceMessage: "维护说明",
     maintenanceEndAt: "结束时间（本地时间）",

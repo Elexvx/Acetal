@@ -657,7 +657,7 @@ export const messages = {
     invalidWatermark: "Check watermark parameters and templates",
     maintenanceActive: "Maintenance is active; this account cannot sign in right now",
     maintenance: "Maintenance settings",
-    systemUpdate: "Platform update",
+    systemUpdate: "System update",
     maintenanceTitle: "Maintenance title",
     maintenanceMessage: "Maintenance message",
     maintenanceEndAt: "End time (local time)",
