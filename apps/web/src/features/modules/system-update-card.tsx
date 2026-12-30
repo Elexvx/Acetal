@@ -15,7 +15,8 @@ export type SystemUpdateStatus = {
   mode: "managed-command" | "git-local" | "manual-image";
   gitDirty: boolean;
   latestVersion: string | null;
-  latestSource: "release" | "commit" | null;
+  latestSource: "manifest" | "release" | "commit" | null;
+  latestEndpoint: string | null;
   latestTitle: string | null;
   latestNotes: string | null;
   latestUrl: string | null;
@@ -31,6 +32,9 @@ export type SystemUpdateStatus = {
   jobExitCode: number | null;
   logTail: string[];
   manualCommand: string;
+  proxyConfigured: boolean;
+  manifestConfigured: boolean;
+  gitRemote: string;
 };
 
 function formatTime(iso: string | null, locale: string): string {
@@ -159,6 +163,8 @@ export function SystemUpdateCard({ canUpdate }: { canUpdate: boolean }) {
             </span>
             {statusTag()}
             {status && <Tag>{modeLabel(status.mode)}</Tag>}
+            {status?.proxyConfigured && <Tag>{isZh ? "已启用代理" : "Proxy"}</Tag>}
+            {status?.manifestConfigured && <Tag>{isZh ? "镜像清单" : "Mirror manifest"}</Tag>}
           </div>
           {canUpdate && (
             <Space size="small" wrap>
@@ -242,6 +248,9 @@ export function SystemUpdateCard({ canUpdate }: { canUpdate: boolean }) {
                 type="warning"
                 showIcon
                 title={isZh ? `检查远端更新失败：${status.checkError}` : `Remote update check failed: ${status.checkError}`}
+                description={isZh
+                  ? "国内网络若无法直连 GitHub，可在环境变量配置 ACETAL_UPDATE_MANIFEST_URL（国内镜像 JSON 清单）、ACETAL_UPDATE_API_BASES（逗号分隔镜像 API）、ACETAL_UPDATE_PROXY（HTTP 代理）或 ACETAL_UPDATE_GIT_REMOTES（镜像 Git 远端）。"
+                  : "If GitHub is unreachable, configure ACETAL_UPDATE_MANIFEST_URL, ACETAL_UPDATE_API_BASES, ACETAL_UPDATE_PROXY, or ACETAL_UPDATE_GIT_REMOTES."}
               />
             )}
 
@@ -277,8 +286,8 @@ export function SystemUpdateCard({ canUpdate }: { canUpdate: boolean }) {
                 ? "即将执行服务端配置的受控更新命令。更新完成后请按提示重启服务以加载新版本。"
                 : "The configured server update command will be executed. Restart the service afterward to load the new version.")
             : (isZh
-                ? `将从 origin/${status?.branch ?? "main"} 执行 fast-forward 拉取。完成后请重启后端服务以生效。`
-                : `This runs a fast-forward pull from origin/${status?.branch ?? "main"}. Restart the backend afterward to apply.`)}
+                ? `将从 ${status?.gitRemote ?? "origin"}/${status?.branch ?? "main"} 执行 fast-forward 拉取（失败时自动尝试备用远端）。完成后请重启后端服务以生效。`
+                : `This runs a fast-forward pull from ${status?.gitRemote ?? "origin"}/${status?.branch ?? "main"} with fallback remotes. Restart the backend afterward to apply.`)}
         </Typography.Paragraph>
       </Modal>
 

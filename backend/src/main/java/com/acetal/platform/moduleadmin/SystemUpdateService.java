@@ -1,8 +1,9 @@
 /**
- * 基座平台版本检查与单基座原地更新服务，支持受控更新命令、本地干净 Git 仓库快进拉取以及纯容器镜像手动升级指引， 不新增数据库表，保持 53 项核心权限与模块边界不变。 Base
- * platform update checker and single-base in-place updater supporting managed update commands,
- * clean local Git fast-forward pulls, and manual container-image upgrade guidance without adding
- * database tables or changing core permissions.
+ * 基座平台版本检查与单基座原地更新服务，支持国内网络友好的多源回退（自定义 JSON 清单/镜像 API）、 HTTP/HTTPS 代理、可选 API Token（规避共享出口 IP 限流）、多
+ * Git 远端回退与受控更新命令， 不新增数据库表，保持 53 项核心权限与模块边界不变。 Base platform update checker and single-base
+ * in-place updater supporting domestic-network-friendly multi-source fallback (custom JSON
+ * manifest/mirror APIs), HTTP/HTTPS proxy, optional API token, multi-remote Git fallback, and
+ * managed update commands without adding database tables or changing core permissions.
  */
 package com.acetal.platform.moduleadmin;
 
@@ -12,6 +13,8 @@ import jakarta.annotation.PreDestroy;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.net.InetSocketAddress;
+import java.net.ProxySelector;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -24,7 +27,9 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -34,13 +39,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-/** 单基座平台更新状态查询、远端版本检测与受控异步更新执行器。 Single-base platform update checker and guarded async runner. */
+/** 单基座平台更新状态查询、多源远端检测与受控异步更新执行器。 Single-base platform update checker and guarded async runner. */
 @Service
 public class SystemUpdateService {
     private static final int MAX_LOG_LINES = 120;
     private static final int MAX_NOTES_LENGTH = 1200;
     private static final int COMMAND_TIMEOUT_SECONDS = 300;
     private static final int GIT_PROBE_TIMEOUT_SECONDS = 10;
+    private static final Duration HTTP_CONNECT_TIMEOUT = Duration.ofSeconds(6);
+    private static final Duration HTTP_REQUEST_TIMEOUT = Duration.ofSeconds(10);
 
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
@@ -49,13 +56,19 @@ public class SystemUpdateService {
     private final String configuredCommand;
     private final String configuredWorkDir;
     private final String configuredVersion;
-    private final String apiBase;
+    private final String configuredManualCommand;
+    private final String manifestUrl;
+    private final List<String> apiBases;
+    private final String proxyUrl;
+    private final String apiToken;
+    private final List<String> gitRemotes;
     private final ExecutorService executor;
     private final AtomicBoolean running = new AtomicBoolean(false);
     private final Object lock = new Object();
 
     private String latestVersion;
     private String latestSource;
+    private String latestEndpoint;
     private String latestTitle;
     private String latestNotes;
     private String latestUrl;
@@ -82,19 +95,31 @@ public class SystemUpdateService {
             @Value("${acetal.platform.version:${ACETAL_PLATFORM_VERSION:}}")
                     String configuredVersion,
             @Value("${acetal.update.api-base:${ACETAL_UPDATE_API_BASE:https://api.github.com}}")
-                    String apiBase) {
+                    String apiBase,
+            @Value("${acetal.update.api-bases:${ACETAL_UPDATE_API_BASES:}}") String apiBasesRaw,
+            @Value("${acetal.update.manifest-url:${ACETAL_UPDATE_MANIFEST_URL:}}")
+                    String manifestUrl,
+            @Value("${acetal.update.proxy:${ACETAL_UPDATE_PROXY:}}") String configuredProxy,
+            @Value("${acetal.update.token:${ACETAL_UPDATE_TOKEN:}}") String apiToken,
+            @Value("${acetal.update.git-remote:${ACETAL_UPDATE_GIT_REMOTE:origin}}")
+                    String gitRemote,
+            @Value("${acetal.update.git-remotes:${ACETAL_UPDATE_GIT_REMOTES:}}")
+                    String gitRemotesRaw,
+            @Value("${acetal.update.manual-command:${ACETAL_UPDATE_MANUAL_COMMAND:}}")
+                    String configuredManualCommand) {
         this.objectMapper = objectMapper;
         this.repository = normalizeRepo(repository);
         this.branch = isBlank(branch) ? "main" : branch.trim();
-        this.configuredCommand = configuredCommand == null ? "" : configuredCommand.trim();
-        this.configuredWorkDir = configuredWorkDir == null ? "" : configuredWorkDir.trim();
-        this.configuredVersion = configuredVersion == null ? "" : configuredVersion.trim();
-        this.apiBase = stripTrailingSlash(isBlank(apiBase) ? "https://api.github.com" : apiBase);
-        this.httpClient =
-                HttpClient.newBuilder()
-                        .connectTimeout(Duration.ofSeconds(8))
-                        .followRedirects(HttpClient.Redirect.NORMAL)
-                        .build();
+        this.configuredCommand = trimToEmpty(configuredCommand);
+        this.configuredWorkDir = trimToEmpty(configuredWorkDir);
+        this.configuredVersion = trimToEmpty(configuredVersion);
+        this.configuredManualCommand = trimToEmpty(configuredManualCommand);
+        this.manifestUrl = trimToEmpty(manifestUrl);
+        this.apiBases = resolveApiBases(apiBasesRaw, apiBase);
+        this.proxyUrl = resolveProxyUrl(configuredProxy);
+        this.apiToken = trimToEmpty(apiToken);
+        this.gitRemotes = resolveGitRemotes(gitRemotesRaw, gitRemote);
+        this.httpClient = buildHttpClient(this.proxyUrl);
         this.executor =
                 Executors.newSingleThreadExecutor(
                         runnable -> {
@@ -104,16 +129,14 @@ public class SystemUpdateService {
                         });
     }
 
-    /**
-     * 返回当前基座版本、远端检测结果与后台更新任务快照。 Returns the current version, remote check result, and job snapshot.
-     */
+    /** 返回当前基座版本、远端检测结果、网络策略摘要与后台更新任务快照。 Returns version, check, network, and job snapshot. */
     public Status status() {
         return buildStatus();
     }
 
     /**
-     * 主动查询 GitHub Release（无 Release 时回退至目标分支最新提交）。 Checks GitHub Releases with main-branch commit
-     * fallback.
+     * 按优先级检测自定义国内清单、镜像 API 与 GitHub Release（无 Release 时回退分支提交）。 Checks manifest, mirror APIs, and
+     * GitHub.
      */
     public Status check() {
         Path repoRoot = resolveRepoRoot();
@@ -122,10 +145,11 @@ public class SystemUpdateService {
         String checkedAt = Instant.now().toString();
 
         try {
-            RemoteInfo remote = fetchLatestReleaseOrCommit();
+            RemoteInfo remote = fetchWithFallback();
             synchronized (lock) {
                 this.latestVersion = remote.version();
                 this.latestSource = remote.source();
+                this.latestEndpoint = remote.endpoint();
                 this.latestTitle = remote.title();
                 this.latestNotes = remote.notes();
                 this.latestUrl = remote.url();
@@ -143,10 +167,7 @@ public class SystemUpdateService {
         return buildStatus();
     }
 
-    /**
-     * 启动受控异步基座更新任务；镜像模式返回冲突提示并由前端展示手动命令。 Starts a guarded async update job or rejects manual-image
-     * mode.
-     */
+    /** 启动受控异步基座更新任务；支持多 Git 远端回退与可选代理。 Starts a guarded async update job with remote fallback. */
     public Status apply(String actor, boolean confirmDirty) {
         Path repoRoot = resolveRepoRoot();
         String mode = detectMode(repoRoot);
@@ -167,11 +188,18 @@ public class SystemUpdateService {
             this.jobMessage =
                     "managed-command".equals(mode)
                             ? "Executing configured update command"
-                            : "Pulling fast-forward update from origin/" + branch;
+                            : "Pulling fast-forward update for branch " + branch;
             this.jobActor = actor;
             this.jobExitCode = null;
             this.logTail.clear();
-            appendLog("[info] mode=" + mode + " repo=" + repository + " branch=" + branch);
+            appendLog(
+                    "[info] mode="
+                            + mode
+                            + " repo="
+                            + repository
+                            + " branch="
+                            + branch
+                            + (proxyUrl.isEmpty() ? "" : " proxy=configured"));
         }
 
         executor.submit(() -> executeUpdate(mode, repoRoot));
@@ -187,16 +215,7 @@ public class SystemUpdateService {
                         repoRoot != null ? repoRoot : Path.of(System.getProperty("user.dir"));
                 exitCode = runCommand(List.of("/bin/sh", "-c", configuredCommand), workDir);
             } else {
-                appendLog("[info] git fetch --tags origin " + branch);
-                exitCode =
-                        runCommand(List.of("git", "fetch", "--tags", "origin", branch), repoRoot);
-                if (exitCode == 0) {
-                    appendLog("[info] git pull --ff-only origin " + branch);
-                    exitCode =
-                            runCommand(
-                                    List.of("git", "pull", "--ff-only", "origin", branch),
-                                    repoRoot);
-                }
+                exitCode = executeGitFallbackPull(repoRoot);
             }
             if (exitCode == 0) {
                 finalMessage =
@@ -221,11 +240,58 @@ public class SystemUpdateService {
         }
     }
 
+    private int executeGitFallbackPull(Path repoRoot) throws IOException, InterruptedException {
+        int lastExitCode = -1;
+        for (String remote : gitRemotes) {
+            List<String> fetchCmd = buildGitCommand("fetch", "--tags", remote, branch);
+            appendLog("[info] git fetch --tags " + remote + " " + branch);
+            int fetchExit = runCommand(fetchCmd, repoRoot);
+            if (fetchExit != 0) {
+                appendLog(
+                        "[warn] fetch failed on remote '" + remote + "' (code " + fetchExit + ")");
+                lastExitCode = fetchExit;
+                continue;
+            }
+            List<String> pullCmd = buildGitCommand("pull", "--ff-only", remote, branch);
+            appendLog("[info] git pull --ff-only " + remote + " " + branch);
+            int pullExit = runCommand(pullCmd, repoRoot);
+            if (pullExit == 0) {
+                return 0;
+            }
+            appendLog("[warn] pull failed on remote '" + remote + "' (code " + pullExit + ")");
+            lastExitCode = pullExit;
+        }
+        return lastExitCode;
+    }
+
+    private List<String> buildGitCommand(String... args) {
+        List<String> command = new ArrayList<>();
+        command.add("git");
+        command.add("-c");
+        command.add("http.lowSpeedLimit=1024");
+        command.add("-c");
+        command.add("http.lowSpeedTime=20");
+        if (!proxyUrl.isEmpty()) {
+            command.add("-c");
+            command.add("http.proxy=" + proxyUrl);
+            command.add("-c");
+            command.add("https.proxy=" + proxyUrl);
+        }
+        command.addAll(List.of(args));
+        return command;
+    }
+
     private int runCommand(List<String> command, Path workDir)
             throws IOException, InterruptedException {
         ProcessBuilder builder = new ProcessBuilder(command);
         if (workDir != null && Files.isDirectory(workDir)) {
             builder.directory(workDir.toFile());
+        }
+        if (!proxyUrl.isEmpty()) {
+            builder.environment().putIfAbsent("HTTP_PROXY", proxyUrl);
+            builder.environment().putIfAbsent("HTTPS_PROXY", proxyUrl);
+            builder.environment().putIfAbsent("http_proxy", proxyUrl);
+            builder.environment().putIfAbsent("https_proxy", proxyUrl);
         }
         builder.redirectErrorStream(true);
         Process process = builder.start();
@@ -246,15 +312,58 @@ public class SystemUpdateService {
         return process.exitValue();
     }
 
-    private RemoteInfo fetchLatestReleaseOrCommit() throws IOException, InterruptedException {
-        HttpRequest releaseReq =
-                HttpRequest.newBuilder()
-                        .uri(URI.create(apiBase + "/repos/" + repository + "/releases/latest"))
-                        .timeout(Duration.ofSeconds(12))
-                        .header("Accept", "application/vnd.github+json")
-                        .header("User-Agent", "Acetal-System-Updater")
-                        .GET()
-                        .build();
+    private RemoteInfo fetchWithFallback() throws IOException {
+        List<String> errors = new ArrayList<>();
+
+        if (!manifestUrl.isEmpty()) {
+            try {
+                return fetchManifest(manifestUrl);
+            } catch (Exception ex) {
+                errors.add("manifest: " + sanitizeMessage(ex.getMessage(), "request failed"));
+            }
+        }
+
+        for (String base : apiBases) {
+            try {
+                return fetchLatestReleaseOrCommit(base);
+            } catch (Exception ex) {
+                errors.add(base + ": " + sanitizeMessage(ex.getMessage(), "request failed"));
+            }
+        }
+
+        throw new IOException(
+                errors.isEmpty() ? "No update endpoints configured" : String.join(" | ", errors));
+    }
+
+    private RemoteInfo fetchManifest(String url) throws IOException, InterruptedException {
+        HttpRequest req = newGetRequest(url, "application/json", false);
+        HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() != 200) {
+            throw new IOException("HTTP " + res.statusCode());
+        }
+        JsonNode root = objectMapper.readTree(res.body());
+        String version = firstText(root, "version", "tag_name", "latestVersion");
+        if (isBlank(version)) {
+            throw new IOException("Manifest missing version field");
+        }
+        String title = firstText(root, "title", "name");
+        String notes = truncate(firstText(root, "notes", "body", "changelog"), MAX_NOTES_LENGTH);
+        String htmlUrl = firstText(root, "url", "html_url", "downloadUrl");
+        String published = firstText(root, "publishedAt", "published_at", "date");
+        return new RemoteInfo(
+                version,
+                "manifest",
+                url,
+                isBlank(title) ? version : title,
+                notes,
+                htmlUrl,
+                published);
+    }
+
+    private RemoteInfo fetchLatestReleaseOrCommit(String apiBase)
+            throws IOException, InterruptedException {
+        String releaseUrl = apiBase + "/repos/" + repository + "/releases/latest";
+        HttpRequest releaseReq = newGetRequest(releaseUrl, "application/vnd.github+json", true);
         HttpResponse<String> releaseRes =
                 httpClient.send(releaseReq, HttpResponse.BodyHandlers.ofString());
         if (releaseRes.statusCode() == 200) {
@@ -267,27 +376,22 @@ public class SystemUpdateService {
             return new RemoteInfo(
                     tag == null ? "unknown" : tag,
                     "release",
+                    apiBase,
                     isBlank(name) ? tag : name,
                     body,
                     htmlUrl,
                     published);
         }
         if (releaseRes.statusCode() != 404) {
-            throw new IOException("GitHub API returned HTTP " + releaseRes.statusCode());
+            throw new IOException("HTTP " + releaseRes.statusCode());
         }
 
-        HttpRequest commitReq =
-                HttpRequest.newBuilder()
-                        .uri(URI.create(apiBase + "/repos/" + repository + "/commits/" + branch))
-                        .timeout(Duration.ofSeconds(12))
-                        .header("Accept", "application/vnd.github+json")
-                        .header("User-Agent", "Acetal-System-Updater")
-                        .GET()
-                        .build();
+        String commitUrl = apiBase + "/repos/" + repository + "/commits/" + branch;
+        HttpRequest commitReq = newGetRequest(commitUrl, "application/vnd.github+json", true);
         HttpResponse<String> commitRes =
                 httpClient.send(commitReq, HttpResponse.BodyHandlers.ofString());
         if (commitRes.statusCode() != 200) {
-            throw new IOException("GitHub API returned HTTP " + commitRes.statusCode());
+            throw new IOException("HTTP " + commitRes.statusCode());
         }
         JsonNode root = objectMapper.readTree(commitRes.body());
         String sha = textOrNull(root, "sha");
@@ -306,10 +410,25 @@ public class SystemUpdateService {
         return new RemoteInfo(
                 shortSha == null ? "unknown" : shortSha,
                 "commit",
+                apiBase,
                 shortSha == null ? branch : branch + " @ " + shortSha,
                 truncate(message, MAX_NOTES_LENGTH),
                 textOrNull(root, "html_url"),
                 date);
+    }
+
+    private HttpRequest newGetRequest(String url, String accept, boolean includeAuth) {
+        HttpRequest.Builder builder =
+                HttpRequest.newBuilder()
+                        .uri(URI.create(url))
+                        .timeout(HTTP_REQUEST_TIMEOUT)
+                        .header("Accept", accept)
+                        .header("User-Agent", "Acetal-System-Updater")
+                        .GET();
+        if (includeAuth && !apiToken.isEmpty()) {
+            builder.header("Authorization", "Bearer " + apiToken);
+        }
+        return builder.build();
     }
 
     private Status buildStatus() {
@@ -319,13 +438,20 @@ public class SystemUpdateService {
         String currentBranch = readGitBranch(repoRoot);
         String currentVersion = resolveCurrentVersion(currentCommit);
         boolean gitDirty = "git-local".equals(mode) && isGitDirty(repoRoot);
+        String primaryRemote = gitRemotes.getFirst();
         String manualCommand =
-                "git-local".equals(mode)
-                        ? "git fetch --tags origin "
-                                + branch
-                                + " && git pull --ff-only origin "
-                                + branch
-                        : "docker compose pull && docker compose up -d";
+                !configuredManualCommand.isEmpty()
+                        ? configuredManualCommand
+                        : "git-local".equals(mode)
+                                ? "git fetch --tags "
+                                        + primaryRemote
+                                        + " "
+                                        + branch
+                                        + " && git pull --ff-only "
+                                        + primaryRemote
+                                        + " "
+                                        + branch
+                                : "docker compose pull && docker compose up -d";
 
         synchronized (lock) {
             return new Status(
@@ -338,6 +464,7 @@ public class SystemUpdateService {
                     gitDirty,
                     latestVersion,
                     latestSource,
+                    latestEndpoint,
                     latestTitle,
                     latestNotes,
                     latestUrl,
@@ -352,7 +479,10 @@ public class SystemUpdateService {
                     jobActor,
                     jobExitCode,
                     new ArrayList<>(logTail),
-                    manualCommand);
+                    manualCommand,
+                    !proxyUrl.isEmpty(),
+                    !manifestUrl.isEmpty(),
+                    primaryRemote);
         }
     }
 
@@ -471,6 +601,73 @@ public class SystemUpdateService {
         executor.shutdownNow();
     }
 
+    private static HttpClient buildHttpClient(String proxyUrl) {
+        HttpClient.Builder builder =
+                HttpClient.newBuilder()
+                        .connectTimeout(HTTP_CONNECT_TIMEOUT)
+                        .followRedirects(HttpClient.Redirect.NORMAL);
+        if (!proxyUrl.isEmpty()) {
+            try {
+                URI uri = URI.create(proxyUrl);
+                if (uri.getHost() != null && uri.getPort() > 0) {
+                    builder.proxy(
+                            ProxySelector.of(new InetSocketAddress(uri.getHost(), uri.getPort())));
+                }
+            } catch (Exception ignored) {
+                // Invalid proxy URI falls back to direct connection rather than blocking startup.
+            }
+        }
+        return builder.build();
+    }
+
+    private static List<String> resolveApiBases(String apiBasesRaw, String apiBaseFallback) {
+        Set<String> resolved = new LinkedHashSet<>();
+        if (!isBlank(apiBasesRaw)) {
+            for (String item : apiBasesRaw.split(",")) {
+                if (!isBlank(item)) {
+                    resolved.add(stripTrailingSlash(item));
+                }
+            }
+        }
+        String fallback =
+                isBlank(apiBaseFallback)
+                        ? "https://api.github.com"
+                        : stripTrailingSlash(apiBaseFallback);
+        resolved.add(fallback);
+        return List.copyOf(resolved);
+    }
+
+    private static List<String> resolveGitRemotes(String remotesRaw, String singleRemote) {
+        Set<String> resolved = new LinkedHashSet<>();
+        if (!isBlank(remotesRaw)) {
+            for (String item : remotesRaw.split(",")) {
+                if (!isBlank(item)) {
+                    resolved.add(item.trim());
+                }
+            }
+        }
+        if (!isBlank(singleRemote)) {
+            resolved.add(singleRemote.trim());
+        }
+        if (resolved.isEmpty()) {
+            resolved.add("origin");
+        }
+        return List.copyOf(resolved);
+    }
+
+    private static String resolveProxyUrl(String configuredProxy) {
+        if (!isBlank(configuredProxy)) {
+            return configuredProxy.trim();
+        }
+        for (String env : List.of("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy")) {
+            String value = System.getenv(env);
+            if (!isBlank(value)) {
+                return value.trim();
+            }
+        }
+        return "";
+    }
+
     private static String normalizeRepo(String raw) {
         String trimmed = raw == null ? "" : raw.trim();
         return trimmed.isEmpty() ? "Elexvx/Acetal" : stripTrailingSlash(trimmed);
@@ -488,6 +685,20 @@ public class SystemUpdateService {
             result = result.substring(0, result.length() - 1);
         }
         return result;
+    }
+
+    private static String trimToEmpty(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private static String firstText(JsonNode node, String... fields) {
+        for (String field : fields) {
+            String value = textOrNull(node, field);
+            if (value != null) {
+                return value;
+            }
+        }
+        return null;
     }
 
     private static String textOrNull(JsonNode node, String field) {
@@ -512,6 +723,7 @@ public class SystemUpdateService {
     private record RemoteInfo(
             String version,
             String source,
+            String endpoint,
             String title,
             String notes,
             String url,
@@ -531,6 +743,7 @@ public class SystemUpdateService {
             boolean gitDirty,
             String latestVersion,
             String latestSource,
+            String latestEndpoint,
             String latestTitle,
             String latestNotes,
             String latestUrl,
@@ -545,5 +758,8 @@ public class SystemUpdateService {
             String jobActor,
             Integer jobExitCode,
             List<String> logTail,
-            String manualCommand) {}
+            String manualCommand,
+            boolean proxyConfigured,
+            boolean manifestConfigured,
+            String gitRemote) {}
 }
