@@ -9,7 +9,7 @@
 <dependency><groupId>com.acetal</groupId><artifactId>payment-sdk</artifactId><version>0.1.0-alpha.1</version></dependency>
 <dependency><groupId>com.acetal</groupId><artifactId>storage-sdk</artifactId><version>0.1.0-alpha.1</version></dependency>
 
-  <dependency><groupId>org.pf4j</groupId><artifactId>pf4j</artifactId><version>3.16.0</version></dependency>
+  <dependency><groupId>org.pf4j</groupId><artifactId>pf4j</artifactId><version>3.16.1</version></dependency>
   <dependency><groupId>com.googlecode.owasp-java-html-sanitizer</groupId><artifactId>owasp-java-html-sanitizer</artifactId><version>20260313.1</version></dependency>
   <dependency><groupId>org.apache.poi</groupId><artifactId>poi-ooxml</artifactId><version>5.5.1</version></dependency>
   <dependency><groupId>org.apache.poi</groupId><artifactId>poi-scratchpad</artifactId><version>5.5.1</version></dependency>
