@@ -187,6 +187,19 @@ final class PlatformHttpPermissionPolicy {
                 PlatformOperation.MODULE_UNINSTALL,
                 "/api/platform/modules/plugins/*/uninstall-plan",
                 "/api/platform/modules/plugins/*/uninstall");
+        page(
+                routes,
+                HttpMethod.GET,
+                PlatformPageId.MODULES,
+                false,
+                "/api/platform/modules/system-update/status");
+        action(
+                routes,
+                HttpMethod.POST,
+                PlatformPageId.MODULES,
+                PlatformOperation.MODULE_UPDATE,
+                "/api/platform/modules/system-update/check",
+                "/api/platform/modules/system-update/apply");
 
         // 2. 审计日志 / AUDIT
         page(routes, HttpMethod.GET, PlatformPageId.AUDIT, true, "/api/platform/audit");
