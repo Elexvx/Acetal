@@ -60,6 +60,7 @@ public class SystemUpdateService {
     private final String manifestUrl;
     private final List<String> apiBases;
     private final String proxyUrl;
+    private final boolean effectiveProxyConfigured;
     private final String apiToken;
     private final List<String> gitRemotes;
     private final ExecutorService executor;
@@ -119,7 +120,9 @@ public class SystemUpdateService {
         this.proxyUrl = resolveProxyUrl(configuredProxy);
         this.apiToken = trimToEmpty(apiToken);
         this.gitRemotes = resolveGitRemotes(gitRemotesRaw, gitRemote);
-        this.httpClient = buildHttpClient(this.proxyUrl);
+        ProxyClientResult proxyClient = buildHttpClientWithStatus(this.proxyUrl);
+        this.httpClient = proxyClient.client();
+        this.effectiveProxyConfigured = proxyClient.proxyApplied();
         this.executor =
                 Executors.newSingleThreadExecutor(
                         runnable -> {
@@ -168,7 +171,10 @@ public class SystemUpdateService {
         return buildStatus();
     }
 
-    /** 启动受控异步基座更新任务；支持多 Git 远端回退与可选代理。 Starts a guarded async update job with remote fallback. */
+    /**
+     * 启动受控异步系统更新任务；支持多 Git 远端回退与可选代理。 Starts a guarded async system update job with remote
+     * fallback.
+     */
     public Status apply(String actor, boolean confirmDirty) {
         Path repoRoot = resolveRepoRoot();
         String mode = detectMode(repoRoot);
@@ -220,7 +226,7 @@ public class SystemUpdateService {
             }
             if (exitCode == 0) {
                 finalMessage =
-                        "Update completed. Restart the backend/service to load the new base version.";
+                        "Update completed. Restart the backend/service to load the new system version.";
                 synchronized (lock) {
                     this.updateAvailable = false;
                 }
@@ -296,20 +302,34 @@ public class SystemUpdateService {
         }
         builder.redirectErrorStream(true);
         Process process = builder.start();
-        try (BufferedReader reader =
-                new BufferedReader(
-                        new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                appendLog(line);
-            }
-        }
+        Thread readerThread =
+                new Thread(
+                        () -> {
+                            try (BufferedReader reader =
+                                    new BufferedReader(
+                                            new InputStreamReader(
+                                                    process.getInputStream(),
+                                                    StandardCharsets.UTF_8))) {
+                                String line;
+                                while ((line = reader.readLine()) != null) {
+                                    appendLog(line);
+                                }
+                            } catch (IOException ignored) {
+                                // Stream closes naturally when process exits or is destroyed.
+                            }
+                        },
+                        "acetal-update-log-reader");
+        readerThread.setDaemon(true);
+        readerThread.start();
         boolean finished = process.waitFor(COMMAND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         if (!finished) {
+            process.descendants().forEach(ProcessHandle::destroyForcibly);
             process.destroyForcibly();
+            readerThread.join(1000);
             appendLog("[error] Command timed out after " + COMMAND_TIMEOUT_SECONDS + "s");
             return 124;
         }
+        readerThread.join(2000);
         return process.exitValue();
     }
 
@@ -404,8 +424,10 @@ public class SystemUpdateService {
 
     private RemoteInfo fetchLatestReleaseOrCommit(String apiBase)
             throws IOException, InterruptedException {
+        boolean sendToken = isGitHubApiHost(apiBase);
         String releaseUrl = apiBase + "/repos/" + repository + "/releases/latest";
-        HttpRequest releaseReq = newGetRequest(releaseUrl, "application/vnd.github+json", true);
+        HttpRequest releaseReq =
+                newGetRequest(releaseUrl, "application/vnd.github+json", sendToken);
         HttpResponse<String> releaseRes =
                 httpClient.send(releaseReq, HttpResponse.BodyHandlers.ofString());
         if (releaseRes.statusCode() == 200) {
@@ -429,7 +451,7 @@ public class SystemUpdateService {
         }
 
         String commitUrl = apiBase + "/repos/" + repository + "/commits/" + branch;
-        HttpRequest commitReq = newGetRequest(commitUrl, "application/vnd.github+json", true);
+        HttpRequest commitReq = newGetRequest(commitUrl, "application/vnd.github+json", sendToken);
         HttpResponse<String> commitRes =
                 httpClient.send(commitReq, HttpResponse.BodyHandlers.ofString());
         if (commitRes.statusCode() != 200) {
@@ -522,7 +544,7 @@ public class SystemUpdateService {
                     jobExitCode,
                     new ArrayList<>(logTail),
                     manualCommand,
-                    !proxyUrl.isEmpty(),
+                    effectiveProxyConfigured,
                     !manifestUrl.isEmpty(),
                     primaryRemote);
         }
@@ -596,21 +618,35 @@ public class SystemUpdateService {
             }
             builder.redirectErrorStream(false);
             Process process = builder.start();
-            String output =
-                    new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8)
-                            .trim();
+            StringBuilder buffer = new StringBuilder();
+            Thread readerThread =
+                    new Thread(
+                            () -> {
+                                try {
+                                    byte[] bytes = process.getInputStream().readAllBytes();
+                                    buffer.append(new String(bytes, StandardCharsets.UTF_8));
+                                } catch (IOException ignored) {
+                                    // Stream closes when process exits or is destroyed.
+                                }
+                            },
+                            "acetal-update-probe-reader");
+            readerThread.setDaemon(true);
+            readerThread.start();
             boolean finished = process.waitFor(GIT_PROBE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             if (!finished) {
+                process.descendants().forEach(ProcessHandle::destroyForcibly);
                 process.destroyForcibly();
+                readerThread.join(500);
                 return null;
             }
-            return process.exitValue() == 0 ? output : null;
+            readerThread.join(1000);
+            return process.exitValue() == 0 ? buffer.toString().trim() : null;
         } catch (Exception ex) {
             return null;
         }
     }
 
-    private boolean isUpdateAvailable(
+    boolean isUpdateAvailable(
             Path repoRoot, String currentVersion, String currentCommit, RemoteInfo remote) {
         if (remote == null || isBlank(remote.version()) || "unknown".equals(remote.version())) {
             return false;
@@ -629,7 +665,62 @@ public class SystemUpdateService {
         if (isBlank(currentNorm) || "dev".equalsIgnoreCase(currentNorm)) {
             return true;
         }
+        Integer semverCmp = compareSemver(currentNorm, latestNorm);
+        if (semverCmp != null) {
+            return semverCmp < 0;
+        }
         return !currentNorm.equalsIgnoreCase(latestNorm);
+    }
+
+    static Integer compareSemver(String currentRaw, String latestRaw) {
+        if (isBlank(currentRaw) || isBlank(latestRaw)) {
+            return null;
+        }
+        String[] currentSplit = currentRaw.trim().split("-", 2);
+        String[] latestSplit = latestRaw.trim().split("-", 2);
+        int[] currentNums = parseNumericVersion(currentSplit[0]);
+        int[] latestNums = parseNumericVersion(latestSplit[0]);
+        if (currentNums == null || latestNums == null) {
+            return null;
+        }
+        int maxLen = Math.max(currentNums.length, latestNums.length);
+        for (int i = 0; i < maxLen; i++) {
+            int c = i < currentNums.length ? currentNums[i] : 0;
+            int l = i < latestNums.length ? latestNums[i] : 0;
+            if (c != l) {
+                return Integer.compare(c, l);
+            }
+        }
+        boolean currentPre = currentSplit.length > 1 && !currentSplit[1].isBlank();
+        boolean latestPre = latestSplit.length > 1 && !latestSplit[1].isBlank();
+        if (currentPre == latestPre) {
+            return 0;
+        }
+        return currentPre ? -1 : 1;
+    }
+
+    private static int[] parseNumericVersion(String core) {
+        if (isBlank(core)) {
+            return null;
+        }
+        String[] parts = core.split("\\.");
+        int[] result = new int[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            if (parts[i].isEmpty()) {
+                return null;
+            }
+            for (int j = 0; j < parts[i].length(); j++) {
+                if (!Character.isDigit(parts[i].charAt(j))) {
+                    return null;
+                }
+            }
+            try {
+                result[i] = Integer.parseInt(parts[i]);
+            } catch (NumberFormatException ex) {
+                return null;
+            }
+        }
+        return result;
     }
 
     private boolean isCommitAncestorOfHead(Path repoRoot, String commitSha) {
@@ -641,11 +732,12 @@ public class SystemUpdateService {
     }
 
     private void appendLog(String line) {
+        String safe = redactSecrets(line, apiToken, proxyUrl);
         synchronized (lock) {
             if (logTail.size() >= MAX_LOG_LINES) {
                 logTail.removeFirst();
             }
-            logTail.addLast(truncate(line, 500));
+            logTail.addLast(truncate(safe, 500));
         }
     }
 
@@ -654,24 +746,59 @@ public class SystemUpdateService {
         executor.shutdownNow();
     }
 
-    private static HttpClient buildHttpClient(String proxyUrl) {
+    static ProxyClientResult buildHttpClientWithStatus(String proxyUrl) {
         HttpClient.Builder builder =
                 HttpClient.newBuilder()
                         .connectTimeout(HTTP_CONNECT_TIMEOUT)
                         .followRedirects(HttpClient.Redirect.NORMAL);
-        if (!proxyUrl.isEmpty()) {
+        boolean proxyApplied = false;
+        if (!isBlank(proxyUrl)) {
             try {
-                URI uri = URI.create(proxyUrl);
-                if (uri.getHost() != null && uri.getPort() > 0) {
-                    builder.proxy(
-                            ProxySelector.of(new InetSocketAddress(uri.getHost(), uri.getPort())));
+                URI uri = URI.create(proxyUrl.trim());
+                String host = uri.getHost();
+                if (host != null && !host.isBlank()) {
+                    int port = uri.getPort();
+                    if (port <= 0) {
+                        port = "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
+                    }
+                    builder.proxy(ProxySelector.of(new InetSocketAddress(host, port)));
+                    proxyApplied = true;
                 }
             } catch (Exception ignored) {
                 // Invalid proxy URI falls back to direct connection rather than blocking startup.
             }
         }
-        return builder.build();
+        return new ProxyClientResult(builder.build(), proxyApplied);
     }
+
+    static boolean isGitHubApiHost(String apiBase) {
+        if (isBlank(apiBase)) {
+            return false;
+        }
+        try {
+            URI uri = URI.create(apiBase.trim());
+            return "api.github.com".equalsIgnoreCase(uri.getHost());
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    static String redactSecrets(String raw, String token, String proxy) {
+        if (raw == null) {
+            return null;
+        }
+        String sanitized = raw;
+        if (!isBlank(token)) {
+            sanitized = sanitized.replace(token, "***");
+        }
+        if (!isBlank(proxy)) {
+            String maskedProxy = proxy.replaceAll("(://)[^/@\s]+@", "$1***@");
+            sanitized = sanitized.replace(proxy, maskedProxy);
+        }
+        return sanitized.replaceAll("(https?://)[^/@\s]+@", "$1***@");
+    }
+
+    record ProxyClientResult(HttpClient client, boolean proxyApplied) {}
 
     private static List<String> resolveApiBases(String apiBasesRaw, String apiBaseFallback) {
         Set<String> resolved = new LinkedHashSet<>();
@@ -754,9 +881,11 @@ public class SystemUpdateService {
         return null;
     }
 
-    private static String textOrNull(JsonNode node, String field) {
+    static String textOrNull(JsonNode node, String field) {
         if (node == null || node.isMissingNode() || !node.hasNonNull(field)) return null;
-        String value = node.get(field).asText();
+        JsonNode child = node.get(field);
+        if (child == null || !child.isValueNode()) return null;
+        String value = child.asString();
         return isBlank(value) ? null : value;
     }
 
@@ -765,15 +894,17 @@ public class SystemUpdateService {
         return value.length() <= maxLength ? value : value.substring(0, maxLength) + "...";
     }
 
-    private static String sanitizeMessage(String raw, String fallback) {
-        return isBlank(raw) ? fallback : truncate(raw.trim(), 300);
+    private String sanitizeMessage(String raw, String fallback) {
+        return isBlank(raw)
+                ? fallback
+                : truncate(redactSecrets(raw.trim(), apiToken, proxyUrl), 300);
     }
 
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
     }
 
-    private record RemoteInfo(
+    record RemoteInfo(
             String version,
             String source,
             String endpoint,
@@ -785,7 +916,7 @@ public class SystemUpdateService {
     /** 更新请求体。 Optional request payload for applying an update. */
     public record ApplyRequest(Boolean confirmDirty) {}
 
-    /** 暴露给管理控制台的基座更新状态视图。 Base platform update status payload exposed to the admin console. */
+    /** 暴露给管理控制台的系统更新状态视图。 System update status payload exposed to the admin console. */
     public record Status(
             String repository,
             String branch,

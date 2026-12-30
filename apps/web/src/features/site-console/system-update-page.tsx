@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ProCard } from "@ant-design/pro-components";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, App, Button, Modal, Space, Spin, Tag, Typography } from "antd";
+import { Alert, App, Button, Checkbox, Modal, Space, Spin, Tag, Typography } from "antd";
 import { PlatformForm as Form } from "@/platform/components/platform-form";
 import { QueryFailure } from "@/platform/components/query-failure";
 import { api, mutate, ApiError } from "@/platform/api/client";
@@ -45,20 +45,30 @@ function formatTime(iso: string | null, locale: string): string {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString(locale.startsWith("zh") ? "zh-CN" : "en-US", {
+  return date.toLocaleString(locale, {
     hour12: false,
   });
+}
+
+function isSafeExternalUrl(raw: string | null): raw is string {
+  if (!raw) return false;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
 }
 
 export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
   const { locale, t } = usePreferences();
   const { message } = App.useApp();
   const client = useQueryClient();
-  const isZh = locale.startsWith("zh");
 
   const [checking, setChecking] = useState(false);
   const [applying, setApplying] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmDirtyChecked, setConfirmDirtyChecked] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
 
   const query = useQuery({
@@ -70,23 +80,24 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
 
   const status = query.data;
   const isRunning = status?.jobState === "running";
+  const isDirtyGit = status?.mode === "git-local" && status.gitDirty;
 
   const modeLabel = (mode: SystemUpdateStatus["mode"]) => {
-    if (mode === "managed-command") return isZh ? "受控命令" : "Managed command";
-    if (mode === "git-local") return isZh ? "本地 Git" : "Local Git";
-    return isZh ? "镜像手动升级" : "Manual image";
+    if (mode === "managed-command") return t("systemUpdateModeManaged");
+    if (mode === "git-local") return t("systemUpdateModeGitLocal");
+    return t("systemUpdateModeManualImage");
   };
 
   const statusTag = () => {
     if (!status) return null;
-    if (status.jobState === "running") return <Tag color="processing">{isZh ? "更新中" : "Updating"}</Tag>;
-    if (status.jobState === "succeeded") return <Tag color="success">{isZh ? "更新成功" : "Updated"}</Tag>;
-    if (status.jobState === "failed") return <Tag color="error">{isZh ? "更新失败" : "Update failed"}</Tag>;
-    if (status.checkError) return <Tag color="warning">{isZh ? "检查失败" : "Check failed"}</Tag>;
-    if (!status.lastCheckedAt) return <Tag>{isZh ? "未检查" : "Not checked"}</Tag>;
+    if (status.jobState === "running") return <Tag color="processing">{t("systemUpdateStateRunning")}</Tag>;
+    if (status.jobState === "succeeded") return <Tag color="success">{t("systemUpdateStateSucceeded")}</Tag>;
+    if (status.jobState === "failed") return <Tag color="error">{t("systemUpdateStateFailed")}</Tag>;
+    if (status.checkError) return <Tag color="warning">{t("systemUpdateStateCheckFailed")}</Tag>;
+    if (!status.lastCheckedAt) return <Tag>{t("systemUpdateStateNotChecked")}</Tag>;
     return status.updateAvailable
-      ? <Tag color="orange">{isZh ? "有可用更新" : "Update available"}</Tag>
-      : <Tag color="success">{isZh ? "已是最新" : "Up to date"}</Tag>;
+      ? <Tag color="orange">{t("systemUpdateStateAvailable")}</Tag>
+      : <Tag color="success">{t("systemUpdateStateUpToDate")}</Tag>;
   };
 
   const handleCheck = async () => {
@@ -96,15 +107,15 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
       const updated = await mutate<SystemUpdateStatus>("/platform/modules/system-update/check", "POST");
       client.setQueryData(["system-update-status"], updated);
       if (updated.checkError) {
-        void message.warning(isZh ? `检查更新失败：${updated.checkError}` : `Update check failed: ${updated.checkError}`);
+        void message.warning(t("systemUpdateCheckFailedDetail", { detail: updated.checkError }));
       } else if (updated.updateAvailable) {
-        void message.info(isZh ? `发现新版本：${updated.latestVersion ?? ""}` : `Update available: ${updated.latestVersion ?? ""}`);
+        void message.info(t("systemUpdateFoundNew", { version: updated.latestVersion ?? "" }));
       } else {
-        void message.success(isZh ? "当前系统已是最新版本" : "System is up to date");
+        void message.success(t("systemUpdateUpToDateToast"));
       }
     } catch (err) {
       const detail = err instanceof ApiError ? err.message : undefined;
-      void message.error(isZh ? `无法检查更新${detail ? `：${detail}` : ""}` : `Failed to check updates${detail ? `: ${detail}` : ""}`);
+      void message.error(detail ? t("systemUpdateCheckFailedRequest", { detail }) : t("systemUpdateCheckFailedGeneric"));
     } finally {
       setChecking(false);
     }
@@ -125,16 +136,21 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
       );
       client.setQueryData(["system-update-status"], updated);
       setConfirmOpen(false);
-      void message.success(isZh ? "系统更新任务已启动" : "System update started");
+      setConfirmDirtyChecked(false);
+      void message.success(t("systemUpdateStarted"));
     } catch (err) {
       const detail = err instanceof ApiError ? err.message : "";
       if (detail.includes("manualUpdateRequired")) {
         setConfirmOpen(false);
         setManualOpen(true);
       } else if (detail.includes("workingTreeDirty")) {
-        void message.warning(isZh ? "工作区有未提交改动，请先提交或清理后再更新" : "Working tree has uncommitted changes");
+        void message.warning(t("workingTreeDirty"));
+      } else if (detail.includes("systemUpdateRunning")) {
+        void message.warning(t("systemUpdateRunning"));
+      } else if (detail.includes("invalidSystemUpdateRequest")) {
+        void message.error(t("invalidSystemUpdateRequest"));
       } else {
-        void message.error(isZh ? "启动更新失败" : "Failed to start update");
+        void message.error(t("systemUpdateStartFailed"));
       }
     } finally {
       setApplying(false);
@@ -145,9 +161,9 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
     if (!status?.manualCommand || typeof navigator === "undefined" || !navigator.clipboard) return;
     try {
       await navigator.clipboard.writeText(status.manualCommand);
-      void message.success(isZh ? "已复制升级命令" : "Upgrade command copied");
+      void message.success(t("systemUpdateCopied"));
     } catch {
-      void message.warning(isZh ? "复制失败，请手动复制" : "Copy failed, please copy manually");
+      void message.warning(t("systemUpdateCopyFailed"));
     }
   };
 
@@ -165,16 +181,16 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
         {status && (
           <>
             <Form className="settings-form system-update-form" layout="vertical">
-              <Form.Item label={isZh ? "更新状态" : "Status"}>
+              <Form.Item label={t("systemUpdateStatusLabel")}>
                 <div className="system-update-field-value">
                   {statusTag()}
                   <Tag>{modeLabel(status.mode)}</Tag>
-                  {status.proxyConfigured && <Tag>{isZh ? "已启用代理" : "Proxy"}</Tag>}
-                  {status.manifestConfigured && <Tag>{isZh ? "镜像清单" : "Mirror manifest"}</Tag>}
+                  {status.proxyConfigured && <Tag>{t("systemUpdateProxyEnabled")}</Tag>}
+                  {status.manifestConfigured && <Tag>{t("systemUpdateMirrorManifest")}</Tag>}
                 </div>
               </Form.Item>
 
-              <Form.Item label={isZh ? "当前版本" : "Current version"}>
+              <Form.Item label={t("systemUpdateCurrentVersion")}>
                 <div className="system-update-field-value">
                   <span>{status.currentVersion}</span>
                   {status.currentBranch && <span className="system-update-muted">({status.currentBranch})</span>}
@@ -182,13 +198,13 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
               </Form.Item>
 
               {status.latestVersion && (
-                <Form.Item label={isZh ? "远端最新版本" : "Latest version"}>
+                <Form.Item label={t("systemUpdateLatestVersion")}>
                   <div className="system-update-field-value">
                     <span>{status.latestVersion}</span>
                     {status.latestSource === "commit" && <span className="system-update-muted">({status.branch})</span>}
-                    {status.latestUrl && (
-                      <a href={status.latestUrl} target="_blank" rel="noreferrer">
-                        {isZh ? "查看变更" : "View changes"}
+                    {isSafeExternalUrl(status.latestUrl) && (
+                      <a href={status.latestUrl} target="_blank" rel="noopener noreferrer">
+                        {t("systemUpdateViewChanges")}
                       </a>
                     )}
                   </div>
@@ -196,7 +212,7 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
               )}
 
               {status.lastCheckedAt && (
-                <Form.Item label={isZh ? "上次检查时间" : "Last checked"}>
+                <Form.Item label={t("systemUpdateLastChecked")}>
                   <div className="system-update-field-value system-update-muted">
                     {formatTime(status.lastCheckedAt, locale)}
                   </div>
@@ -204,11 +220,11 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
               )}
 
               <div className="system-update-alerts">
-                {status.mode === "git-local" && status.gitDirty && (
+                {isDirtyGit && (
                   <Alert
                     type="warning"
                     showIcon
-                    title={isZh ? "本地有未提交改动，已暂停自动拉取。" : "Uncommitted changes detected; auto-pull paused."}
+                    title={t("systemUpdateDirtyWarning")}
                   />
                 )}
 
@@ -217,8 +233,8 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
                     type="warning"
                     showIcon
                     title={status.checkError.includes("HTTP 403")
-                      ? (isZh ? "GitHub API 限流（403），可配置 Token 或镜像源。" : "GitHub API rate-limited (403). Configure a token or mirror.")
-                      : (isZh ? `检查失败：${status.checkError}` : `Check failed: ${status.checkError}`)}
+                      ? t("systemUpdateRateLimited")
+                      : t("systemUpdateCheckFailedDetail", { detail: status.checkError })}
                   />
                 )}
 
@@ -232,8 +248,8 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
               </div>
 
               {status.logTail.length > 0 && (
-                <Form.Item label={isZh ? "更新日志" : "Update log"}>
-                  <pre className="system-update-log" aria-label={isZh ? "更新日志" : "Update log"}>
+                <Form.Item label={t("systemUpdateLogLabel")}>
+                  <pre className="system-update-log" aria-label={t("systemUpdateLogLabel")}>
                     {status.logTail.join("\n")}
                   </pre>
                 </Form.Item>
@@ -248,25 +264,26 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
                   disabled={isRunning}
                   onClick={() => void handleCheck()}
                 >
-                  {isZh ? "检查更新" : "Check Updates"}
+                  {t("systemUpdateCheckAction")}
                 </Button>
                 <Button
                   type={status.updateAvailable ? "primary" : "default"}
                   loading={applying || isRunning}
-                  disabled={isRunning || (status.mode === "git-local" && status.gitDirty)}
+                  disabled={isRunning}
                   onClick={() => {
                     if (status.mode === "manual-image") {
                       setManualOpen(true);
                     } else {
+                      setConfirmDirtyChecked(false);
                       setConfirmOpen(true);
                     }
                   }}
                 >
                   {isRunning
-                    ? (isZh ? "正在更新..." : "Updating...")
+                    ? t("systemUpdateUpdatingAction")
                     : status.mode === "manual-image"
-                      ? (isZh ? "查看升级命令" : "Upgrade Command")
-                      : (isZh ? "立即更新" : "Update Now")}
+                      ? t("systemUpdateManualCommandAction")
+                      : t("systemUpdateApplyAction")}
                 </Button>
               </Space>
             )}
@@ -276,36 +293,45 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
 
       <Modal
         open={confirmOpen}
-        title={isZh ? "确认更新系统" : "Confirm System Update"}
-        okText={isZh ? "确认更新" : "Confirm Update"}
-        cancelText={isZh ? "取消" : "Cancel"}
+        title={t("systemUpdateConfirmTitle")}
+        okText={t("systemUpdateConfirmOk")}
+        cancelText={t("cancel")}
         confirmLoading={applying}
-        onCancel={() => setConfirmOpen(false)}
-        onOk={() => void handleApply(false)}
+        okButtonProps={{ disabled: isDirtyGit && !confirmDirtyChecked }}
+        onCancel={() => {
+          setConfirmOpen(false);
+          setConfirmDirtyChecked(false);
+        }}
+        onOk={() => void handleApply(isDirtyGit && confirmDirtyChecked)}
       >
         <Typography.Paragraph>
           {status?.mode === "managed-command"
-            ? (isZh
-                ? "即将执行服务端配置的受控更新命令。更新完成后请按提示重启服务以加载新版本。"
-                : "The configured server update command will be executed. Restart the service afterward to load the new version.")
-            : (isZh
-                ? `将从 ${status?.gitRemote ?? "origin"}/${status?.branch ?? "main"} 执行 fast-forward 拉取（失败时自动尝试备用远端）。完成后请重启后端服务以生效。`
-                : `This runs a fast-forward pull from ${status?.gitRemote ?? "origin"}/${status?.branch ?? "main"} with fallback remotes. Restart the backend afterward to apply.`)}
+            ? t("systemUpdateConfirmManagedBody")
+            : t("systemUpdateConfirmGitBody", {
+                remote: status?.gitRemote ?? "origin",
+                branch: status?.branch ?? "main",
+              })}
         </Typography.Paragraph>
+        {isDirtyGit && (
+          <Checkbox
+            checked={confirmDirtyChecked}
+            onChange={e => setConfirmDirtyChecked(e.target.checked)}
+          >
+            {t("systemUpdateConfirmDirtyCheckbox")}
+          </Checkbox>
+        )}
       </Modal>
 
       <Modal
         open={manualOpen}
-        title={isZh ? "手动升级系统镜像" : "Manual System Image Upgrade"}
-        okText={isZh ? "复制命令" : "Copy Command"}
-        cancelText={isZh ? "关闭" : "Close"}
+        title={t("systemUpdateManualTitle")}
+        okText={t("systemUpdateCopyCommand")}
+        cancelText={t("close")}
         onCancel={() => setManualOpen(false)}
         onOk={() => void copyCommand()}
       >
         <Typography.Paragraph>
-          {isZh
-            ? "当前实例运行在独立容器或未配置受控更新命令的环境中，请在宿主机执行以下命令完成升级："
-            : "This instance runs without a managed updater command. Run the following command on your host to upgrade:"}
+          {t("systemUpdateManualBody")}
         </Typography.Paragraph>
         <pre className="system-update-log">{status?.manualCommand}</pre>
       </Modal>
