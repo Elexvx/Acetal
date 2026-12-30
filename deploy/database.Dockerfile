@@ -18,9 +18,13 @@ RUN git init . \
 # Preserve PostgreSQL 18.6 entrypoint, signals, directories and privilege drop; do not change data volumes.
 FROM postgres:18.6@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
 COPY --from=gosu-build --chown=0:0 --chmod=0755 /out/gosu /usr/local/bin/gosu
-# 删除发行镜像的默认测试证书，不配置真实 TLS；现场须独立提供有效证书。
-# Remove bundled test certificates, without configuring real TLS; deployment needs separately managed certificates.
-RUN rm -f /etc/ssl/private/ssl-cert-snakeoil.key /etc/ssl/certs/ssl-cert-snakeoil.pem \
+# 保持 PostgreSQL 18.6 版本不变，应用 Debian 13 已发布的系统安全补丁；删除默认测试证书。
+# Keep PostgreSQL 18.6 pinned while applying published Debian 13 OS security updates; remove bundled test certs.
+RUN apt-mark hold 'postgresql-*' 'libpq*' \
+    && apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -f /etc/ssl/private/ssl-cert-snakeoil.key /etc/ssl/certs/ssl-cert-snakeoil.pem \
     && test "$(gosu postgres id -u)" = 999 \
     && test "$(gosu postgres id -g)" = 999 \
     && test "$(stat -c '%a' /usr/local/bin/gosu)" = 755
