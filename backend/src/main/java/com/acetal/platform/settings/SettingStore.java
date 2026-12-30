@@ -262,9 +262,7 @@ public class SettingStore {
                             "platform:file-retention:update");
             case "file-quota" ->
                     guard.requirePluginOperationGlobal(
-                            actor,
-                            "platform:files-all:access",
-                            "platform:files-all:update-quota");
+                            actor, "platform:files-all:access", "platform:files-all:update-quota");
             default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND, "settingNotFound");
         }
     }

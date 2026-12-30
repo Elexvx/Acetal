@@ -238,7 +238,8 @@ public final class OfficeWorkerServer {
                 }
             }
         } catch (IOException ignored) {
-            // /proc/self/mountinfo may be unavailable in restricted or non-Linux environments.
+            // 受限或非 Linux 环境中可能无法读取挂载信息；/proc/self/mountinfo may be unavailable in restricted or
+            // non-Linux environments.
         }
         return null;
     }
@@ -755,11 +756,12 @@ public final class OfficeWorkerServer {
                                 try {
                                     Files.deleteIfExists(path);
                                 } catch (IOException ignored) {
-                                    // Best-effort temp file cleanup during shutdown/error recovery.
+                                    // 停机或错误恢复时尽力清理临时文件；Best-effort temp file cleanup during
+                                    // shutdown/error recovery.
                                 }
                             });
         } catch (IOException ignored) {
-            // Best-effort temp directory walk cleanup.
+            // 尽力遍历清理临时目录；Best-effort temp directory walk cleanup.
         }
     }
 

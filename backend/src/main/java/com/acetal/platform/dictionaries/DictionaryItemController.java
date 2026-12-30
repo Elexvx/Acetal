@@ -53,7 +53,8 @@ public class DictionaryItemController {
     public DictionaryItemResponse create(
             @PathVariable UUID dictionary,
             @com.acetal.platform.common.BoundedBody(
-                            maxBytes = 16384, errorCode = "invalidDictionaryItem")
+                            maxBytes = 16384,
+                            errorCode = "invalidDictionaryItem")
                     @RequestBody
                     DictionaryItemService.Input input,
             Authentication auth) {
@@ -65,7 +66,8 @@ public class DictionaryItemController {
             @PathVariable UUID dictionary,
             @PathVariable UUID id,
             @com.acetal.platform.common.BoundedBody(
-                            maxBytes = 16384, errorCode = "invalidDictionaryItem")
+                            maxBytes = 16384,
+                            errorCode = "invalidDictionaryItem")
                     @RequestBody
                     DictionaryItemService.Input input,
             Authentication auth) {

@@ -44,7 +44,8 @@ public class FilePreviewResourceTicketController {
     @PostMapping
     public FilePreviewResourceTicketService.Ticket issue(
             @com.acetal.platform.common.BoundedBody(
-                            maxBytes = 4096, errorCode = "invalidResourceTicket")
+                            maxBytes = 4096,
+                            errorCode = "invalidResourceTicket")
                     @RequestBody
                     IssueInput input) {
         if (input == null || input.hasUnknownFields())

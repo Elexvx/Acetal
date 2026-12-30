@@ -36,7 +36,8 @@ class ArchitectureTest {
                     Map.entry("communication", Set.of()),
                     Map.entry("content", Set.of()),
                     Map.entry("dictionaries", Set.of("identity")),
-                    // Compatibility bridge uses only shared leased service contracts.
+                    // 兼容桥接层仅使用共享租约服务契约；Compatibility bridge uses only shared leased service
+                    // contracts.
                     Map.entry("directory", Set.of()),
                     Map.entry("events", Set.of()),
                     Map.entry(
@@ -65,7 +66,8 @@ class ArchitectureTest {
     static void importProduction() throws Exception {
         var paths = new java.util.ArrayList<Path>();
         paths.add(Path.of("target/classes"));
-        // Keep extracted contract JARs in the graph instead of hiding missing coverage with empty
+        // 保留已解包的契约 JAR 以便暴露缺失覆盖；Keep extracted contract JARs in the graph instead of hiding missing
+        // coverage with empty
         // rules.
         for (Class<?> contract :
                 java.util.List.of(

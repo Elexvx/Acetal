@@ -566,8 +566,7 @@ class RoutePermissionCoverageTest {
                                     "@(?:org\\.springframework\\.web\\.bind\\.annotation\\.)?RestController\\b")
                             .matcher(text)
                             .find()) continue;
-                    var declaration =
-                            Pattern.compile("\\bpackage\\s+([\\w.]+)\\s*;").matcher(text);
+                    var declaration = Pattern.compile("\\bpackage\\s+([\\w.]+)\\s*;").matcher(text);
                     assertTrue(declaration.find(), "Controller source has no package: " + source);
                     expectedControllers.add(
                             declaration.group(1)

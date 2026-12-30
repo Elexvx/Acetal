@@ -18,17 +18,47 @@ class PluginHttpRuleIndexTest {
         var rules =
                 List.of(
                         new PluginManifest.Rule(
-                                "GET", "/api/platform/users/export/fields", List.of("export"), false, false),
+                                "GET",
+                                "/api/platform/users/export/fields",
+                                List.of("export"),
+                                false,
+                                false),
                         new PluginManifest.Rule(
-                                "POST", "/api/platform/users/export.xlsx", List.of("export"), false, false),
+                                "POST",
+                                "/api/platform/users/export.xlsx",
+                                List.of("export"),
+                                false,
+                                false),
                         new PluginManifest.Rule(
-                                "GET", "/api/platform/users", List.of(), false, false, true, false, false),
+                                "GET",
+                                "/api/platform/users",
+                                List.of(),
+                                false,
+                                false,
+                                true,
+                                false,
+                                false),
                         new PluginManifest.Rule(
-                                "GET", "/api/platform/users/{id}/roles", List.of("read-roles"), false, false),
+                                "GET",
+                                "/api/platform/users/{id}/roles",
+                                List.of("read-roles"),
+                                false,
+                                false),
                         new PluginManifest.Rule(
-                                "GET", "/api/platform/users/{id}", List.of(), false, false, true, false, false),
+                                "GET",
+                                "/api/platform/users/{id}",
+                                List.of(),
+                                false,
+                                false,
+                                true,
+                                false,
+                                false),
                         new PluginManifest.Rule(
-                                "PUT", "/api/platform/users/{id}", List.of("update"), false, false));
+                                "PUT",
+                                "/api/platform/users/{id}",
+                                List.of("update"),
+                                false,
+                                false));
         var index = new PluginHttpRuleIndex(rules);
         var paths = new ArrayList<String>();
         for (var rule : rules) {

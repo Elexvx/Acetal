@@ -165,12 +165,7 @@ class PlatformHttpPermissionPolicyTest {
                         options,
                         Set.of("platform:users:read-roles"),
                         Set.of("platform:users:read-roles")));
-        assertFalse(
-                decide(
-                        "GET",
-                        options,
-                        readGrants,
-                        Set.of()));
+        assertFalse(decide("GET", options, readGrants, Set.of()));
         assertFalse(
                 decide(
                         "GET",

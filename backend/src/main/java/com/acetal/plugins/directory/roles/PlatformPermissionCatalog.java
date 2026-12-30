@@ -236,7 +236,7 @@ final class PlatformPermissionCatalog {
             case "platform:security:authentication-update" ->
                     List.of("platform:security:authentication-access");
             case "platform:security:registration-update",
-                            "platform:security:registration-read-roles" ->
+                    "platform:security:registration-read-roles" ->
                     List.of("platform:security:registration-access");
             case "platform:security:registration-assign-default-role" ->
                     List.of(

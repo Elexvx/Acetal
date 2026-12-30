@@ -381,8 +381,7 @@ public class TemplateUserDataAdapter implements DirectoryTemplateServicePort {
         }
         if (requestedFields.contains("organizations") && includeOrganizations) {
             guard.require(actor, ORGANIZATIONS_ACCESS);
-            for (UUID id : userIds)
-                guard.requireUser(actor, id, ORGANIZATIONS_ACCESS);
+            for (UUID id : userIds) guard.requireUser(actor, id, ORGANIZATIONS_ACCESS);
             var organizationRows =
                     jdbc.sql(
                                     "SELECT uo.user_id,string_agg(o.name,', ' ORDER BY o.name) AS names FROM platform_user_organization uo JOIN platform_organization o ON o.id=uo.organization_id WHERE uo.user_id IN (:ids) AND o.id IN (SELECT organization_id FROM platform_visible_organizations(:actor,:scopePermission)) GROUP BY uo.user_id")

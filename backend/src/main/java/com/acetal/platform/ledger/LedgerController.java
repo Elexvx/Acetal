@@ -39,8 +39,7 @@ public class LedgerController {
 
     @PostMapping
     public ResponseEntity<LedgerService.LedgerEntry> create(
-            @BoundedBody(maxBytes = 4096, errorCode = "invalidLedgerInput")
-                    @RequestBody
+            @BoundedBody(maxBytes = 4096, errorCode = "invalidLedgerInput") @RequestBody
                     LedgerService.CreateLedgerInput input,
             Principal principal) {
         LedgerService.LedgerEntry created = service.create(input, principal.getName());
@@ -51,8 +50,7 @@ public class LedgerController {
     @PutMapping("/{id}")
     public LedgerService.LedgerEntry update(
             @PathVariable UUID id,
-            @BoundedBody(maxBytes = 4096, errorCode = "invalidLedgerInput")
-                    @RequestBody
+            @BoundedBody(maxBytes = 4096, errorCode = "invalidLedgerInput") @RequestBody
                     LedgerService.UpdateLedgerInput input,
             Principal principal) {
         return service.update(id, input, principal.getName());

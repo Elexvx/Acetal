@@ -17,7 +17,8 @@ public final class ActivePermissionCatalog {
     private ActivePermissionCatalog() {}
 
     public static Set<String> current() {
-        var permissions = new LinkedHashSet<>(PlatformInstallAuthority.currentPlatformPermissions());
+        var permissions =
+                new LinkedHashSet<>(PlatformInstallAuthority.currentPlatformPermissions());
         permissions.addAll(PluginPermissions.values());
         return Set.copyOf(permissions);
     }

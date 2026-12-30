@@ -823,8 +823,7 @@ public class RolePreviewContextService implements AuthorizationContextBoundaryPo
     }
 
     /**
-     * 公开只读接口（含浏览器直接加载的品牌图标、Logo、登录背景图）不依赖用户会话权限上下文，
-     * 豁免 X-Acetal-Authorization-Context-Revision 头校验。
+     * 公开只读接口（含浏览器直接加载的品牌图标、Logo、登录背景图）不依赖用户会话权限上下文， 豁免 X-Acetal-Authorization-Context-Revision 头校验。
      */
     static boolean isPublicRead(String path, String method) {
         if (!"GET".equals(method) && !"HEAD".equals(method)) return false;

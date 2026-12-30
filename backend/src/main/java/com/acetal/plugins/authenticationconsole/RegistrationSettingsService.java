@@ -200,8 +200,7 @@ public class RegistrationSettingsService {
     }
 
     private List<Channel> installedChannels() {
-        var availability =
-                methodAvailability == null ? null : methodAvailability.getIfAvailable();
+        var availability = methodAvailability == null ? null : methodAvailability.getIfAvailable();
         if (availability == null) {
             return List.of();
         }

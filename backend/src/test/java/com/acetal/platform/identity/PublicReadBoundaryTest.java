@@ -48,8 +48,7 @@ class PublicReadBoundaryTest {
 
     @Test
     void enforceRequestBoundaryAllowsPublicBrandingAssetWithoutRevisionHeader() {
-        var service =
-                new RolePreviewContextService(mock(JdbcClient.class), mock(AuditPort.class));
+        var service = new RolePreviewContextService(mock(JdbcClient.class), mock(AuditPort.class));
         var context =
                 new RequestAuthorizationContext(
                         "admin",

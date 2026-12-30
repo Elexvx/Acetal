@@ -25,7 +25,9 @@ public class UserController {
     @PostMapping
     @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     public UserSummary create(
-            @com.acetal.platform.common.BoundedBody(maxBytes = 8192, errorCode = "invalidUser") @RequestBody UserService.CreateUser input,
+            @com.acetal.platform.common.BoundedBody(maxBytes = 8192, errorCode = "invalidUser")
+                    @RequestBody
+                    UserService.CreateUser input,
             org.springframework.security.core.Authentication auth) {
         return service.create(input, auth.getName());
     }
@@ -48,7 +50,9 @@ public class UserController {
     @PutMapping("/{id}")
     public UserSummary update(
             @PathVariable java.util.UUID id,
-            @com.acetal.platform.common.BoundedBody(maxBytes = 8192, errorCode = "invalidUser") @RequestBody UserService.UpdateUser input,
+            @com.acetal.platform.common.BoundedBody(maxBytes = 8192, errorCode = "invalidUser")
+                    @RequestBody
+                    UserService.UpdateUser input,
             org.springframework.security.core.Authentication auth) {
         return service.update(id, input, auth.getName());
     }

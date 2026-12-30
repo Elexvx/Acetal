@@ -39,7 +39,8 @@ public class DictionaryController {
     @ResponseStatus(HttpStatus.CREATED)
     public DictionaryResponse create(
             @com.acetal.platform.common.BoundedBody(
-                            maxBytes = 16384, errorCode = "invalidDictionary")
+                            maxBytes = 16384,
+                            errorCode = "invalidDictionary")
                     @RequestBody
                     DictionaryService.Input input,
             Authentication auth) {
@@ -50,7 +51,8 @@ public class DictionaryController {
     public DictionaryResponse update(
             @PathVariable UUID id,
             @com.acetal.platform.common.BoundedBody(
-                            maxBytes = 16384, errorCode = "invalidDictionary")
+                            maxBytes = 16384,
+                            errorCode = "invalidDictionary")
                     @RequestBody
                     DictionaryService.Input input,
             Authentication auth) {

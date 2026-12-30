@@ -1120,7 +1120,8 @@ public class PluginRuntime
                 Statement statement = connection.createStatement()) {
             long deadline = System.nanoTime() + Duration.ofSeconds(120).toNanos();
             try (var lockStatement = connection.prepareStatement("SELECT pg_try_advisory_lock(?)");
-                    var unlockStatement = connection.prepareStatement("SELECT pg_advisory_unlock(?)")) {
+                    var unlockStatement =
+                            connection.prepareStatement("SELECT pg_advisory_unlock(?)")) {
                 lockStatement.setLong(1, CLUSTER_LOCK_KEY);
                 unlockStatement.setLong(1, CLUSTER_LOCK_KEY);
                 while (true) {
@@ -1136,7 +1137,8 @@ public class PluginRuntime
                     return work.call();
                 } finally {
                     try (var ignored = unlockStatement.executeQuery()) {
-                        // Ensure advisory lock release result set is closed cleanly.
+                        // 确保咨询锁释放的结果集正确关闭；Ensure advisory lock release result set is closed
+                        // cleanly.
                     }
                 }
             }
@@ -1945,8 +1947,7 @@ public class PluginRuntime
                                         && CORE_PLUGIN_IDS.stream()
                                                 .anyMatch(
                                                         coreId ->
-                                                                fileName.startsWith(
-                                                                        coreId + "-")));
+                                                                fileName.startsWith(coreId + "-")));
                 if (embeddedCoreDependency) {
                     continue;
                 }
@@ -2749,7 +2750,9 @@ public class PluginRuntime
                                 System.getLogger(getClass().getName())
                                         .log(
                                                 System.Logger.Level.WARNING,
-                                                "Failed to unload newly added plugin " + id + " during rollback",
+                                                "Failed to unload newly added plugin "
+                                                        + id
+                                                        + " during rollback",
                                                 rollbackError);
                             }
                         }
@@ -2760,7 +2763,9 @@ public class PluginRuntime
                                 System.getLogger(getClass().getName())
                                         .log(
                                                 System.Logger.Level.WARNING,
-                                                "Failed to unload enabled plugin " + id + " during rollback",
+                                                "Failed to unload enabled plugin "
+                                                        + id
+                                                        + " during rollback",
                                                 rollbackError);
                             }
                         }
@@ -3225,7 +3230,8 @@ public class PluginRuntime
             context.registerBean(com.acetal.plugin.sdk.PluginResources.class, () -> resources);
             registerDependencyServices(a.manifest(), context);
             // 只执行前向迁移，每个插件使用独立的迁移历史表；须在容器刷新前完成，避免 @Bean 构造期间访问尚未创建的插件表。
-            // Apply only forward migrations, with a distinct table per plugin, before context.refresh().
+            // Apply only forward migrations, with a distinct table per plugin, before
+            // context.refresh().
             progress.accept("migrate " + id);
             Path migrations = a.directory().resolve("migrations");
             if (Files.isDirectory(migrations)) {

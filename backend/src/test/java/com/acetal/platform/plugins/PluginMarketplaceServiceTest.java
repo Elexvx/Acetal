@@ -305,8 +305,7 @@ class PluginMarketplaceServiceTest {
         assertEquals("https", uri.getScheme());
         assertEquals("github.com", uri.getHost());
         assertEquals(
-                "/Elexvx/Acetal/releases/download/plugin-marketplace/catalog.json",
-                uri.getPath());
+                "/Elexvx/Acetal/releases/download/plugin-marketplace/catalog.json", uri.getPath());
 
         String explicit =
                 new java.net.URI("http", null, "127.0.0.1", 8787, "/catalog.json", null, null)

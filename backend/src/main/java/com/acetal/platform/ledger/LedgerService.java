@@ -20,8 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * 演示收支台账服务：所有时间戳（created_at、updated_at、deleted_at）与归属字段（created_by、owner_id）
- * 均由服务端和 PostgreSQL CURRENT_TIMESTAMP 决定，绝不接收客户端时间输入以防止篡改。
+ * 演示收支台账服务：所有时间戳（created_at、updated_at、deleted_at）与归属字段（created_by、owner_id） 均由服务端和 PostgreSQL
+ * CURRENT_TIMESTAMP 决定，绝不接收客户端时间输入以防止篡改。
  */
 @Service
 public class LedgerService {
@@ -32,10 +32,7 @@ public class LedgerService {
     private final AuditPort audit;
 
     public LedgerService(
-            JdbcClient jdbc,
-            AdministrationPort guard,
-            DataScopePort dataScope,
-            AuditPort audit) {
+            JdbcClient jdbc, AdministrationPort guard, DataScopePort dataScope, AuditPort audit) {
         this.jdbc = jdbc;
         this.guard = guard;
         this.dataScope = dataScope;
@@ -54,18 +51,16 @@ public class LedgerService {
             OffsetDateTime updatedAt,
             long version) {}
 
-    public record LedgerSummary(BigDecimal totalIncome, BigDecimal totalExpense, BigDecimal balance) {}
+    public record LedgerSummary(
+            BigDecimal totalIncome, BigDecimal totalExpense, BigDecimal balance) {}
 
     public record LedgerListResponse(
-            List<LedgerEntry> items,
-            long total,
-            int page,
-            int pageSize,
-            LedgerSummary summary) {}
+            List<LedgerEntry> items, long total, int page, int pageSize, LedgerSummary summary) {}
 
     public record CreateLedgerInput(String title, String entryType, BigDecimal amount) {}
 
-    public record UpdateLedgerInput(String title, String entryType, BigDecimal amount, Long version) {}
+    public record UpdateLedgerInput(
+            String title, String entryType, BigDecimal amount, Long version) {}
 
     private UUID resolveActorId(String actor) {
         return jdbc.sql(
@@ -140,8 +135,12 @@ public class LedgerService {
 
         String where =
                 " WHERE e.deleted_at IS NULL"
-                        + (isGlobal ? "" : " AND (e.created_by = :actorId OR e.owner_id = :actorId)")
-                        + (safeSearch.isEmpty() ? "" : " AND strpos(lower(e.title), lower(:search)) > 0")
+                        + (isGlobal
+                                ? ""
+                                : " AND (e.created_by = :actorId OR e.owner_id = :actorId)")
+                        + (safeSearch.isEmpty()
+                                ? ""
+                                : " AND strpos(lower(e.title), lower(:search)) > 0")
                         + (safeType.isEmpty() ? "" : " AND e.entry_type = :entryType");
 
         String listSql =
@@ -184,10 +183,15 @@ public class LedgerService {
 
         params.put("limit", safePageSize);
         params.put("offset", offset);
-        List<LedgerEntry> items = jdbc.sql(listSql).params(params).query(LedgerService::mapRow).list();
+        List<LedgerEntry> items =
+                jdbc.sql(listSql).params(params).query(LedgerService::mapRow).list();
 
         return new LedgerListResponse(
-                items, total, safePage, safePageSize, new LedgerSummary(totalIncome, totalExpense, balance));
+                items,
+                total,
+                safePage,
+                safePageSize,
+                new LedgerSummary(totalIncome, totalExpense, balance));
     }
 
     @Transactional

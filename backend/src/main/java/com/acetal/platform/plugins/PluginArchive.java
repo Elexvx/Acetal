@@ -45,7 +45,8 @@ public final class PluginArchive {
     }
 
     public static byte[] readBounded(Path path) throws IOException {
-        if (Files.size(path) > MAX_BYTES) throw new IllegalArgumentException("pluginPackageTooLarge");
+        if (Files.size(path) > MAX_BYTES)
+            throw new IllegalArgumentException("pluginPackageTooLarge");
         return Files.readAllBytes(path);
     }
 
@@ -139,8 +140,7 @@ public final class PluginArchive {
     public static void verifyStored(Artifact a) throws IOException {
         for (var item : a.manifest().files().entrySet())
             if (!Files.isRegularFile(a.directory().resolve(item.getKey()))
-                    || !digest(a.directory().resolve(item.getKey()))
-                            .equals(item.getValue()))
+                    || !digest(a.directory().resolve(item.getKey())).equals(item.getValue()))
                 throw new IllegalArgumentException("pluginDigestMismatch");
         verifyCode(a);
     }

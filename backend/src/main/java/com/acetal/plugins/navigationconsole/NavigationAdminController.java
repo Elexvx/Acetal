@@ -32,28 +32,48 @@ public class NavigationAdminController {
     @PostMapping("/menus")
     @ResponseStatus(HttpStatus.CREATED)
     public NavigationMenuResponse create(
-            @com.acetal.platform.common.BoundedBody(maxBytes = 8192, errorCode = "invalidNavigation") @RequestBody NavigationMenuService.Input input, Authentication auth) {
+            @com.acetal.platform.common.BoundedBody(
+                            maxBytes = 8192,
+                            errorCode = "invalidNavigation")
+                    @RequestBody
+                    NavigationMenuService.Input input,
+            Authentication auth) {
         return NavigationMenuResponse.from(service.create(input, auth.getName()));
     }
 
     @PutMapping("/menus/{id}")
     public NavigationMenuResponse update(
             @PathVariable UUID id,
-            @com.acetal.platform.common.BoundedBody(maxBytes = 8192, errorCode = "invalidNavigation") @RequestBody NavigationMenuService.Input input,
+            @com.acetal.platform.common.BoundedBody(
+                            maxBytes = 8192,
+                            errorCode = "invalidNavigation")
+                    @RequestBody
+                    NavigationMenuService.Input input,
             Authentication auth) {
         return NavigationMenuResponse.from(service.update(id, input, auth.getName()));
     }
 
     @PatchMapping("/menus/{id}/status")
     public NavigationMenuResponse status(
-            @PathVariable UUID id, @com.acetal.platform.common.BoundedBody(maxBytes = 4096, errorCode = "invalidNavigation") @RequestBody StatusInput input, Authentication auth) {
+            @PathVariable UUID id,
+            @com.acetal.platform.common.BoundedBody(
+                            maxBytes = 4096,
+                            errorCode = "invalidNavigation")
+                    @RequestBody
+                    StatusInput input,
+            Authentication auth) {
         return NavigationMenuResponse.from(
                 service.status(id, input.version(), input.enabled(), auth.getName()));
     }
 
     @PutMapping("/menus/reorder")
     public List<NavigationMenuResponse> reorder(
-            @com.acetal.platform.common.BoundedBody(maxBytes = 65536, errorCode = "invalidNavigation") @RequestBody List<NavigationMenuService.ReorderItem> input, Authentication auth) {
+            @com.acetal.platform.common.BoundedBody(
+                            maxBytes = 65536,
+                            errorCode = "invalidNavigation")
+                    @RequestBody
+                    List<NavigationMenuService.ReorderItem> input,
+            Authentication auth) {
         return service.reorder(input, auth.getName()).stream()
                 .map(NavigationMenuResponse::from)
                 .toList();

@@ -155,7 +155,7 @@ final class PlatformHttpPermissionPolicy {
     private static List<Route> routes() {
         var routes = new ArrayList<Route>();
 
-        // 1. MODULES (built-in plugin runtime & marketplace management)
+        // 1. 模块管理 / MODULES (built-in plugin runtime & marketplace management)
         page(routes, HttpMethod.GET, PlatformPageId.MODULES, false, "/api/platform/modules");
         action(
                 routes,
@@ -188,10 +188,10 @@ final class PlatformHttpPermissionPolicy {
                 "/api/platform/modules/plugins/*/uninstall-plan",
                 "/api/platform/modules/plugins/*/uninstall");
 
-        // 2. AUDIT
+        // 2. 审计日志 / AUDIT
         page(routes, HttpMethod.GET, PlatformPageId.AUDIT, true, "/api/platform/audit");
 
-        // 3. DICTIONARIES
+        // 3. 字典管理 / DICTIONARIES
         page(
                 routes,
                 HttpMethod.GET,
@@ -239,7 +239,7 @@ final class PlatformHttpPermissionPolicy {
                 "/api/platform/dictionaries/*",
                 "/api/platform/dictionaries/*/items/*");
 
-        // 4. NAVIGATION (navigation-console built-in core)
+        // 4. 导航管理 / NAVIGATION (navigation-console built-in core)
         page(
                 routes,
                 HttpMethod.GET,
@@ -273,7 +273,7 @@ final class PlatformHttpPermissionPolicy {
                 PlatformOperation.NAVIGATION_DELETE,
                 "/api/platform/navigation/menus/*");
 
-        // 5. PROFILE_FIELDS (profile-console built-in core)
+        // 5. 资料字段 / PROFILE_FIELDS (profile-console built-in core)
         any(
                 routes,
                 HttpMethod.GET,
@@ -310,7 +310,7 @@ final class PlatformHttpPermissionPolicy {
                 "/api/dictionaries/*/items",
                 "/api/dictionaries/*/items/*");
 
-        // 6. BRANDING (site-console built-in core)
+        // 6. 品牌站点 / BRANDING (site-console built-in core)
         page(
                 routes,
                 HttpMethod.GET,
@@ -403,7 +403,7 @@ final class PlatformHttpPermissionPolicy {
                 PlatformOperation.BRANDING_MAINTENANCE_UPDATE,
                 "/api/platform/settings/maintenance/rollback");
 
-        // 7. SECURITY (authentication-console built-in core)
+        // 7. 安全设置 / SECURITY (authentication-console built-in core)
         page(
                 routes,
                 HttpMethod.GET,
@@ -452,7 +452,7 @@ final class PlatformHttpPermissionPolicy {
                 PlatformOperation.SECURITY_REGISTRATION_UPDATE,
                 "/api/platform/settings/registration");
 
-        // 8. ROLES (directory built-in core)
+        // 8. 角色管理 / ROLES (directory built-in core)
         page(
                 routes,
                 HttpMethod.GET,
@@ -501,7 +501,8 @@ final class PlatformHttpPermissionPolicy {
                 PlatformOperation.ROLE_DELETE,
                 "/api/platform/roles/*");
 
-        // 8b. LEDGER (built-in demo income/expense CRUD; strictly server-timestamped & scoped)
+        // 8b. 账本示例 / LEDGER (built-in demo income/expense CRUD; strictly server-timestamped &
+        // scoped)
         page(routes, HttpMethod.GET, PlatformPageId.LEDGER, true, "/api/platform/ledger");
         action(
                 routes,
@@ -522,7 +523,7 @@ final class PlatformHttpPermissionPolicy {
                 PlatformOperation.LEDGER_DELETE,
                 "/api/platform/ledger/*");
 
-        // 9. USERS & ONLINE SESSIONS (directory built-in core; specific paths precede /*)
+        // 9. 用户与在线会话 / USERS & ONLINE SESSIONS (directory built-in core; specific paths precede /*)
         action(
                 routes,
                 HttpMethod.GET,
