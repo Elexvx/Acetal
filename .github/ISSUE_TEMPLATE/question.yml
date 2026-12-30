@@ -1,0 +1,22 @@
+name: 使用提问 (Question)
+description: 咨询部署、开发、插件集成或架构设计相关问题
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: 你的问题
+      description: 尽量具体地描述你想确认的内容。
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 背景与已尝试步骤
+      description: 你已经查阅过哪些文档或做过哪些排查？
+  - type: input
+    id: related
+    attributes:
+      label: 相关模块 / 文档
+      placeholder: 例如：docs/plugins.md、docker-compose、SSO 集成

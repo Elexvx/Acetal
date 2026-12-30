@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 插件问题与市场 (Elexvx/Acetal-Plugins)
+    url: https://github.com/Elexvx/Acetal-Plugins
+    about: 如果是某个可选插件（如 AI、支付、对象存储、MFA、Passkey、本地化等）的问题，请前往 Acetal-Plugins 仓库反馈。
+  - name: 安全漏洞私密报告
+    url: mailto:elexvx@elexvx.com
+    about: 请勿公开披露安全漏洞，发送邮件至 elexvx@elexvx.com 或使用本仓库 Security 页私密报告。
