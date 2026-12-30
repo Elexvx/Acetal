@@ -657,6 +657,7 @@ export const messages = {
     invalidWatermark: "透かしの設定とテンプレートを確認してください",
     maintenanceActive: "メンテナンス中のため、このアカウントではログインできません",
     maintenance: "メンテナンス設定",
+    systemUpdate: "システム更新",
     maintenanceTitle: "タイトル",
     maintenanceMessage: "説明",
     maintenanceEndAt: "終了日時（ローカル時刻）",

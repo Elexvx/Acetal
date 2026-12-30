@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, App, Button, Card, Modal, Space, Tag, Typography } from "antd";
 import { api, mutate, ApiError } from "@/platform/api/client";
 import { usePreferences } from "@/platform/providers";
+import "./system-update-page.css";
 
 export type SystemUpdateStatus = {
   repository: string;
@@ -46,7 +47,7 @@ function formatTime(iso: string | null, locale: string): string {
   });
 }
 
-export function SystemUpdateCard({ canUpdate }: { canUpdate: boolean }) {
+export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
   const { locale } = usePreferences();
   const { message } = App.useApp();
   const client = useQueryClient();
@@ -147,10 +148,24 @@ export function SystemUpdateCard({ canUpdate }: { canUpdate: boolean }) {
     }
   };
 
-  if (query.isError) return null;
+  if (query.isError) {
+    return (
+      <div className="system-update-page">
+        <Alert
+          type="error"
+          showIcon
+          title={isZh ? "无法加载基座更新状态" : "Unable to load base platform update status"}
+          description={query.error instanceof ApiError && query.error.status === 403
+            ? (isZh ? "当前账号缺少平台模块查看权限。" : "Missing platform module view permission.")
+            : (isZh ? "请确认后端服务已启动并包含基座更新接口。" : "Ensure the backend service is running.")}
+          action={<Button size="small" onClick={() => void query.refetch()}>{isZh ? "重试" : "Retry"}</Button>}
+        />
+      </div>
+    );
+  }
 
   return (
-    <>
+    <div className="system-update-page">
       <Card
         size="small"
         className="system-update-card"
@@ -249,8 +264,8 @@ export function SystemUpdateCard({ canUpdate }: { canUpdate: boolean }) {
                 showIcon
                 title={isZh ? `检查远端更新失败：${status.checkError}` : `Remote update check failed: ${status.checkError}`}
                 description={isZh
-                  ? "国内网络若无法直连 GitHub，可在环境变量配置 ACETAL_UPDATE_MANIFEST_URL（国内镜像 JSON 清单）、ACETAL_UPDATE_API_BASES（逗号分隔镜像 API）、ACETAL_UPDATE_PROXY（HTTP 代理）或 ACETAL_UPDATE_GIT_REMOTES（镜像 Git 远端）。"
-                  : "If GitHub is unreachable, configure ACETAL_UPDATE_MANIFEST_URL, ACETAL_UPDATE_API_BASES, ACETAL_UPDATE_PROXY, or ACETAL_UPDATE_GIT_REMOTES."}
+                  ? "国内网络若无法直连 GitHub，可在环境变量配置 ACETAL_UPDATE_MANIFEST_URL（国内镜像 JSON 清单）、ACETAL_UPDATE_API_BASES（逗号分隔镜像 API）、ACETAL_UPDATE_PROXY（HTTP 代理）、ACETAL_UPDATE_TOKEN（避免匿名 403 限流）或 ACETAL_UPDATE_GIT_REMOTES（镜像 Git 远端）。"
+                  : "If GitHub is unreachable or rate-limited, configure ACETAL_UPDATE_MANIFEST_URL, ACETAL_UPDATE_API_BASES, ACETAL_UPDATE_PROXY, ACETAL_UPDATE_TOKEN, or ACETAL_UPDATE_GIT_REMOTES."}
               />
             )}
 
@@ -306,6 +321,6 @@ export function SystemUpdateCard({ canUpdate }: { canUpdate: boolean }) {
         </Typography.Paragraph>
         <pre className="system-update-card__log">{status?.manualCommand}</pre>
       </Modal>
-    </>
+    </div>
   );
 }

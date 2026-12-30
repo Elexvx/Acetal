@@ -13,7 +13,6 @@ import { PlatformDrawer } from "@/platform/components/platform-drawer";
 import { usePreferences } from "@/platform/providers";
 import { isMessageKey, type MessageKey } from "@/platform/i18n/messages";
 import { accountAvatarKey } from "@/platform/api/account-avatar-contract";
-import { SystemUpdateCard } from "./system-update-card";
 import "./modules-page.css";
 
 const moduleErrorKeys = ["requiredModule", "moduleDependencyConflict", "secondFactorUnavailable", "invalidModuleChange", "staleRecord", "pluginFixedGraph", "pluginClusterLifecycleUnsupported", "pluginClusterOperationActive", "pluginGraphChanged"] as const satisfies readonly MessageKey[];
@@ -327,7 +326,6 @@ export function ModulesPage({ canInstall, canUpdate, canUninstall }: { canInstal
   return <>
     {plugins.drawer}
     {plugins.lifecycleBlockReason && <Alert className="mb-4" type="info" showIcon title={t(plugins.lifecycleBlockReason)} />}
-    <SystemUpdateCard canUpdate={canUpdate} />
 
     <section className="modules-manageable" aria-label={t("pluginMarketplace")}>
       <FeedbackBubble content={pageError ? t(pageError instanceof ApiError && pageError.status === 403 ? "forbidden" : "unavailable") : undefined} />

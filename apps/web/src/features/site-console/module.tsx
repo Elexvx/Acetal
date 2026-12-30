@@ -7,6 +7,7 @@ const BrandingPage = lazy(() => import("./branding-page").then(({ BrandingPage }
 const WatermarkPage = lazy(() => import("./watermark-page").then(({ WatermarkPage }) => ({ default: WatermarkPage })));
 const AgreementsPage = lazy(() => import("./agreements-page").then(({ AgreementsPage }) => ({ default: AgreementsPage })));
 const MaintenancePage = lazy(() => import("./maintenance-page").then(({ MaintenancePage }) => ({ default: MaintenancePage })));
+const SystemUpdatePage = lazy(() => import("./system-update-page").then(({ SystemUpdatePage }) => ({ default: SystemUpdatePage })));
 
 function SiteTabs({ hasRouteAccess, hasRouteOperation }: FrontendPageContext) {
   const tabs: RouteTab[] = [];
@@ -40,6 +41,14 @@ function SiteTabs({ hasRouteAccess, hasRouteOperation }: FrontendPageContext) {
       path: "/dashboard/branding",
       label: "maintenance",
       children: <MaintenancePage canWrite={hasRouteOperation("branding", "maintenanceUpdate")} />,
+    });
+  }
+  if (hasRouteAccess("modules")) {
+    tabs.push({
+      key: "system-update",
+      path: "/dashboard/branding",
+      label: "systemUpdate",
+      children: <SystemUpdatePage canUpdate={hasRouteOperation("modules", "update")} />,
     });
   }
   return <RouteTabs preserveContent tabs={tabs} />;

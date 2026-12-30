@@ -657,6 +657,7 @@ export const messages = {
     invalidWatermark: "Revise los parámetros y plantillas",
     maintenanceActive: "Mantenimiento activo: esta cuenta no puede iniciar sesión",
     maintenance: "Mantenimiento",
+    systemUpdate: "Actualización",
     maintenanceTitle: "Título",
     maintenanceMessage: "Mensaje",
     maintenanceEndAt: "Fin (hora local)",

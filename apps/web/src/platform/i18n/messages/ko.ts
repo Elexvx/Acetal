@@ -657,6 +657,7 @@ export const messages = {
     invalidWatermark: "워터마크 설정과 템플릿을 확인하세요",
     maintenanceActive: "점검 중이므로 현재 계정으로 로그인할 수 없습니다",
     maintenance: "점검 설정",
+    systemUpdate: "시스템 업데이트",
     maintenanceTitle: "점검 제목",
     maintenanceMessage: "점검 안내",
     maintenanceEndAt: "종료 시간 (현지 시간)",
