@@ -176,7 +176,7 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
 
               <Form.Item label={isZh ? "当前版本" : "Current version"}>
                 <div className="system-update-field-value">
-                  <strong>{status.currentVersion}</strong>
+                  <span>{status.currentVersion}</span>
                   {status.currentBranch && <span className="system-update-muted">({status.currentBranch})</span>}
                 </div>
               </Form.Item>
@@ -184,7 +184,7 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
               {status.latestVersion && (
                 <Form.Item label={isZh ? "远端最新版本" : "Latest version"}>
                   <div className="system-update-field-value">
-                    <strong>{status.latestVersion}</strong>
+                    <span>{status.latestVersion}</span>
                     {status.latestSource === "commit" && <span className="system-update-muted">({status.branch})</span>}
                     {status.latestUrl && (
                       <a href={status.latestUrl} target="_blank" rel="noreferrer">
@@ -208,7 +208,7 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
                   <Alert
                     type="warning"
                     showIcon
-                    title={isZh ? "检测到本地工作区有未提交改动，已阻止自动拉取。" : "Uncommitted local changes detected; automatic pull is blocked."}
+                    title={isZh ? "本地有未提交改动，已暂停自动拉取。" : "Uncommitted changes detected; auto-pull paused."}
                   />
                 )}
 
@@ -216,10 +216,9 @@ export function SystemUpdatePage({ canUpdate }: { canUpdate: boolean }) {
                   <Alert
                     type="warning"
                     showIcon
-                    title={isZh ? `检查远端更新失败：${status.checkError}` : `Remote update check failed: ${status.checkError}`}
-                    description={isZh
-                      ? "国内网络若无法直连 GitHub，可在环境变量配置 ACETAL_UPDATE_MANIFEST_URL（国内镜像 JSON 清单）、ACETAL_UPDATE_API_BASES（逗号分隔镜像 API）、ACETAL_UPDATE_PROXY（HTTP 代理）、ACETAL_UPDATE_TOKEN（避免匿名 403 限流）或 ACETAL_UPDATE_GIT_REMOTES（镜像 Git 远端）。"
-                      : "If GitHub is unreachable or rate-limited, configure ACETAL_UPDATE_MANIFEST_URL, ACETAL_UPDATE_API_BASES, ACETAL_UPDATE_PROXY, ACETAL_UPDATE_TOKEN, or ACETAL_UPDATE_GIT_REMOTES."}
+                    title={status.checkError.includes("HTTP 403")
+                      ? (isZh ? "GitHub API 限流（403），可配置 Token 或镜像源。" : "GitHub API rate-limited (403). Configure a token or mirror.")
+                      : (isZh ? `检查失败：${status.checkError}` : `Check failed: ${status.checkError}`)}
                   />
                 )}
 

@@ -1,5 +1,5 @@
 .system-update-form .ant-form-item {
-  margin-block-end: 16px;
+  margin-block-end: 12px;
 }
 
 .system-update-field-value {
@@ -7,8 +7,9 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  min-height: 32px;
-  font-size: 14px;
+  min-height: 28px;
+  font-size: var(--ant-font-size);
+  line-height: var(--ant-line-height);
   color: var(--ant-color-text);
 }
 
@@ -19,15 +20,22 @@
 .system-update-alerts {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-width: 720px;
+  gap: 8px;
+  max-width: 560px;
   margin-block: 4px 16px;
 }
 
+.system-update-alerts .ant-alert,
+.system-update-alerts .ant-alert-message,
+.system-update-alerts .ant-alert-title {
+  font-size: var(--ant-font-size);
+  line-height: var(--ant-line-height);
+}
+
 .system-update-log {
-  max-width: 720px;
-  max-height: 240px;
-  margin: 0 0 16px;
+  max-width: 680px;
+  max-height: 220px;
+  margin: 0 0 12px;
   padding: 10px 12px;
   overflow: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
