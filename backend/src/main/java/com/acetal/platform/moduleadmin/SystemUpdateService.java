@@ -145,7 +145,7 @@ public class SystemUpdateService {
         String checkedAt = Instant.now().toString();
 
         try {
-            RemoteInfo remote = fetchWithFallback();
+            RemoteInfo remote = fetchWithFallback(repoRoot);
             synchronized (lock) {
                 this.latestVersion = remote.version();
                 this.latestSource = remote.source();
@@ -312,7 +312,7 @@ public class SystemUpdateService {
         return process.exitValue();
     }
 
-    private RemoteInfo fetchWithFallback() throws IOException {
+    private RemoteInfo fetchWithFallback(Path repoRoot) throws IOException {
         List<String> errors = new ArrayList<>();
 
         if (!manifestUrl.isEmpty()) {
@@ -331,8 +331,49 @@ public class SystemUpdateService {
             }
         }
 
+        if (isGitAvailable()) {
+            try {
+                return fetchViaGitLsRemote(repoRoot);
+            } catch (Exception ex) {
+                errors.add("git: " + sanitizeMessage(ex.getMessage(), "ls-remote failed"));
+            }
+        }
+
         throw new IOException(
                 errors.isEmpty() ? "No update endpoints configured" : String.join(" | ", errors));
+    }
+
+    private RemoteInfo fetchViaGitLsRemote(Path repoRoot) throws IOException {
+        List<String> candidates = new ArrayList<>();
+        if (repoRoot != null) {
+            candidates.addAll(gitRemotes);
+        } else {
+            candidates.add("https://github.com/" + repository + ".git");
+        }
+        String ref = "refs/heads/" + branch;
+        String lastError = "No matching remote ref";
+        for (String remote : candidates) {
+            List<String> cmd = buildGitCommand("ls-remote", "--heads", remote, ref);
+            String output = runProbe(cmd, repoRoot);
+            if (isBlank(output)) {
+                lastError = "ls-remote failed for " + remote;
+                continue;
+            }
+            String firstLine = output.lines().findFirst().orElse("").trim();
+            String[] parts = firstLine.split("\\s+");
+            if (parts.length > 0 && parts[0].length() >= 7) {
+                String shortSha = parts[0].substring(0, 7);
+                return new RemoteInfo(
+                        shortSha,
+                        "commit",
+                        "git:" + remote,
+                        branch + " @ " + shortSha,
+                        null,
+                        null,
+                        null);
+            }
+        }
+        throw new IOException(lastError);
     }
 
     private RemoteInfo fetchManifest(String url) throws IOException, InterruptedException {
