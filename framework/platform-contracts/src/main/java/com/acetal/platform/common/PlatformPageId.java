@@ -14,7 +14,8 @@ public enum PlatformPageId {
     PROFILE_FIELDS("profile-fields", PlatformOperation.Scope.GLOBAL),
     SECURITY("security", PlatformOperation.Scope.GLOBAL),
     MODULES("modules", PlatformOperation.Scope.GLOBAL),
-    NAVIGATION("navigation", PlatformOperation.Scope.GLOBAL);
+    NAVIGATION("navigation", PlatformOperation.Scope.GLOBAL),
+    LEDGER("ledger", PlatformOperation.Scope.SCOPED);
 
     private final String id;
     private final PlatformOperation.Scope scope;

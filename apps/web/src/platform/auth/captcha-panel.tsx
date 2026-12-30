@@ -519,7 +519,9 @@ export const CaptchaPanel = forwardRef<CaptchaPanelHandle, CaptchaPanelProps>(fu
       if (event.currentTarget.hasPointerCapture(event.pointerId)) {
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
-    } catch {}
+    } catch {
+      // Pointer capture may already be released by the browser on cancel/blur.
+    }
     setSliderDragging(false);
     const finalX = sliderXRef.current;
     if (finalX > 4) {

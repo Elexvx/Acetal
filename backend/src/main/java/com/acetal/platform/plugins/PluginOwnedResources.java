@@ -49,6 +49,7 @@ final class PluginOwnedResources implements PluginResources, AutoCloseable {
                                                     org.springframework.web.server
                                                                     .ResponseStatusException
                                                             stopped) {
+                                                // Expected when plugin lease is revoked during shutdown or unload.
                                             } catch (Exception e) {
                                                 System.getLogger(getClass().getName())
                                                         .log(

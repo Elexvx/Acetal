@@ -737,6 +737,7 @@ public class PluginMarketplaceService {
         try {
             stream.close();
         } catch (IOException ignored) {
+            // Quiet close helper intentionally suppresses secondary close errors.
         }
     }
 }

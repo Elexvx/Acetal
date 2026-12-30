@@ -123,6 +123,7 @@ public final class DeadlineExchange {
             try {
                 resource.close();
             } catch (IOException | RuntimeException ignored) {
+                // Quiet close helper intentionally suppresses secondary close errors.
             }
         }
     }

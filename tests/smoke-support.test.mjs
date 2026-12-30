@@ -161,7 +161,7 @@ test("shared smoke support reuses HTTP, cookies, CSRF, and configured database r
       let payloadMatches = false;
       try {
         payloadMatches = JSON.stringify(JSON.parse(body)) === '{"sample":"value"}';
-      } catch {}
+      } catch { /* Best-effort cleanup or fallback in script. */ }
       const jsonIsExpected =
         request.method === "POST" &&
         request.headers["content-type"] === "application/json" &&

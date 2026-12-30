@@ -7,7 +7,7 @@ set -euo pipefail
 #   bash install.sh [start|stop|restart|status|logs]
 
 LINE="================================================================"
-REPO_URL="${ACETAL_REPO_URL:-https://github.com/johntao2004/Acetal.git}"
+REPO_URL="${ACETAL_REPO_URL:-https://github.com/Elexvx/Acetal.git}"
 REPO_BRANCH="${ACETAL_BRANCH:-main}"
 INSTALL_DIR="${ACETAL_INSTALL_DIR:-./acetal}"
 ACTION="${1:-start}"

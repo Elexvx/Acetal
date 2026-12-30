@@ -19,6 +19,7 @@ import { eventsManifest } from "../../features/events/manifest.ts";
 import { navigationManifest } from "../../features/navigation/manifest.ts";
 import { auditManifest } from "../../features/audit/manifest.ts";
 import { communicationManifest } from "../../features/communication/manifest.ts";
+import { ledgerManifest } from "../../features/ledger/manifest.ts";
 
 const candidates = [
   authenticationConsoleManifest,
@@ -35,6 +36,7 @@ const candidates = [
   navigationManifest,
   auditManifest,
   communicationManifest,
+  ledgerManifest,
 ] as const;
 
 type CandidateModule = (typeof candidates)[number];

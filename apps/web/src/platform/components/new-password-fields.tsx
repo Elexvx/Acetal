@@ -33,7 +33,7 @@ export function NewPasswordFields({rules,passwordName="newPassword",confirmation
  const policyMessage=rules||policyQuery.data?policyText:t("unavailable");
  return <>
   {policyUnavailable&&<Alert type="error" showIcon title={t("unavailable")} action={<Button type="link" onClick={()=>void policyQuery.refetch()}>{t("retry")}</Button>} />}
-  <Form.Item name={passwordName} label={t(passwordLabel)} extra={policyMessage} rules={[{required:true,message:t("passwordRequired")},{validator:(_,value)=>policyPending||policyUnavailable?Promise.reject(new Error(t("unavailable"))):!value||passwordValidForRules(value,effectiveRules)?Promise.resolve():Promise.reject(new Error(policyMessage))}]}><Input.Password autoComplete="new-password" disabled={policyPending||policyUnavailable} maxLength={Math.min(MAX_PASSWORD_BYTES,effectiveRules.maxBytes)}/></Form.Item>
+  <Form.Item name={passwordName} label={t(passwordLabel)} rules={[{required:true,message:t("passwordRequired")},{validator:(_,value)=>policyPending||policyUnavailable?Promise.reject(new Error(t("unavailable"))):!value||passwordValidForRules(value,effectiveRules)?Promise.resolve():Promise.reject(new Error(policyMessage))}]}><Input.Password autoComplete="new-password" disabled={policyPending||policyUnavailable} maxLength={Math.min(MAX_PASSWORD_BYTES,effectiveRules.maxBytes)}/></Form.Item>
   <Form.Item name={confirmationName} label={t("confirmPassword")} dependencies={[passwordName]} rules={[{required:true,message:t("passwordRequired")},({getFieldValue})=>({validator:(_,value)=>!value||value===getFieldValue(passwordName)?Promise.resolve():Promise.reject(new Error(t("passwordMismatch")))})]}><Input.Password autoComplete="new-password" maxLength={MAX_PASSWORD_BYTES}/></Form.Item>
  </>;
 }

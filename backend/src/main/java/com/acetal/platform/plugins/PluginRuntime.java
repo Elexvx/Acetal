@@ -318,6 +318,7 @@ public class PluginRuntime
     private final Map<String, IndexedArtifact> routeIndexes = new ConcurrentHashMap<>();
     private volatile GlobalRouteIndex cachedGlobalRoutes;
     private final Map<String, Handle> handles = new ConcurrentHashMap<>();
+    private final Map<String, List<Published>> displacedFallbacks = new ConcurrentHashMap<>();
     private final ExecutorService executor =
             Executors.newSingleThreadExecutor(
                     Thread.ofPlatform().name("acetal-plugin-lifecycle").factory());
@@ -594,7 +595,7 @@ public class PluginRuntime
                 if (!Files.isRegularFile(p))
                     throw new IllegalStateException(
                             "Build plugin packages first: pnpm plugins:build (missing " + p + ")");
-                importArchive(Files.readAllBytes(p), 0);
+                importArchive(PluginArchive.readBounded(p), 0);
             }
         }
         boolean autoImportedBundledCatalog = false;
@@ -624,7 +625,7 @@ public class PluginRuntime
                                 .resolve("dist")
                                 .resolve(id + "-" + version + ".acetal-plugin.zip");
                 if (Files.isRegularFile(p)) {
-                    importArchive(Files.readAllBytes(p), 0);
+                    importArchive(PluginArchive.readBounded(p), 0);
                     autoImportedBundledCatalog = true;
                 }
             }
@@ -835,7 +836,7 @@ public class PluginRuntime
                     || !plugin.version().equals(descriptor.version()))
                 throw new IllegalStateException("approvedPluginDescriptorMismatch");
             Path archive = approvedArchivePath(packageDirectory, plugin.id(), plugin.version());
-            byte[] bytes = Files.readAllBytes(archive);
+            byte[] bytes = PluginArchive.readBounded(archive);
             if (!plugin.digest().equals(PluginArchive.digest(bytes)))
                 throw new IllegalStateException("approvedPluginDigestMismatch");
             if (importIntoCatalog) importArchive(bytes, 0);
@@ -911,7 +912,7 @@ public class PluginRuntime
                         if (artifact == null || !plugin.digest().equals(artifact.digest())) {
                             try {
                                 byte[] bytes =
-                                        Files.readAllBytes(
+                                        PluginArchive.readBounded(
                                                 approvedArchivePath(
                                                         approvedGraphPath.getParent(),
                                                         plugin.id(),
@@ -1118,23 +1119,26 @@ public class PluginRuntime
         try (Connection connection = dataSource.getConnection();
                 Statement statement = connection.createStatement()) {
             long deadline = System.nanoTime() + Duration.ofSeconds(120).toNanos();
-            while (true) {
-                try (var result =
-                        statement.executeQuery(
-                                "SELECT pg_try_advisory_lock(" + CLUSTER_LOCK_KEY + ")")) {
-                    result.next();
-                    if (result.getBoolean(1)) break;
+            try (var lockStatement = connection.prepareStatement("SELECT pg_try_advisory_lock(?)");
+                    var unlockStatement = connection.prepareStatement("SELECT pg_advisory_unlock(?)")) {
+                lockStatement.setLong(1, CLUSTER_LOCK_KEY);
+                unlockStatement.setLong(1, CLUSTER_LOCK_KEY);
+                while (true) {
+                    try (var result = lockStatement.executeQuery()) {
+                        result.next();
+                        if (result.getBoolean(1)) break;
+                    }
+                    if (System.nanoTime() >= deadline)
+                        throw new IllegalStateException("pluginClusterLifecycleBusy");
+                    TimeUnit.MILLISECONDS.sleep(100);
                 }
-                if (System.nanoTime() >= deadline)
-                    throw new IllegalStateException("pluginClusterLifecycleBusy");
-                TimeUnit.MILLISECONDS.sleep(100);
-            }
-            try {
-                return work.call();
-            } finally {
-                statement
-                        .executeQuery("SELECT pg_advisory_unlock(" + CLUSTER_LOCK_KEY + ")")
-                        .close();
+                try {
+                    return work.call();
+                } finally {
+                    try (var ignored = unlockStatement.executeQuery()) {
+                        // Ensure advisory lock release result set is closed cleanly.
+                    }
+                }
             }
         }
     }
@@ -1947,7 +1951,7 @@ public class PluginRuntime
                     continue;
                 }
                 importArchive(
-                        Files.readAllBytes(a.directory().resolve(name)),
+                        PluginArchive.readBounded(a.directory().resolve(name)),
                         depth + 1,
                         allowCoreBootstrap);
             }
@@ -2741,13 +2745,23 @@ public class PluginRuntime
                         for (String id : added) {
                             try {
                                 unload(id);
-                            } catch (Exception ignored) {
+                            } catch (Exception rollbackError) {
+                                System.getLogger(getClass().getName())
+                                        .log(
+                                                System.Logger.Level.WARNING,
+                                                "Failed to unload newly added plugin " + id + " during rollback",
+                                                rollbackError);
                             }
                         }
                         for (String id : enabled) {
                             try {
                                 unload(id);
-                            } catch (Exception ignored) {
+                            } catch (Exception rollbackError) {
+                                System.getLogger(getClass().getName())
+                                        .log(
+                                                System.Logger.Level.WARNING,
+                                                "Failed to unload enabled plugin " + id + " during rollback",
+                                                rollbackError);
                             }
                         }
                         if (restoreRemovedResources) {
@@ -2828,6 +2842,7 @@ public class PluginRuntime
                         for (String id : plan.install()) {
                             persistInstalled(id, true, id.equals(plan.moduleId()));
                             setFlag(id, true);
+                            grantAdminPermissions(id);
                         }
                         for (String id : plan.enable()) setFlag(id, true);
                         if (installed(plan.moduleId()))
@@ -2880,6 +2895,22 @@ public class PluginRuntime
                 .param("id", id)
                 .param("enabled", value)
                 .update();
+    }
+
+    private void grantAdminPermissions(String id) {
+        var artifact = artifacts.get(id);
+        if (artifact == null) return;
+        for (var group : artifact.manifest().permissionGroups()) {
+            for (var permission : group.permissions()) {
+                if (permission.code() == null || permission.code().isBlank()) continue;
+                jdbc.sql(
+                                "INSERT INTO platform_role_authority(role_id,authority,data_scope_override) "
+                                        + "SELECT id,:authority,NULL FROM platform_role WHERE code='admin' "
+                                        + "ON CONFLICT(role_id,authority) DO NOTHING")
+                        .param("authority", permission.code())
+                        .update();
+            }
+        }
     }
 
     private boolean isMfaRequiredByPolicy() {
@@ -3193,6 +3224,21 @@ public class PluginRuntime
             context.setClassLoader(wrapper.getPluginClassLoader());
             context.registerBean(com.acetal.plugin.sdk.PluginResources.class, () -> resources);
             registerDependencyServices(a.manifest(), context);
+            // 只执行前向迁移，每个插件使用独立的迁移历史表；须在容器刷新前完成，避免 @Bean 构造期间访问尚未创建的插件表。
+            // Apply only forward migrations, with a distinct table per plugin, before context.refresh().
+            progress.accept("migrate " + id);
+            Path migrations = a.directory().resolve("migrations");
+            if (Files.isDirectory(migrations)) {
+                var migrationConnection =
+                        host.getBean(com.acetal.platform.common.DatabaseMigrationConnection.class);
+                try {
+                    PluginPermissionMigrationRunner.migrate(
+                            migrationConnection.source(), id, migrations);
+                } finally {
+                    migrationConnection.protectHistory(
+                            "plugin_" + id.replace('-', '_') + "_schema_history");
+                }
+            }
             progress.accept("create container " + id);
             context.register(entry.configuration());
             context.refresh();
@@ -3230,28 +3276,31 @@ public class PluginRuntime
                 }
             }
             validateNavigation(a.manifest());
-            for (var p : mappings)
-                if (mapping.getHandlerMethods().containsKey(p.mapping()))
-                    throw conflict("pluginEndpointConflict");
-            // 只执行前向迁移，每个插件使用独立的迁移历史表。
-            // Apply only forward migrations, with a distinct table per plugin.
-            progress.accept("migrate " + id);
-            Path migrations = a.directory().resolve("migrations");
-            if (Files.isDirectory(migrations)) {
-                var migrationConnection =
-                        host.getBean(com.acetal.platform.common.DatabaseMigrationConnection.class);
-                try {
-                    PluginPermissionMigrationRunner.migrate(
-                            migrationConnection.source(), id, migrations);
-                } finally {
-                    migrationConnection.protectHistory(
-                            "plugin_" + id.replace('-', '_') + "_schema_history");
+            var displaced = new ArrayList<Published>();
+            for (var p : mappings) {
+                var existing = mapping.getHandlerMethods().get(p.mapping());
+                if (existing != null) {
+                    if (isReplaceableFallback(id, existing)) {
+                        Object target =
+                                existing.getBean() instanceof String name
+                                        ? host.getBean(name)
+                                        : existing.getBean();
+                        displaced.add(new Published(p.mapping(), target, existing.getMethod()));
+                    } else {
+                        throw conflict("pluginEndpointConflict");
+                    }
                 }
             }
             progress.accept("health check " + id);
             entry.checkHealth();
             manager.startPlugin(id);
             progress.accept("publish " + id);
+            if (!displaced.isEmpty()) {
+                for (var fb : displaced) {
+                    mapping.unregisterMapping(fb.mapping());
+                }
+                displacedFallbacks.put(id, displaced);
+            }
             for (var p : mappings) {
                 mapping.registerMapping(p.mapping(), p.bean(), p.method());
                 published.add(p);
@@ -3524,11 +3573,22 @@ public class PluginRuntime
                 .collect(java.util.stream.Collectors.toSet());
     }
 
+    private boolean isReplaceableFallback(
+            String pluginId, org.springframework.web.method.HandlerMethod handler) {
+        if (!"localization".equals(pluginId) || handler == null) return false;
+        Object target =
+                handler.getBean() instanceof String name ? host.getBean(name) : handler.getBean();
+        return "com.acetal.platform.settings.PublicLocalizationController"
+                .equals(org.springframework.aop.support.AopUtils.getTargetClass(target).getName());
+    }
+
     private void validateEndpoints(PluginArchive.Artifact artifact) {
         try {
             var hostMappings = mappingProvider.getObject();
             for (var candidate : PluginArchive.mappings(artifact, hostMappings))
                 for (var existing : hostMappings.getHandlerMethods().entrySet()) {
+                    if (isReplaceableFallback(artifact.manifest().id(), existing.getValue()))
+                        continue;
                     var owner =
                             AnnotatedElementUtils.findMergedAnnotation(
                                     org.springframework.aop.support.AopUtils.getTargetClass(
@@ -3695,11 +3755,16 @@ public class PluginRuntime
                 continue;
             }
             UUID parent = ensureNavigationGroupCatalog(r.group());
+            String labelKey =
+                    r.label() != null && r.label().matches("^[a-z][a-zA-Z0-9._:-]{0,127}$")
+                            ? r.label()
+                            : r.id();
             jdbc.sql(
-                            "INSERT INTO platform_navigation_menu(id,parent_id,menu_code,label_key,label_default,menu_type,section_key,path,component_key,permission_key,global_only,module_id,sort_order,enabled) VALUES(:uuid,:parent,:id,:label,:label,'PAGE',:id,:path,:id,:permission,:global,:module,:sort,true)")
+                            "INSERT INTO platform_navigation_menu(id,parent_id,menu_code,label_key,label_default,menu_type,section_key,path,component_key,permission_key,global_only,module_id,sort_order,enabled) VALUES(:uuid,:parent,:id,:labelKey,:label,'PAGE',:id,:path,:id,:permission,:global,:module,:sort,true)")
                     .param("uuid", UUID.randomUUID())
                     .param("parent", parent)
                     .param("id", r.id())
+                    .param("labelKey", labelKey)
                     .param("label", r.label())
                     .param("path", "/dashboard/" + r.id())
                     .param("permission", r.permission())
@@ -3874,6 +3939,15 @@ public class PluginRuntime
         var actions = new ArrayList<AutoCloseable>();
         for (var published : mappings)
             actions.add(() -> mappingProvider.getObject().unregisterMapping(published.mapping()));
+        var fallbacks = displacedFallbacks.remove(id);
+        if (fallbacks != null) {
+            for (var fb : fallbacks)
+                actions.add(
+                        () ->
+                                mappingProvider
+                                        .getObject()
+                                        .registerMapping(fb.mapping(), fb.bean(), fb.method()));
+        }
         actions.add(resources);
         actions.add(context::close);
         actions.add(() -> manager.stopPlugin(id));

@@ -38,14 +38,21 @@ public class DictionaryController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public DictionaryResponse create(
-            @RequestBody DictionaryService.Input input, Authentication auth) {
+            @com.acetal.platform.common.BoundedBody(
+                            maxBytes = 16384, errorCode = "invalidDictionary")
+                    @RequestBody
+                    DictionaryService.Input input,
+            Authentication auth) {
         return DictionaryResponse.from(service.create(input, auth.getName()));
     }
 
     @PutMapping("/{id}")
     public DictionaryResponse update(
             @PathVariable UUID id,
-            @RequestBody DictionaryService.Input input,
+            @com.acetal.platform.common.BoundedBody(
+                            maxBytes = 16384, errorCode = "invalidDictionary")
+                    @RequestBody
+                    DictionaryService.Input input,
             Authentication auth) {
         return DictionaryResponse.from(service.update(id, input, auth.getName()));
     }

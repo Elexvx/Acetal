@@ -30,6 +30,25 @@ public final class PluginArchive {
         }
     }
 
+    public static String digest(Path path) throws IOException {
+        try (var in = Files.newInputStream(path)) {
+            var md = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[8192];
+            int n;
+            while ((n = in.read(buffer)) != -1) {
+                md.update(buffer, 0, n);
+            }
+            return HexFormat.of().formatHex(md.digest());
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static byte[] readBounded(Path path) throws IOException {
+        if (Files.size(path) > MAX_BYTES) throw new IllegalArgumentException("pluginPackageTooLarge");
+        return Files.readAllBytes(path);
+    }
+
     public static Artifact unpack(byte[] bytes, Path artifacts, ObjectMapper mapper)
             throws IOException {
         if (bytes.length > MAX_BYTES) throw new IllegalArgumentException("pluginPackageTooLarge");
@@ -80,7 +99,7 @@ public final class PluginArchive {
                 if (!p.startsWith(temp)
                         || !file.getValue().matches("[a-f0-9]{64}")
                         || !Files.isRegularFile(p)
-                        || !digest(Files.readAllBytes(p)).equals(file.getValue()))
+                        || !digest(p).equals(file.getValue()))
                     throw new IllegalArgumentException("pluginDigestMismatch");
             }
             try (var walk = Files.walk(temp)) {
@@ -120,7 +139,7 @@ public final class PluginArchive {
     public static void verifyStored(Artifact a) throws IOException {
         for (var item : a.manifest().files().entrySet())
             if (!Files.isRegularFile(a.directory().resolve(item.getKey()))
-                    || !digest(Files.readAllBytes(a.directory().resolve(item.getKey())))
+                    || !digest(a.directory().resolve(item.getKey()))
                             .equals(item.getValue()))
                 throw new IllegalArgumentException("pluginDigestMismatch");
         verifyCode(a);
@@ -203,6 +222,13 @@ public final class PluginArchive {
                     Class.forName(m.entryClass(), false, loader)))
                 throw new IllegalArgumentException("pluginEntryIncompatible");
         } catch (ClassNotFoundException | LinkageError error) {
+            System.getLogger(PluginArchive.class.getName())
+                    .log(
+                            System.Logger.Level.WARNING,
+                            "Plugin {0} ({1}) failed class verification: {2}",
+                            m.id(),
+                            m.version(),
+                            error.toString());
             throw new IllegalArgumentException("pluginClassMissing", error);
         }
         verifyMigrations(a);
@@ -273,6 +299,13 @@ public final class PluginArchive {
                 }
             }
         } catch (ClassNotFoundException | LinkageError error) {
+            System.getLogger(PluginArchive.class.getName())
+                    .log(
+                            System.Logger.Level.WARNING,
+                            "Plugin {0} ({1}) failed mapping class verification: {2}",
+                            a.manifest().id(),
+                            a.manifest().version(),
+                            error.toString());
             throw new IllegalArgumentException("pluginClassMissing", error);
         }
         return result;

@@ -332,6 +332,7 @@ public final class S3ObjectStorageClient {
         try {
             deleteObject(objectKey);
         } catch (IOException ignored) {
+            // Best-effort compensation delete on failed upload.
         }
     }
 
@@ -535,6 +536,7 @@ public final class S3ObjectStorageClient {
         try {
             stream.close();
         } catch (IOException ignored) {
+            // Quiet close helper intentionally suppresses secondary close errors.
         }
     }
 }

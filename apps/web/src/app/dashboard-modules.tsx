@@ -17,6 +17,7 @@ import { directoryFrontendModule } from "@/features/directory/module";
 import { navigationFrontendModule as navigationConsoleFrontendModule } from "@/features/navigation-console/module";
 import { profileConsoleFrontendModule } from "@/features/profile-console/module";
 import { siteConsoleFrontendModule } from "@/features/site-console/module";
+import { ledgerFrontendModule } from "@/features/ledger/module";
 
 const navigationFoundationModule: FrontendModule = {
   ...navigationManifest,
@@ -36,6 +37,7 @@ const candidates: readonly FrontendModule[] = [
   navigationConsoleFrontendModule,
   profileConsoleFrontendModule,
   siteConsoleFrontendModule,
+  ledgerFrontendModule,
 ];
 
 export const frontendModules = orderModuleGraph(candidates);

@@ -126,7 +126,7 @@ public class UserService {
         // AI 创建用户必须同时持有真实用户管理的新增权限，防止通过影子权限越权操作。
         // AI user creation must also hold the real directory create grant to prevent
         // shadow-permission escalation.
-        guard.requireOperationActionGlobal(actor, PlatformOperation.USER_CREATE);
+        guard.requireOperation(actor, PlatformOperation.USER_CREATE);
         guard.require(actor, AI_CONSOLE_ACCESS);
         guard.require(actor, AI_CONSOLE_CREATE_USER);
         guard.requireGlobal(actor, AI_CONSOLE_CREATE_USER);
@@ -134,7 +134,7 @@ public class UserService {
     }
 
     private UserSummary create(CreateUser input, String actor, PlatformOperation operation) {
-        guard.requireOperationActionGlobal(actor, operation);
+        guard.requireOperation(actor, operation);
         return createAuthorized(input, actor);
     }
 
@@ -153,7 +153,8 @@ public class UserService {
                     org.springframework.http.HttpStatus.BAD_REQUEST, "invalidUser");
         var hash = encoder.encode(input.password());
         var id = java.util.UUID.randomUUID();
-        repository.create(id, input.username(), displayName, hash);
+        var createdBy = repository.findIdByUsername(actor);
+        repository.create(id, input.username(), displayName, hash, createdBy);
         audit.append(actor, "user.create", id);
         return repository.find(id);
     }

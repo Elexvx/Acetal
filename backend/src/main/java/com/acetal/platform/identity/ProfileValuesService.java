@@ -517,6 +517,7 @@ public class ProfileValuesService implements ProfileRegistrationPort, UserProfil
                         new ProfileDictionaryPort.Selection(
                                 field.dictionaryCode(), UUID.fromString(values.get(field.key()))));
             } catch (IllegalArgumentException ignored) {
+                // Skip malformed UUID values; downstream lookup omits invalid selections.
             }
         }
         var metadata = dictionaries.selectionMetadata(requestedByField.values());

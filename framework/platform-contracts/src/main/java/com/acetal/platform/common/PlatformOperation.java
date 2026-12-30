@@ -6,7 +6,7 @@ package com.acetal.platform.common;
  * their own operation permissions in plugin.json.
  */
 public enum PlatformOperation {
-    USER_CREATE(PlatformPageId.USERS, "create"),
+    USER_CREATE(PlatformPageId.USERS, "create", Scope.SCOPED),
     USER_UPDATE(PlatformPageId.USERS, "update", Scope.SCOPED),
     USER_DELETE(PlatformPageId.USERS, "delete", Scope.SCOPED),
     USER_RESET_PASSWORD(PlatformPageId.USERS, "reset-password", Scope.SCOPED),
@@ -28,6 +28,9 @@ public enum PlatformOperation {
     DICTIONARY_DELETE(PlatformPageId.DICTIONARIES, "delete"),
     DICTIONARY_IMPORT(PlatformPageId.DICTIONARIES, "import"),
     DICTIONARY_EXPORT(PlatformPageId.DICTIONARIES, "export"),
+    LEDGER_CREATE(PlatformPageId.LEDGER, "create", Scope.SCOPED),
+    LEDGER_UPDATE(PlatformPageId.LEDGER, "update", Scope.SCOPED),
+    LEDGER_DELETE(PlatformPageId.LEDGER, "delete", Scope.SCOPED),
     BRANDING_UPDATE(PlatformPageId.BRANDING, "update"),
     BRANDING_WATERMARK_ACCESS(PlatformPageId.BRANDING, "watermark-access"),
     BRANDING_WATERMARK_UPDATE(PlatformPageId.BRANDING, "watermark-update"),

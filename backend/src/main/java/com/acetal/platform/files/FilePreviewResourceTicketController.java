@@ -42,7 +42,11 @@ public class FilePreviewResourceTicketController {
     }
 
     @PostMapping
-    public FilePreviewResourceTicketService.Ticket issue(@RequestBody IssueInput input) {
+    public FilePreviewResourceTicketService.Ticket issue(
+            @com.acetal.platform.common.BoundedBody(
+                            maxBytes = 4096, errorCode = "invalidResourceTicket")
+                    @RequestBody
+                    IssueInput input) {
         if (input == null || input.hasUnknownFields())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalidResourceTicket");
         return tickets.issue(input.path, input.authorizationContextRevision);

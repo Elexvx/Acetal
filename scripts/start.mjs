@@ -141,7 +141,7 @@ await withLocalRuntimeLock(root, "start", async () => {
       for (const p of liveExisting) {
         try {
           process.kill(-p.pid, "SIGTERM");
-        } catch {}
+        } catch { /* Best-effort cleanup or fallback in script. */ }
       }
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
@@ -458,7 +458,7 @@ await withLocalRuntimeLock(root, "start", async () => {
             ready = true;
             break;
           }
-        } catch {}
+        } catch { /* Best-effort cleanup or fallback in script. */ }
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
       if (!ready) {
@@ -507,7 +507,7 @@ await withLocalRuntimeLock(root, "start", async () => {
     for (const p of processes) {
       try {
         process.kill(-p.pid, "SIGTERM");
-      } catch {}
+      } catch { /* Best-effort cleanup or fallback in script. */ }
     }
     if (managedOfficeWorker) {
       try {

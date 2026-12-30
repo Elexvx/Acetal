@@ -823,6 +823,7 @@ export const messages = {
     organizationSortNoHelp: "同一層級中，數值越小越靠前。",
     invalidOrganizationSortNo: "排序號必須是 0 到 2147483647 之間的整數。",
     dictionaries: "字典管理",
+    ledger: "收支台帳",
     importDictionary: "匯入字典",
     exportDictionary: "匯出字典",
     chooseDataset: "選擇字典檔案",

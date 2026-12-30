@@ -52,7 +52,10 @@ public class DictionaryItemController {
     @ResponseStatus(HttpStatus.CREATED)
     public DictionaryItemResponse create(
             @PathVariable UUID dictionary,
-            @RequestBody DictionaryItemService.Input input,
+            @com.acetal.platform.common.BoundedBody(
+                            maxBytes = 16384, errorCode = "invalidDictionaryItem")
+                    @RequestBody
+                    DictionaryItemService.Input input,
             Authentication auth) {
         return DictionaryItemResponse.from(service.create(dictionary, input, auth.getName()));
     }
@@ -61,7 +64,10 @@ public class DictionaryItemController {
     public DictionaryItemResponse update(
             @PathVariable UUID dictionary,
             @PathVariable UUID id,
-            @RequestBody DictionaryItemService.Input input,
+            @com.acetal.platform.common.BoundedBody(
+                            maxBytes = 16384, errorCode = "invalidDictionaryItem")
+                    @RequestBody
+                    DictionaryItemService.Input input,
             Authentication auth) {
         return DictionaryItemResponse.from(service.update(dictionary, id, input, auth.getName()));
     }

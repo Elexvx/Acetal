@@ -392,13 +392,28 @@ public class UserRepository {
                 .single();
     }
 
+    public UUID findIdByUsername(String username) {
+        if (username == null || username.isBlank()) return null;
+        return jdbc.sql(
+                        "SELECT id FROM platform_user WHERE username=:username AND deleted_at IS NULL")
+                .param("username", username)
+                .query(UUID.class)
+                .optional()
+                .orElse(null);
+    }
+
     public void create(UUID id, String username, String displayName, String hash) {
+        create(id, username, displayName, hash, null);
+    }
+
+    public void create(UUID id, String username, String displayName, String hash, UUID createdBy) {
         jdbc.sql(
-                        "INSERT INTO platform_user(id,username,display_name,password_hash) VALUES(:id,:username,:displayName,:hash)")
+                        "INSERT INTO platform_user(id,username,display_name,password_hash,created_by) VALUES(:id,:username,:displayName,:hash,:createdBy)")
                 .param("id", id)
                 .param("username", username)
                 .param("displayName", displayName)
                 .param("hash", hash)
+                .param("createdBy", createdBy)
                 .update();
     }
 

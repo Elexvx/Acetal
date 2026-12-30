@@ -470,7 +470,7 @@ public class UserXlsxImportService {
         if (summary == null && "update".equals(mode)) errors.add("userNotFound");
         if (summary == null && ("create".equals(mode) || "upsert".equals(mode))) {
             try {
-                guard.requireOperationActionGlobal(actor, PlatformOperation.USER_CREATE);
+                guard.requireOperation(actor, PlatformOperation.USER_CREATE);
             } catch (ResponseStatusException denied) {
                 errors.add("forbidden");
             }
@@ -638,7 +638,7 @@ public class UserXlsxImportService {
         for (RowPlan row : preview.rows()) {
             if (!importable.containsAll(row.changes().keySet())) conflict("importVersionConflict");
             if ("create".equals(row.action()))
-                guard.requireOperationActionGlobal(actor, PlatformOperation.USER_CREATE);
+                guard.requireOperation(actor, PlatformOperation.USER_CREATE);
             if ("update".equals(row.action())) {
                 var visible = users.find(row.matchedUserId(), actor);
                 if (visible.version() != row.expectedUserVersion())

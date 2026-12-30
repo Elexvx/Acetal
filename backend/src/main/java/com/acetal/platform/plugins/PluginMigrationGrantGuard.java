@@ -23,13 +23,16 @@ public final class PluginMigrationGrantGuard {
                     "3bc8baff4629ee2c650f0e894c1b9315f348cc5c0fa8df182edd1539d9086f2e",
                     "6fb803ab57f05bbc85ce123bbc021762706764fd1f5978a227600fdd8f1fb22c",
                     "61c89dbd927e9780bbd1a9a2780d759fa04a0dad15629ecfac0ec86483079e56",
-                    "c5176b5e64682449b00cea4a0fbdae060b8329172b91c8421b1e55d40d428167");
+                    "c5176b5e64682449b00cea4a0fbdae060b8329172b91c8421b1e55d40d428167",
+                    "dd79758a0c63738d6caf8bcbf6e831ee4405d9e687ade46c6b0b580bce8d2e34");
 
     private static final Pattern GRANT_TABLE =
             Pattern.compile("\\bplatform_(?:role_authority|authority|user_role)\\b");
     private static final Pattern WRITE =
             Pattern.compile(
                     "\\b(?:insert|update|delete|truncate|merge|alter|drop|grant|revoke|copy|execute|perform|call)\\b");
+
+    private static final long MAX_SQL_BYTES = 2L * 1024L * 1024L;
 
     private PluginMigrationGrantGuard() {}
 
@@ -38,6 +41,9 @@ public final class PluginMigrationGrantGuard {
         try (var files = Files.list(directory)) {
             for (Path sql :
                     files.filter(path -> path.getFileName().toString().endsWith(".sql")).toList()) {
+                if (Files.size(sql) > MAX_SQL_BYTES)
+                    throw new IllegalStateException(
+                            "pluginMigrationGrantMutationDenied:" + sql.getFileName());
                 byte[] bytes = Files.readAllBytes(sql);
                 if (BUNDLED_GRANT_SCRIPT_DIGESTS.contains(sha256(bytes))) continue;
                 if (mutatesCoreGrantTables(

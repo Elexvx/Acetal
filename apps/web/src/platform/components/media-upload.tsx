@@ -297,8 +297,12 @@ export function ImageCropModal({
   };
 
   useEffect(() => {
-    setOffset(current => clampOffset(current.x, current.y));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const maxX = Math.max(0, (rotatedSize.w * displayScale - cropBox.w) / 2);
+    const maxY = Math.max(0, (rotatedSize.h * displayScale - cropBox.h) / 2);
+    setOffset(current => ({
+      x: Math.min(maxX, Math.max(-maxX, current.x)),
+      y: Math.min(maxY, Math.max(-maxY, current.y)),
+    }));
   }, [cropBox.w, cropBox.h, displayScale, rotatedSize.w, rotatedSize.h]);
 
   const outputDimensions = useMemo(() => {

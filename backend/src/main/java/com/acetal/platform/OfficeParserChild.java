@@ -44,7 +44,9 @@ public final class OfficeParserChild {
             var bytes =
                     request.inputFile() == null || request.inputFile().isBlank()
                             ? new byte[0]
-                            : Files.readAllBytes(Path.of(request.inputFile()));
+                            : readBounded(
+                                    Path.of(request.inputFile()),
+                                    OfficeWorkerProtocol.MAX_RESPONSE_BYTES);
             if (OfficeWorkerProtocol.PREVIEW.equals(request.operation())) {
                 try {
                     write(
@@ -132,7 +134,10 @@ public final class OfficeParserChild {
                                             DocumentTemplateProcessor.inspect(
                                                     request.filename(), bytes)));
                     case OfficeWorkerProtocol.DOCUMENT_PDF -> {
-                        byte[] metadataBytes = Files.readAllBytes(Path.of(request.metadataFile()));
+                        byte[] metadataBytes =
+                                readBounded(
+                                        Path.of(request.metadataFile()),
+                                        OfficeWorkerProtocol.MAX_RESPONSE_BYTES);
                         DocumentWorkerRequestGuard.validate(
                                 metadataBytes, OfficeWorkerProtocol.DOCUMENT_PDF);
                         var metadata =
@@ -154,7 +159,10 @@ public final class OfficeParserChild {
                                     OfficeWorkerProtocol.Response.workbook(
                                             DocumentTemplateProcessor.readWorkbook(bytes)));
                     case OfficeWorkerProtocol.WORKBOOK_WRITE -> {
-                        byte[] metadataBytes = Files.readAllBytes(Path.of(request.metadataFile()));
+                        byte[] metadataBytes =
+                                readBounded(
+                                        Path.of(request.metadataFile()),
+                                        OfficeWorkerProtocol.MAX_RESPONSE_BYTES);
                         DocumentWorkerRequestGuard.validate(
                                 metadataBytes, OfficeWorkerProtocol.WORKBOOK_WRITE);
                         var metadata =
@@ -212,6 +220,7 @@ public final class OfficeParserChild {
                             requestPath.resolveSibling("child-failure-class.txt"),
                             error.getClass().getName());
                 } catch (Throwable ignored) {
+                    // Best-effort diagnostic write must not mask the original parser exit code.
                 }
             }
             // A hard OOM kill intentionally leaves no response. Diagnostics contain only a Java
@@ -250,5 +259,12 @@ public final class OfficeParserChild {
                                     response.kind(), 413, reason, List.of()));
         }
         Files.write(outputPath, bytes);
+    }
+
+    private static byte[] readBounded(Path path, long limit) throws java.io.IOException {
+        if (Files.size(path) > limit) {
+            throw new OfficeArchiveBudget.Exceeded("Office worker input exceeds limit");
+        }
+        return Files.readAllBytes(path);
     }
 }

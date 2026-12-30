@@ -36,6 +36,7 @@ public final class LocalBlobStore implements BlobStore {
             try {
                 Files.createDirectory(path);
             } catch (FileAlreadyExistsException ignored) {
+                // Content-addressed blob already exists from a concurrent write.
             }
         if (!Files.exists(path, NOFOLLOW_LINKS)) throw new NoSuchFileException(path.toString());
         if (!Files.isDirectory(path, NOFOLLOW_LINKS))
@@ -71,6 +72,7 @@ public final class LocalBlobStore implements BlobStore {
             try {
                 Files.createDirectory(current);
             } catch (FileAlreadyExistsException ignored) {
+                // Content-addressed blob already exists from a concurrent write.
             }
             if (!Files.isDirectory(current, NOFOLLOW_LINKS)) {
                 throw new AccessDeniedException(current.toString());

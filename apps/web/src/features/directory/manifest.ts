@@ -24,7 +24,7 @@ export const directoryManifest = {
         onlineUsers: "platform:users:online-users",
         terminateSession: "platform:users:terminate-session",
       },
-      scopedOperations: ["update", "delete", "resetPassword", "assignRoles", "assignOrganizations", "export", "import"],
+      scopedOperations: ["create", "update", "delete", "resetPassword", "assignRoles", "assignOrganizations", "export", "import"],
       group: "user-management",
       order: 10,
     },

@@ -284,9 +284,14 @@ public class RolePreviewContextService implements AuthorizationContextBoundaryPo
             String actorDigest = authorityDigest(actorId, realAuthorities, realGlobal, realScopes);
             String invalidReason = invalidPreviewReason(stored, actorDigest, actorId, realGlobal);
             if (invalidReason != null) {
-                block(stored, invalidReason);
-                stored = lockContext(sessionPrimaryId, actorId);
-                audit.append(principalName, "role-preview.blocked", stored.roleId());
+                StoredContext locked = lockContext(sessionPrimaryId, actorId);
+                if ("ACTIVE".equals(locked.state())) {
+                    block(locked, invalidReason);
+                    stored = lockContext(sessionPrimaryId, actorId);
+                    audit.append(principalName, "role-preview.blocked", stored.roleId());
+                } else {
+                    stored = locked;
+                }
             }
         }
 
@@ -856,6 +861,7 @@ public class RolePreviewContextService implements AuthorizationContextBoundaryPo
                         "/api/platform/modules",
                         "/api/platform/navigation",
                         "/api/platform/audit",
+                        "/api/platform/ledger",
                         "/api/account/profile",
                         "/api/account/profile-values",
                         "/api/account/profile-fields",
@@ -931,7 +937,7 @@ public class RolePreviewContextService implements AuthorizationContextBoundaryPo
                 contextForAdmission(
                         session.getId(), principalName, actorId, true, !skipGlobalAuthoritiesQuery);
         if (normal.isPresent()) return normal.get();
-        var existing = activeContextForUpdate(session.getId(), principalName, actorId);
+        var existing = activeContextReadOnly(session.getId(), principalName, actorId);
         if (existing.isPresent()) return existing.get();
 
         // 常见 NONE 路径只需一次加锁读取；首次使用分开执行 INSERT 与 SELECT，因为同一语句快照看不到未被引用的数据修改 CTE 新插入的行，ON CONFLICT
@@ -956,16 +962,16 @@ public class RolePreviewContextService implements AuthorizationContextBoundaryPo
                 .update();
         return contextForAdmission(
                         session.getId(), principalName, actorId, true, !skipGlobalAuthoritiesQuery)
-                .or(() -> activeContextForUpdate(session.getId(), principalName, actorId))
+                .or(() -> activeContextReadOnly(session.getId(), principalName, actorId))
                 .orElseThrow(
                         () ->
                                 new ResponseStatusException(
                                         HttpStatus.UNAUTHORIZED, "authenticationRequired"));
     }
 
-    private java.util.Optional<StoredContext> activeContextForUpdate(
+    private java.util.Optional<StoredContext> activeContextReadOnly(
             String sessionId, String principalName, UUID actorId) {
-        return contextForAdmission(sessionId, principalName, actorId, false, false);
+        return contextForAdmission(sessionId, principalName, actorId, false, false, false);
     }
 
     private java.util.Optional<StoredContext> contextForAdmission(
@@ -974,6 +980,17 @@ public class RolePreviewContextService implements AuthorizationContextBoundaryPo
             UUID actorId,
             boolean normalOnly,
             boolean loadGlobalAuthorities) {
+        return contextForAdmission(
+                sessionId, principalName, actorId, normalOnly, loadGlobalAuthorities, normalOnly);
+    }
+
+    private java.util.Optional<StoredContext> contextForAdmission(
+            String sessionId,
+            String principalName,
+            UUID actorId,
+            boolean normalOnly,
+            boolean loadGlobalAuthorities,
+            boolean lockRow) {
         String globalSubquery;
         if (normalOnly && loadGlobalAuthorities) {
             if (isGlobalAuthorityView()) {
@@ -1027,7 +1044,9 @@ public class RolePreviewContextService implements AuthorizationContextBoundaryPo
                            AND s.expiry_time > (extract(epoch FROM clock_timestamp())*1000)::bigint
                            AND c.actor_id=:actor
                         """
-                        + (normalOnly ? " AND c.state='NONE' FOR SHARE OF c" : " FOR UPDATE OF c");
+                        + (normalOnly
+                                ? " AND c.state='NONE' FOR SHARE OF c"
+                                : (lockRow ? " FOR UPDATE OF c" : ""));
         return jdbc.sql(sql)
                 .param("session", sessionId)
                 .param("principal", principalName)
@@ -1087,7 +1106,7 @@ public class RolePreviewContextService implements AuthorizationContextBoundaryPo
             StoredContext stored, String currentActorDigest, UUID actorId, Set<String> realGlobal) {
         if (stored.expiresAt() == null || !stored.expiresAt().isAfter(OffsetDateTime.now()))
             return "EXPIRED";
-        RoleSnapshot target = role(stored.roleId(), true);
+        RoleSnapshot target = role(stored.roleId(), false);
         if (target == null || !target.enabled()) return "ROLE_UNAVAILABLE";
         if (target.version() != stored.roleVersion()
                 || !Objects.equals(digest(target.authorities()), stored.roleAuthorityDigest()))

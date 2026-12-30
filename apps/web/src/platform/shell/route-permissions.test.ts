@@ -31,7 +31,7 @@ test("an operation requires both its page access and its own action grant", () =
   assert.equal(canOperateSection("users", "create", [pageAccess], ["directory"], [pageAccess]), false);
   assert.equal(canOperateSection("users", "create", [create], ["directory"], [pageAccess, create]), false);
   assert.equal(canOperateSection("users", "create", [pageAccess], ["directory"], [pageAccess]), false);
-  assert.equal(canOperateSection("users", "create", [pageAccess], ["directory"], [pageAccess, create]), true);
+  assert.equal(canOperateSection("users", "create", [pageAccess, create], ["directory"], [pageAccess]), true);
   assert.equal(canOperateSection("users", "create", [pageAccess], ["directory"], [pageAccess, "platform:roles:create"]), false);
 });
 
@@ -39,7 +39,7 @@ test("target-scoped actions use effective grants while global actions require gl
   const access = "platform:users:access";
   const update = "platform:users:update";
   assert.equal(canOperateSection("users", "update", [access, update], ["directory"], [access]), true);
-  assert.equal(canOperateSection("users", "create", [access, "platform:users:create"], ["directory"], [access]), false);
+  assert.equal(canOperateSection("users", "create", [access, "platform:users:create"], ["directory"], [access]), true);
   assert.equal(canOperateSection("users", "assignRoles", [access, "platform:users:assign-roles"], ["directory"], [access]), true);
 });
 
@@ -76,10 +76,10 @@ test("site settings tabs are controlled as operations under branding rather than
   assert.equal(canOperateSection("branding", "watermarkAccess", ["platform:branding:access"], ["site-console"], ["platform:branding:access"]), false);
 });
 
-test("directory authority grants do not expose unloaded pages or operations", () => {
+test("built-in directory module remains accessible with matching authority grants", () => {
   const grants = ["platform:users:access", "platform:users:create", "platform:users:online-users"];
-  assert.equal(canAccessSection("users", grants, [], grants), false);
-  assert.equal(canOperateSection("users", "onlineUsers", grants, [], grants), false);
-  assert.equal(canOperateSection("users", "create", grants, [], grants), false);
-  assert.equal(availableNavigation(grants, [], grants).some(({ pages }) => pages.some(({ id }) => id === "users")), false);
+  assert.equal(canAccessSection("users", grants, [], grants), true);
+  assert.equal(canOperateSection("users", "onlineUsers", grants, [], grants), true);
+  assert.equal(canOperateSection("users", "create", grants, [], grants), true);
+  assert.equal(availableNavigation(grants, [], grants).some(({ pages }) => pages.some(({ id }) => id === "users")), true);
 });

@@ -108,7 +108,7 @@ export function Providers({ children, initialBranding, initialPreferences, hasSa
     current.current = next;
     setPreferences(next);
     document.cookie = `${PREFERENCES_COOKIE}=${serializePreferences(next)}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
-    try { localStorage.setItem(PREFERENCES_COOKIE, serializePreferences(next)); } catch {}
+    try { localStorage.setItem(PREFERENCES_COOKIE, serializePreferences(next)); } catch { /* Ignore storage quota or restricted-mode errors; cookie persists preferences. */ }
   }, []);
   const applyLayoutSettings = useCallback((nextSettings: LayoutSettingsValue, nextDark?: boolean) => {
     const normalized = normalizeLayoutSettings(nextSettings);
@@ -257,7 +257,7 @@ export function Providers({ children, initialBranding, initialPreferences, hasSa
             });
           }
         }
-      } catch {}
+      } catch { /* Ignore unavailable localStorage in restricted browsing contexts. */ }
     }
     const sync = (event: StorageEvent) => {
       if (event.key === PREFERENCES_COOKIE && event.newValue) {
@@ -295,7 +295,7 @@ export function Providers({ children, initialBranding, initialPreferences, hasSa
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     document.documentElement.lang = locale;
     const proLocale = locale === "en" ? "en-US" : locale === "ko" ? "ko-KR" : locale;
-    try { localStorage.setItem("umi_locale", proLocale); } catch {}
+    try { localStorage.setItem("umi_locale", proLocale); } catch { /* Ignore storage quota or restricted-mode errors. */ }
     document.dispatchEvent(new Event("languagechange"));
   }, [dark, locale]);
   useEffect(() => {

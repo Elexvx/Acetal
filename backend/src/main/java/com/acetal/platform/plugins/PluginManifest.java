@@ -699,11 +699,12 @@ public record PluginManifest(
                 && permission != null
                 && Set.of("platform:event-outbox:access", "platform:event-outbox:replay")
                         .contains(permission)) return true;
-        if (Set.of("captcha", "passkey", "wechat").contains(pluginId)
+        String securityKey = securitySubpageKey(pluginId);
+        if (securityKey != null
                 && permission != null
                 && Set.of(
-                                "platform:security:" + pluginId + "-access",
-                                "platform:security:" + pluginId + "-update")
+                                "platform:security:" + securityKey + "-access",
+                                "platform:security:" + securityKey + "-update")
                         .contains(permission)) return true;
         // 当业务页面迁出内核时保留完全一致的历史页面授权标识。
         // Preserve exact legacy page grants when business pages move out of the kernel.
@@ -752,10 +753,20 @@ public record PluginManifest(
         return !codes.isEmpty() && (!actionsRequired || action);
     }
 
+    private static String securitySubpageKey(String pluginId) {
+        return switch (pluginId == null ? "" : pluginId) {
+            case "captcha" -> "captcha";
+            case "passkey", "passkey-auth" -> "passkey";
+            case "wechat", "wechat-auth" -> "wechat";
+            default -> null;
+        };
+    }
+
     private static boolean securitySubpageRule(
             String pluginId, Rule rule, Set<String> permissionCodes) {
-        return Set.of("captcha", "passkey", "wechat").contains(pluginId)
-                && rule.path().startsWith("/api/platform/settings/" + pluginId)
+        String securityKey = securitySubpageKey(pluginId);
+        return securityKey != null
+                && rule.path().startsWith("/api/platform/settings/" + securityKey)
                 && !rule.publicAccess()
                 && !rule.authenticatedOnly()
                 && !rule.signedCallback()

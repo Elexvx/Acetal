@@ -154,6 +154,7 @@ public final class OfficeArchiveBudget {
                             try {
                                 reader.close();
                             } catch (XMLStreamException ignored) {
+                                // Ignore close failure after stream inspection completes or aborts.
                             }
                         }
                         counted.drain();

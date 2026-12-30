@@ -262,7 +262,7 @@ try {
           window.__acetalSessionSmoke.release(path);
         }
       });
-    } catch {}
+    } catch { /* Best-effort cleanup or fallback in script. */ }
   }
   await context.close();
   await browser.close();

@@ -238,6 +238,7 @@ public final class OfficeWorkerServer {
                 }
             }
         } catch (IOException ignored) {
+            // /proc/self/mountinfo may be unavailable in restricted or non-Linux environments.
         }
         return null;
     }
@@ -754,9 +755,11 @@ public final class OfficeWorkerServer {
                                 try {
                                     Files.deleteIfExists(path);
                                 } catch (IOException ignored) {
+                                    // Best-effort temp file cleanup during shutdown/error recovery.
                                 }
                             });
         } catch (IOException ignored) {
+            // Best-effort temp directory walk cleanup.
         }
     }
 

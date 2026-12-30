@@ -703,6 +703,7 @@ WITH RECURSIVE actor AS (
        AND (
            scope.data_scope = 'ALL'
            OR target_user.id IN (SELECT id FROM actor)
+           OR target_user.created_by IN (SELECT id FROM actor)
            OR ((SELECT active FROM org_active) AND scope.data_scope IN ('ORGANIZATION', 'SUBTREE', 'CUSTOM') AND EXISTS (
                SELECT 1 FROM platform_user_organization membership
                 WHERE membership.user_id = target_user.id
@@ -937,7 +938,7 @@ SELECT target.id
    )
    AND (
        (SELECT allowed FROM global_scope)
-       OR (target.id IN (SELECT id FROM actor) AND EXISTS (SELECT 1 FROM scopes))
+       OR ((target.id IN (SELECT id FROM actor) OR target.created_by IN (SELECT id FROM actor)) AND EXISTS (SELECT 1 FROM scopes))
        OR ((SELECT active FROM org_active) AND EXISTS (
            SELECT 1 FROM platform_user_organization membership
             WHERE membership.user_id = target.id
@@ -1899,6 +1900,8 @@ CREATE TABLE public.platform_user (
     primary_credential_revision uuid DEFAULT gen_random_uuid() NOT NULL,
     factor_credential_revision uuid DEFAULT gen_random_uuid() NOT NULL,
     layout_settings jsonb,
+    created_by uuid,
+    CONSTRAINT platform_user_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.platform_user(id) ON DELETE SET NULL,
     CONSTRAINT platform_user_file_quota_bytes_nonnegative CHECK (((file_quota_bytes_override IS NULL) OR (file_quota_bytes_override >= 0))),
     CONSTRAINT platform_user_file_quota_files_nonnegative CHECK (((file_quota_files_override IS NULL) OR (file_quota_files_override >= 0))),
     CONSTRAINT platform_user_preferred_locale_check CHECK (((preferred_locale IS NULL) OR ((preferred_locale)::text ~ '^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$'::text))),
@@ -3035,6 +3038,7 @@ CREATE INDEX platform_sms_pending ON public.platform_sms_delivery USING btree (a
 CREATE INDEX platform_sms_pending_expiry ON public.platform_sms_delivery USING btree (expires_at) WHERE ((state)::text = 'PENDING'::text);
 
 CREATE INDEX platform_user_deleted_at_idx ON public.platform_user USING btree (deleted_at);
+CREATE INDEX platform_user_created_by_idx ON public.platform_user USING btree (created_by);
 
 CREATE INDEX platform_user_organization_org_idx ON public.platform_user_organization USING btree (organization_id);
 
@@ -3267,4 +3271,54 @@ ALTER TABLE ONLY public.platform_setting_revision
 ALTER TABLE ONLY public.spring_session_attributes
     ADD CONSTRAINT spring_session_attributes_session_primary_id_fkey FOREIGN KEY (session_primary_id) REFERENCES public.spring_session(primary_id) ON DELETE CASCADE;
 
+-- Explicit B-Tree indexes for all previously unindexed foreign-key columns.
+CREATE INDEX platform_user_import_task_preview_idx ON public.platform_user_import_task USING btree (preview_id);
+CREATE INDEX platform_account_agreement_acceptance_snapshot_idx ON public.platform_account_agreement_acceptance USING btree (snapshot_id);
+CREATE INDEX platform_feedback_handled_by_idx ON public.platform_feedback USING btree (handled_by);
+CREATE INDEX platform_login_challenge_user_idx ON public.platform_login_challenge USING btree (user_id);
+CREATE INDEX platform_notification_event_idx ON public.platform_notification USING btree (event_id);
+CREATE INDEX platform_passkey_challenge_reauth_idx ON public.platform_passkey_challenge USING btree (reauthentication_challenge_id);
+CREATE INDEX platform_passkey_challenge_user_idx ON public.platform_passkey_challenge USING btree (user_id);
+CREATE INDEX platform_password_change_requirement_issued_by_idx ON public.platform_password_change_requirement USING btree (issued_by);
+CREATE INDEX platform_plugin_installation_digest_idx ON public.platform_plugin_installation USING btree (digest);
+CREATE INDEX platform_public_auth_challenge_user_idx ON public.platform_public_auth_challenge USING btree (user_id);
+CREATE INDEX platform_reauthentication_ticket_user_idx ON public.platform_reauthentication_ticket USING btree (user_id);
+CREATE INDEX platform_registration_completion_account_idx ON public.platform_registration_completion USING btree (account_id);
+CREATE INDEX platform_registration_completion_challenge_idx ON public.platform_registration_completion USING btree (challenge_id);
+CREATE INDEX platform_registration_completion_proof_idx ON public.platform_registration_completion USING btree (proof_id);
+CREATE INDEX platform_registration_policy_default_role_idx ON public.platform_registration_policy USING btree (default_role_id);
+CREATE INDEX platform_role_custom_organization_org_idx ON public.platform_role_custom_organization USING btree (organization_id);
+CREATE INDEX platform_role_preview_bootstrap_audit_actor_idx ON public.platform_role_preview_bootstrap_audit USING btree (actor_id);
+CREATE INDEX platform_role_preview_context_actor_idx ON public.platform_role_preview_context USING btree (actor_id);
+CREATE INDEX platform_role_preview_resource_ticket_actor_idx ON public.platform_role_preview_resource_ticket USING btree (actor_id);
+CREATE INDEX platform_role_preview_resource_ticket_session_idx ON public.platform_role_preview_resource_ticket USING btree (session_primary_id);
+CREATE INDEX platform_wechat_attempt_contact_proof_idx ON public.platform_wechat_attempt USING btree (contact_proof_id);
+CREATE INDEX platform_wechat_attempt_user_idx ON public.platform_wechat_attempt USING btree (user_id);
+
 -- Acetal platform main core baseline complete
+
+CREATE TABLE public.platform_ledger_entry (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    title character varying(200) NOT NULL,
+    entry_type character varying(16) NOT NULL,
+    amount numeric(18,2) NOT NULL,
+    created_by uuid,
+    owner_id uuid,
+    scope_group_id uuid,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    deleted_at timestamp with time zone,
+    version bigint DEFAULT 0 NOT NULL,
+    CONSTRAINT platform_ledger_entry_pkey PRIMARY KEY (id),
+    CONSTRAINT platform_ledger_entry_type_check CHECK ((entry_type)::text = ANY (ARRAY['INCOME'::text, 'EXPENSE'::text])),
+    CONSTRAINT platform_ledger_entry_amount_positive CHECK (amount > 0),
+    CONSTRAINT platform_ledger_entry_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.platform_user(id) ON DELETE SET NULL,
+    CONSTRAINT platform_ledger_entry_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.platform_user(id) ON DELETE SET NULL
+);
+
+CREATE INDEX platform_ledger_entry_owner_active_idx ON public.platform_ledger_entry USING btree (deleted_at, created_by, created_at DESC);
+CREATE INDEX platform_ledger_entry_type_idx ON public.platform_ledger_entry USING btree (deleted_at, entry_type);
+
+INSERT INTO public.platform_navigation_menu(id, parent_id, menu_code, label_key, label_default, menu_type, section_key, path, permission_key, global_only, module_id, sort_order, enabled, built_in, deleted, version)
+VALUES ('00000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000001', 'ledger', 'ledger', '收支台账', 'PAGE', 'ledger', '/dashboard/ledger', 'platform:ledger:access', false, NULL, 20, true, true, false, 1)
+ON CONFLICT (menu_code) DO NOTHING;

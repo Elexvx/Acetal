@@ -46,13 +46,13 @@ public class RoleController {
 
     @PostMapping("/roles")
     @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
-    public RoleResponse create(@RequestBody RoleService.RoleInput input, Authentication auth) {
+    public RoleResponse create(@com.acetal.platform.common.BoundedBody(maxBytes = 65536, errorCode = "invalidRole") @RequestBody RoleService.RoleInput input, Authentication auth) {
         return RoleResponse.from(service.create(input, auth.getName()));
     }
 
     @PutMapping("/roles/{id}")
     public RoleResponse update(
-            @PathVariable UUID id, @RequestBody RoleService.RoleInput input, Authentication auth) {
+            @PathVariable UUID id, @com.acetal.platform.common.BoundedBody(maxBytes = 65536, errorCode = "invalidRole") @RequestBody RoleService.RoleInput input, Authentication auth) {
         return RoleResponse.from(service.update(id, input, auth.getName()));
     }
 
@@ -83,7 +83,7 @@ public class RoleController {
 
     @PutMapping("/users/{id}/roles")
     public RoleService.UserRoles assign(
-            @PathVariable UUID id, @RequestBody RoleService.Assignment input, Authentication auth) {
+            @PathVariable UUID id, @com.acetal.platform.common.BoundedBody(maxBytes = 16384, errorCode = "invalidRoleAssignment") @RequestBody RoleService.Assignment input, Authentication auth) {
         return service.assign(id, input, auth.getName());
     }
 }

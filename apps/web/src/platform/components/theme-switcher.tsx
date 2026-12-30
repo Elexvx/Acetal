@@ -2,11 +2,13 @@
 
 import { DesktopOutlined, MoonOutlined, SunOutlined } from "@ant-design/icons";
 import { Button, Dropdown, Tooltip } from "antd";
+import { useState } from "react";
 import type { ThemeMode } from "@/platform/preferences/model";
 import { usePreferences } from "@/platform/providers";
 
 export function ThemeSwitcher({ className }: { className?: string } = {}) {
   const { themeMode, setThemeMode, t } = usePreferences();
+  const [open, setOpen] = useState(false);
 
   const icon = themeMode === "system"
     ? <DesktopOutlined />
@@ -22,6 +24,8 @@ export function ThemeSwitcher({ className }: { className?: string } = {}) {
 
   return (
     <Dropdown
+      open={open}
+      onOpenChange={setOpen}
       trigger={["click"]}
       placement="bottomRight"
       menu={{
@@ -52,7 +56,7 @@ export function ThemeSwitcher({ className }: { className?: string } = {}) {
         },
       }}
     >
-      <Tooltip title={activeLabel}>
+      <Tooltip title={open ? "" : activeLabel}>
         <Button
           className={className}
           type="text"

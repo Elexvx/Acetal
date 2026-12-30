@@ -153,7 +153,8 @@ public class ModuleStateStore implements ModuleRuntime, ModuleCapabilityPort {
             return enabled;
         }
         var txStates = readOnlyTransactionStates();
-        if (txStates != null) return txStates.computeIfAbsent(moduleId, this::queryEnabled);
+        if (txStates.isPresent())
+            return txStates.get().computeIfAbsent(moduleId, this::queryEnabled);
         return queryEnabled(moduleId);
     }
 
@@ -165,24 +166,24 @@ public class ModuleStateStore implements ModuleRuntime, ModuleCapabilityPort {
                 .orElse(false);
     }
 
-    private Map<String, Boolean> readOnlyTransactionStates() {
+    private Optional<Map<String, Boolean>> readOnlyTransactionStates() {
         if (!org.springframework.transaction.support.TransactionSynchronizationManager
                         .isActualTransactionActive()
                 || !org.springframework.transaction.support.TransactionSynchronizationManager
                         .isCurrentTransactionReadOnly()
                 || !org.springframework.transaction.support.TransactionSynchronizationManager
-                        .isSynchronizationActive()) return null;
+                        .isSynchronizationActive()) return Optional.empty();
         for (var sync :
                 org.springframework.transaction.support.TransactionSynchronizationManager
                         .getSynchronizations()) {
             if (sync instanceof ReadOnlyStateSynchronization current && current.owner() == this) {
-                return current.states();
+                return Optional.of(current.states());
             }
         }
         var created = new ReadOnlyStateSynchronization();
         org.springframework.transaction.support.TransactionSynchronizationManager
                 .registerSynchronization(created);
-        return created.states();
+        return Optional.of(created.states());
     }
 
     private final class ReadOnlyStateSynchronization

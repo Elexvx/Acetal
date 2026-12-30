@@ -823,6 +823,7 @@ export const messages = {
     organizationSortNoHelp: "À un même niveau, les valeurs les plus petites apparaissent d’abord.",
     invalidOrganizationSortNo: "Saisissez un entier compris entre 0 et 2 147 483 647.",
     dictionaries: "Dictionnaires",
+    ledger: "Grand livre",
     importDictionary: "Importer un dictionnaire",
     exportDictionary: "Exporter le dictionnaire",
     chooseDataset: "Choisir un fichier",

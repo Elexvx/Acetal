@@ -81,6 +81,7 @@ import { syncMenuState, type MenuState } from "@/platform/shell/menu-state";
 import { currentSessionRevision, currentSessionUserId, subscribeSessionBoundary } from "@/platform/auth/session-lifecycle";
 const coreRolePreviewPageIds = new Set([
   "home",
+  "ledger",
   "users",
   "roles",
   "audit",
@@ -137,8 +138,8 @@ export function Workspace({ children = null }: { children?: React.ReactNode }) {
   const previousSessionRevision = useRef(sessionRevision);
   const previousAuthorizationSignature = useRef<string | null>(null);
   const client = useQueryClient();
-  const { dark, t, layoutSettings, updatePreferences, updateLayoutSettings, saveLayoutSettings, resetLayoutSettings } = usePreferences();
-  const { message } = App.useApp();
+  const { dark, t, locale, layoutSettings, updatePreferences, updateLayoutSettings, saveLayoutSettings, resetLayoutSettings } = usePreferences();
+  const { message, notification } = App.useApp();
   const errorText = (error: unknown) =>
     t(error instanceof ApiError && error.status === 403 ? "forbidden" : "unavailable");
 
@@ -184,7 +185,8 @@ export function Workspace({ children = null }: { children?: React.ReactNode }) {
     queryKey: ["session"],
     staleTime: 0,
     refetchOnWindowFocus: true,
-    refetchInterval: 30_000,
+    refetchOnReconnect: true,
+    refetchInterval: 5_000,
     queryFn: ({ signal }) => sessionMe<CurrentUser>("workspace-session", signal),
   });
   const authorizationSignature = user.data ? effectiveAuthorizationSignature(user.data) : null;
@@ -197,7 +199,21 @@ export function Workspace({ children = null }: { children?: React.ReactNode }) {
     previousAuthorizationSignature.current = authorizationSignature;
     if (previous === null || previous === authorizationSignature) return;
     void refreshAuthorizationScopedQueries(client, runtimeNavigationQueryKey(user.data, sessionRevision));
-  }, [authorizationSignature, client, sessionRevision, user.data]);
+    const isZh = String(locale || "").toLowerCase().startsWith("zh");
+    notification.info({
+      key: "acetal-authorization-changed",
+      message: isZh ? "权限信息已变更" : "Permissions updated",
+      description: isZh
+        ? "系统检测到当前账号权限或数据范围已更新，菜单与列表已自动同步；如仍有未刷新内容，可点击立即刷新。"
+        : "Your account permissions or data scope changed. Menus and data have been synced automatically; reload if needed.",
+      duration: 8,
+      btn: (
+        <Button type="primary" size="small" onClick={() => window.location.reload()}>
+          {isZh ? "立即刷新" : "Reload now"}
+        </Button>
+      ),
+    });
+  }, [authorizationSignature, client, locale, notification, sessionRevision, user.data]);
   useEffect(() => {
     if (previousSessionRevision.current === sessionRevision) return;
     previousSessionRevision.current = sessionRevision;
@@ -228,7 +244,7 @@ export function Workspace({ children = null }: { children?: React.ReactNode }) {
     queryFn: ({ signal }) => api<RuntimeNavigationNode[]>("/platform/navigation", { signal }),
     enabled: Boolean(user.data),
     staleTime: 0,
-    refetchInterval: 30_000,
+    refetchInterval: 5_000,
     refetchOnWindowFocus: true,
   });
   const paymentCoreEnabled = (user.data?.enabledModules ?? []).includes("payment-core");

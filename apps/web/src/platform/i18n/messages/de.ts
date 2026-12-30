@@ -823,6 +823,7 @@ export const messages = {
     organizationSortNoHelp: "Auf derselben Ebene erscheinen kleinere Zahlen zuerst.",
     invalidOrganizationSortNo: "Geben Sie eine ganze Zahl zwischen 0 und 2147483647 ein.",
     dictionaries: "Wörterbücher",
+    ledger: "Kassenbuch",
     importDictionary: "Wörterbuch importieren",
     exportDictionary: "Wörterbuch exportieren",
     chooseDataset: "Datei auswählen",

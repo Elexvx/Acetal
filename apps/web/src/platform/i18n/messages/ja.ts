@@ -823,6 +823,7 @@ export const messages = {
     organizationSortNoHelp: "同じ階層では、数値が小さい組織が先に表示されます。",
     invalidOrganizationSortNo: "0 以上 2147483647 以下の整数を入力してください。",
     dictionaries: "辞書管理",
+    ledger: "収支台帳",
     importDictionary: "辞書をインポート",
     exportDictionary: "辞書をエクスポート",
     chooseDataset: "辞書ファイルを選択",

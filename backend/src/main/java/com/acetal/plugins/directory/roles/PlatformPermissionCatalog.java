@@ -189,7 +189,18 @@ final class PlatformPermissionCatalog {
                                 PlatformOperation.DICTIONARY_UPDATE,
                                 PlatformOperation.DICTIONARY_DELETE,
                                 PlatformOperation.DICTIONARY_IMPORT,
-                                PlatformOperation.DICTIONARY_EXPORT)));
+                                PlatformOperation.DICTIONARY_EXPORT)),
+                group(
+                        "ledger",
+                        "ledger",
+                        page(
+                                PlatformPageId.LEDGER,
+                                "ledger",
+                                "overview",
+                                20,
+                                PlatformOperation.LEDGER_CREATE,
+                                PlatformOperation.LEDGER_UPDATE,
+                                PlatformOperation.LEDGER_DELETE)));
     }
 
     static Set<String> permissions() {

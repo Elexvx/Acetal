@@ -303,7 +303,7 @@ async function waitForHealth(url, timeoutMs = 90_000) {
         redirect: "error",
       });
       if (response.status === 200 && (await response.text()) === "ok") return;
-    } catch {}
+    } catch { /* Best-effort cleanup or fallback in script. */ }
     await new Promise((resolve) => setTimeout(resolve, 400));
   }
   throw new Error(`Office worker did not become healthy at ${url}; inspect Docker container health and logs.`);

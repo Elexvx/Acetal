@@ -162,7 +162,41 @@ public class UserXlsxExportService {
             }
             workbookRows.add(List.copyOf(row));
         }
-        return DocumentWorkerClient.writeWorkbook(List.copyOf(workbookRows));
+        try {
+            return DocumentWorkerClient.writeWorkbook(List.copyOf(workbookRows));
+        } catch (ResponseStatusException unavailable) {
+            if (unavailable.getStatusCode().value() != HttpStatus.SERVICE_UNAVAILABLE.value()) {
+                throw unavailable;
+            }
+            return writeWorkbookFallback(workbookRows);
+        }
+    }
+
+    private static byte[] writeWorkbookFallback(List<List<String>> rows) {
+        var workbook = new org.apache.poi.xssf.streaming.SXSSFWorkbook(100);
+        try (var output = new java.io.ByteArrayOutputStream()) {
+            var sheet = workbook.createSheet("users");
+            for (int rowIndex = 0; rowIndex < rows.size(); rowIndex++) {
+                var sourceRow = rows.get(rowIndex);
+                var targetRow = sheet.createRow(rowIndex);
+                for (int colIndex = 0; colIndex < sourceRow.size(); colIndex++) {
+                    String value = sourceRow.get(colIndex);
+                    targetRow.createCell(colIndex).setCellValue(value == null ? "" : value);
+                }
+            }
+            workbook.write(output);
+            return output.toByteArray();
+        } catch (java.io.IOException ioFailure) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR, "unavailable", ioFailure);
+        } finally {
+            workbook.dispose();
+            try {
+                workbook.close();
+            } catch (java.io.IOException ignored) {
+                // Closing streaming workbook after write/dispose is best-effort cleanup.
+            }
+        }
     }
 
     static String exportCellValue(Field field, String value, Map<String, String> statusLabels) {

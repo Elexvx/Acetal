@@ -376,7 +376,7 @@ async function saveC1IdentitySwitchEvidence(context, pageA, pageB, trace, error)
   const states = await Promise.all([pageState(pageA), pageState(pageB)]);
   trace.responseBodiesSettled = await settleTraceResponses(trace);
   for (const [page, filename] of [[pageA, 'fs01-c1-tab-a-identity-switch-failure.png'], [pageB, 'fs01-c1-tab-b-identity-switch-failure.png']]) {
-    try { await page.screenshot({ path: path.join(artifactDir, filename), fullPage: true }); } catch {}
+    try { await page.screenshot({ path: path.join(artifactDir, filename), fullPage: true }); } catch { /* Best-effort cleanup or fallback in script. */ }
   }
   const report = {
     scenario: 'FS01-C1 settings confirmation must retire across a shared-cookie account switch',
@@ -1063,7 +1063,7 @@ try {
   });
   filePageA.on('console', message => {
     if (message.text().startsWith('QA_SESSION_API_TRACE ')) {
-      try { c3IdentityTrace.sessionApiTrace.push(JSON.parse(message.text().slice('QA_SESSION_API_TRACE '.length))); } catch {}
+      try { c3IdentityTrace.sessionApiTrace.push(JSON.parse(message.text().slice('QA_SESSION_API_TRACE '.length))); } catch { /* Best-effort cleanup or fallback in script. */ }
     } else if (message.text().startsWith('QA_SESSION_INVALIDATED ')) {
       c3IdentityTrace.sessionApiTrace.push({ event: 'invalidated', count: Number(message.text().slice('QA_SESSION_INVALIDATED '.length)), at: new Date().toISOString() });
     } else if (message.text() === 'QA_SESSION_EXPIRED') {
@@ -1101,7 +1101,7 @@ try {
   });
   filePageB.on('console', message => {
     if (message.text().startsWith('QA_SESSION_API_TRACE ')) {
-      try { c3IdentityTraceB.sessionApiTrace.push(JSON.parse(message.text().slice('QA_SESSION_API_TRACE '.length))); } catch {}
+      try { c3IdentityTraceB.sessionApiTrace.push(JSON.parse(message.text().slice('QA_SESSION_API_TRACE '.length))); } catch { /* Best-effort cleanup or fallback in script. */ }
     } else if (message.text().startsWith('QA_SESSION_INVALIDATED ')) {
       c3IdentityTraceB.sessionApiTrace.push({ event: 'invalidated', count: Number(message.text().slice('QA_SESSION_INVALIDATED '.length)), at: new Date().toISOString() });
     } else if (message.text() === 'QA_SESSION_EXPIRED') {
@@ -1422,11 +1422,11 @@ try {
   if (c3IdentityFailure) throw c3IdentityFailure;
   if (c2BUsabilityFailure) throw c2BUsabilityFailure;
 } finally {
-  try { releaseStaleA401Gate?.(); } catch {}
+  try { releaseStaleA401Gate?.(); } catch { /* Best-effort cleanup or fallback in script. */ }
   for (const context of contexts) {
-    try { await context.unrouteAll({ behavior: 'ignoreErrors' }); } catch {}
+    try { await context.unrouteAll({ behavior: 'ignoreErrors' }); } catch { /* Best-effort cleanup or fallback in script. */ }
   }
-  try { resolveGate?.(); } catch {}
+  try { resolveGate?.(); } catch { /* Best-effort cleanup or fallback in script. */ }
   await Promise.all(contexts.map(context => context.close()));
   await browser.close();
   cleanupFixtures();
