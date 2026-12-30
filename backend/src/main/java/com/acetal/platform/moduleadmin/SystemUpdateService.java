@@ -154,7 +154,8 @@ public class SystemUpdateService {
                 this.latestNotes = remote.notes();
                 this.latestUrl = remote.url();
                 this.publishedAt = remote.publishedAt();
-                this.updateAvailable = isUpdateAvailable(currentVersion, currentCommit, remote);
+                this.updateAvailable =
+                        isUpdateAvailable(repoRoot, currentVersion, currentCommit, remote);
                 this.lastCheckedAt = checkedAt;
                 this.checkError = null;
             }
@@ -610,7 +611,7 @@ public class SystemUpdateService {
     }
 
     private boolean isUpdateAvailable(
-            String currentVersion, String currentCommit, RemoteInfo remote) {
+            Path repoRoot, String currentVersion, String currentCommit, RemoteInfo remote) {
         if (remote == null || isBlank(remote.version()) || "unknown".equals(remote.version())) {
             return false;
         }
@@ -618,7 +619,10 @@ public class SystemUpdateService {
             if (isBlank(currentCommit)) {
                 return true;
             }
-            return !currentCommit.equalsIgnoreCase(remote.version());
+            if (currentCommit.equalsIgnoreCase(remote.version())) {
+                return false;
+            }
+            return !isCommitAncestorOfHead(repoRoot, remote.version());
         }
         String currentNorm = normalizeVersion(currentVersion);
         String latestNorm = normalizeVersion(remote.version());
@@ -626,6 +630,14 @@ public class SystemUpdateService {
             return true;
         }
         return !currentNorm.equalsIgnoreCase(latestNorm);
+    }
+
+    private boolean isCommitAncestorOfHead(Path repoRoot, String commitSha) {
+        if (repoRoot == null || isBlank(commitSha) || !isGitAvailable()) {
+            return false;
+        }
+        return runProbe(List.of("git", "merge-base", "--is-ancestor", commitSha, "HEAD"), repoRoot)
+                != null;
     }
 
     private void appendLog(String line) {
