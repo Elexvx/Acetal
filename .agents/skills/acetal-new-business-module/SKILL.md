@@ -5,12 +5,10 @@ description: Build a new business CRUD module on top of the Acetal foundation wi
 
 # Build a New Business Module on Acetal
 
-Use this skill whenever adding a new domain/business module (e.g., CRM, inventory, ledger, ticketing, approvals, finance) directly inside an Acetal application. Follow the verified reference implementation in `ledger`.
+Use this skill whenever adding a new domain/business module (e.g., CRM, inventory, ticketing, approvals, finance) directly inside an Acetal application.
 
 ## Reference Files (Read Before Writing)
 
-- Backend: `backend/src/main/java/com/acetal/platform/ledger/LedgerController.java`, `LedgerService.java`
-- Frontend: `apps/web/src/features/ledger/manifest.ts`, `module.tsx`, `ledger-page.tsx`
 - Registration: `apps/web/src/app/dashboard-modules.tsx`, `apps/web/src/platform/modules/catalog.ts`
 - Permissions: `backend/src/main/java/com/acetal/platform/identity/PlatformHttpPermissionPolicy.java`, `backend/src/main/java/com/acetal/plugins/directory/roles/PlatformPermissionCatalog.java`
 

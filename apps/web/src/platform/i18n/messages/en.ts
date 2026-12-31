@@ -869,7 +869,6 @@ export const messages = {
     organizationSortNoHelp: "Smaller numbers appear first within the same level.",
     invalidOrganizationSortNo: "Enter a whole number from 0 to 2,147,483,647.",
     dictionaries: "Dictionaries",
-    ledger: "Ledger",
     importDictionary: "Import dictionary",
     exportDictionary: "Export dictionary",
     chooseDataset: "Choose dictionary file",

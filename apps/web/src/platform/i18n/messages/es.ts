@@ -869,7 +869,6 @@ export const messages = {
     organizationSortNoHelp: "En el mismo nivel, los valores menores aparecen primero.",
     invalidOrganizationSortNo: "Introduce un entero entre 0 y 2147483647.",
     dictionaries: "Diccionarios",
-    ledger: "Libro mayor",
     importDictionary: "Importar diccionario",
     exportDictionary: "Exportar diccionario",
     chooseDataset: "Elegir archivo",

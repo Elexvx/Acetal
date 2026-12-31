@@ -83,7 +83,6 @@ import { syncMenuState, type MenuState } from "@/platform/shell/menu-state";
 import { currentSessionRevision, currentSessionUserId, subscribeSessionBoundary } from "@/platform/auth/session-lifecycle";
 const coreRolePreviewPageIds = new Set([
   "home",
-  "ledger",
   "users",
   "roles",
   "audit",

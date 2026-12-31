@@ -45,7 +45,6 @@ class ArchitectureTest {
                             Set.of("content", "dictionaries", "identity", "notifications")),
                     Map.entry("files", Set.of("identity", "settings")),
                     Map.entry("identity", Set.of()),
-                    Map.entry("ledger", Set.of()),
                     Map.entry("localization", Set.of()),
                     Map.entry("mfa", Set.of("identity")),
                     Map.entry("mail", Set.of("communication")),

@@ -12,7 +12,7 @@ Acetal is an open-source, Agent-Ready enterprise application foundation. High-ri
 ## Repository Map
 
 - `framework/` — Public Java SDK & platform contracts (`platform-contracts`, `plugin-sdk`, `plugin-build`, `payment-sdk`, `storage-sdk`). Read `framework/AGENTS.md`.
-- `backend/` — Spring Boot host + 5 statically compiled core modules (`authenticationconsole`, `directory`, `navigationconsole`, `profileconsole`, `siteconsole` under `com.acetal.plugins.*`) + business modules (`com.acetal.platform.<domain>`, reference: `ledger`). Read `backend/AGENTS.md`.
+- `backend/` — Spring Boot host + 5 statically compiled core modules (`authenticationconsole`, `directory`, `navigationconsole`, `profileconsole`, `siteconsole` under `com.acetal.plugins.*`) + business modules (`com.acetal.platform.<domain>`). Read `backend/AGENTS.md`.
 - `apps/web/` — Umi Max + React 19 frontend; features live in `apps/web/src/features/<domain>/` and register via `apps/web/src/app/dashboard-modules.tsx` and `apps/web/src/platform/modules/catalog.ts`. Read `apps/web/AGENTS.md`.
 - `plugins/` — External optional PF4J extension plugins (`captcha/`) and plugin SDK (`sdk/`). Core modules are **never** packaged as PF4J zips. Read `plugins/AGENTS.md`.
 - `docs/` — Architecture & contracts. Start at `docs/AGENT_INDEX.md` instead of scanning all docs.

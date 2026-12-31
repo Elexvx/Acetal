@@ -869,7 +869,6 @@ export const messages = {
     organizationSortNoHelp: "같은 단계에서는 숫자가 작을수록 먼저 표시됩니다.",
     invalidOrganizationSortNo: "0 이상 2147483647 이하의 정수를 입력하세요.",
     dictionaries: "사전 관리",
-    ledger: "수지 장부",
     importDictionary: "사전 가져오기",
     exportDictionary: "사전 내보내기",
     chooseDataset: "사전 파일 선택",

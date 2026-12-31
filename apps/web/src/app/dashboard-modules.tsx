@@ -17,7 +17,6 @@ import { directoryFrontendModule } from "@/features/directory/module";
 import { navigationFrontendModule as navigationConsoleFrontendModule } from "@/features/navigation-console/module";
 import { profileConsoleFrontendModule } from "@/features/profile-console/module";
 import { siteConsoleFrontendModule } from "@/features/site-console/module";
-import { ledgerFrontendModule } from "@/features/ledger/module";
 import { productModules } from "@/product";
 
 const navigationFoundationModule: FrontendModule = {
@@ -38,7 +37,6 @@ const candidates: readonly FrontendModule[] = [
   navigationConsoleFrontendModule,
   profileConsoleFrontendModule,
   siteConsoleFrontendModule,
-  ledgerFrontendModule,
   ...productModules,
 ];
 

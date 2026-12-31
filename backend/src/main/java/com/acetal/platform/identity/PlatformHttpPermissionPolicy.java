@@ -514,28 +514,6 @@ final class PlatformHttpPermissionPolicy {
                 PlatformOperation.ROLE_DELETE,
                 "/api/platform/roles/*");
 
-        // 8b. 账本示例 / LEDGER (built-in demo income/expense CRUD; strictly server-timestamped &
-        // scoped)
-        page(routes, HttpMethod.GET, PlatformPageId.LEDGER, true, "/api/platform/ledger");
-        action(
-                routes,
-                HttpMethod.POST,
-                PlatformPageId.LEDGER,
-                PlatformOperation.LEDGER_CREATE,
-                "/api/platform/ledger");
-        action(
-                routes,
-                HttpMethod.PUT,
-                PlatformPageId.LEDGER,
-                PlatformOperation.LEDGER_UPDATE,
-                "/api/platform/ledger/*");
-        action(
-                routes,
-                HttpMethod.DELETE,
-                PlatformPageId.LEDGER,
-                PlatformOperation.LEDGER_DELETE,
-                "/api/platform/ledger/*");
-
         // 9. 用户与在线会话 / USERS & ONLINE SESSIONS (directory built-in core; specific paths precede /*)
         action(
                 routes,

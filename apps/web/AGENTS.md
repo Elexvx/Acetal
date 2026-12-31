@@ -6,7 +6,7 @@ Read `.agents/rules/frontend-design-system.md`, `DESIGN.md`, and `docs/reference
 
 - **Stack**: Umi Max `4.7.20`, Mako bundler, React `19.2.8`, Ant Design `6.6.3`, Ant Design X `2.7.0`, TypeScript `7.0.2`.
 - **Routing**: Keep top-level browser routes in `apps/web/.umirc.ts`. Dashboard business pages must be lazy-loaded via the feature registry (`apps/web/src/app/dashboard-modules.tsx` and `apps/web/src/platform/modules/catalog.ts`).
-- **Feature layout**: Business & built-in modules live in `apps/web/src/features/<domain>/` with `manifest.ts`, `module.tsx`, and `<domain>-page.tsx` (reference: `apps/web/src/features/ledger/`).
+- **Feature layout**: Business & built-in modules live in `apps/web/src/features/<domain>/` with `manifest.ts`, `module.tsx`, and `<domain>-page.tsx`.
 - **Platform layer**: Shared API client, auth, i18n, files, and shell live in `apps/web/src/platform/`.
 
 ## Hard Rules

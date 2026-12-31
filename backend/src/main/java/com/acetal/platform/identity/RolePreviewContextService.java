@@ -860,7 +860,6 @@ public class RolePreviewContextService implements AuthorizationContextBoundaryPo
                         "/api/platform/modules",
                         "/api/platform/navigation",
                         "/api/platform/audit",
-                        "/api/platform/ledger",
                         "/api/account/profile",
                         "/api/account/profile-values",
                         "/api/account/profile-fields",

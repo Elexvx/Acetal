@@ -19,7 +19,6 @@ import { eventsManifest } from "../../features/events/manifest.ts";
 import { navigationManifest } from "../../features/navigation/manifest.ts";
 import { auditManifest } from "../../features/audit/manifest.ts";
 import { communicationManifest } from "../../features/communication/manifest.ts";
-import { ledgerManifest } from "../../features/ledger/manifest.ts";
 import { productManifests } from "../../product/manifest.ts";
 
 const coreCandidates = [
@@ -37,7 +36,6 @@ const coreCandidates = [
   navigationManifest,
   auditManifest,
   communicationManifest,
-  ledgerManifest,
 ] as const;
 
 const candidates: readonly FrontendModuleManifest[] = [

@@ -275,7 +275,9 @@ public class SystemUpdateService {
                     return 0;
                 }
                 String conflicts =
-                        runProbe(List.of("git", "diff", "--name-only", "--diff-filter=U"), repoRoot);
+                        runProbe(
+                                List.of("git", "--no-optional-locks", "diff", "--name-only", "--diff-filter=U"),
+                                repoRoot);
                 if (!isBlank(conflicts)) {
                     appendLog(
                             "[error] Merge conflicts detected; aborting merge to keep working tree clean:");
@@ -639,7 +641,8 @@ public class SystemUpdateService {
 
     private boolean isGitDirty(Path repoRoot) {
         if (repoRoot == null) return false;
-        String out = runProbe(List.of("git", "status", "--porcelain"), repoRoot);
+        String out =
+                runProbe(List.of("git", "--no-optional-locks", "status", "--porcelain"), repoRoot);
         return !isBlank(out);
     }
 

@@ -869,7 +869,6 @@ export const messages = {
     organizationSortNoHelp: "同级中数值越小越靠前。",
     invalidOrganizationSortNo: "排序号必须是 0 到 2147483647 之间的整数。",
     dictionaries: "字典管理",
-    ledger: "收支台账",
     importDictionary: "导入字典",
     exportDictionary: "导出字典",
     chooseDataset: "选择字典文件",

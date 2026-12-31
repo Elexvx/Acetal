@@ -8,7 +8,7 @@ Read `.agents/rules/backend-architecture.md` and `docs/reference/backend-standar
 - **Built-in core modules** (statically compiled, never packaged as PF4J zips):
   `backend/src/main/java/com/acetal/plugins/{authenticationconsole,directory,navigationconsole,profileconsole,siteconsole}`
 - **Platform & business modules**:
-  `backend/src/main/java/com/acetal/platform/<domain>/` (reference CRUD module: `platform/ledger/`).
+  `backend/src/main/java/com/acetal/platform/<domain>/`.
 - **Schema**: Single global baseline `backend/src/main/resources/db/migration/main.sql`.
 
 ## Hard Rules

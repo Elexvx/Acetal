@@ -188,7 +188,6 @@ package_owners = {
     "directory": "directory",
     "templates": "directory",
     "sessions": "directory",
-    "ledger": "ledger",
     "navigationconsole": "navigation-console",
     "web": "platform",
     "modules": "kernel",

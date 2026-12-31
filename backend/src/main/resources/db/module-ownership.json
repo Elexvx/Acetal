@@ -80,8 +80,7 @@
     "platform_permission_projection_component": "identity",
     "platform_permission_retired_authority": "identity",
     "platform_permission_migration_archive": "identity",
-    "platform_role_custom_organization": "directory",
-    "platform_ledger_entry": "ledger"
+    "platform_role_custom_organization": "directory"
   },
   "objectOwners": {
     "platform_effective_authority": "identity",

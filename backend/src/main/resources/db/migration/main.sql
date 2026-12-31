@@ -3298,29 +3298,3 @@ CREATE INDEX platform_wechat_attempt_contact_proof_idx ON public.platform_wechat
 CREATE INDEX platform_wechat_attempt_user_idx ON public.platform_wechat_attempt USING btree (user_id);
 
 -- Acetal platform main core baseline complete
-
-CREATE TABLE public.platform_ledger_entry (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    title character varying(200) NOT NULL,
-    entry_type character varying(16) NOT NULL,
-    amount numeric(18,2) NOT NULL,
-    created_by uuid,
-    owner_id uuid,
-    scope_group_id uuid,
-    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    deleted_at timestamp with time zone,
-    version bigint DEFAULT 0 NOT NULL,
-    CONSTRAINT platform_ledger_entry_pkey PRIMARY KEY (id),
-    CONSTRAINT platform_ledger_entry_type_check CHECK ((entry_type)::text = ANY (ARRAY['INCOME'::text, 'EXPENSE'::text])),
-    CONSTRAINT platform_ledger_entry_amount_positive CHECK (amount > 0),
-    CONSTRAINT platform_ledger_entry_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.platform_user(id) ON DELETE SET NULL,
-    CONSTRAINT platform_ledger_entry_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.platform_user(id) ON DELETE SET NULL
-);
-
-CREATE INDEX platform_ledger_entry_owner_active_idx ON public.platform_ledger_entry USING btree (deleted_at, created_by, created_at DESC);
-CREATE INDEX platform_ledger_entry_type_idx ON public.platform_ledger_entry USING btree (deleted_at, entry_type);
-
-INSERT INTO public.platform_navigation_menu(id, parent_id, menu_code, label_key, label_default, menu_type, section_key, path, permission_key, global_only, module_id, sort_order, enabled, built_in, deleted, version)
-VALUES ('00000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000001', 'ledger', 'ledger', '收支台账', 'PAGE', 'ledger', '/dashboard/ledger', 'platform:ledger:access', false, NULL, 20, true, true, false, 1)
-ON CONFLICT (menu_code) DO NOTHING;

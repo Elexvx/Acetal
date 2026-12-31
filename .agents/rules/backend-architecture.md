@@ -2,7 +2,7 @@
 
 1. **Module Placement**:
    - Permanent core modules live in `backend/src/main/java/com/acetal/plugins/{authenticationconsole,directory,navigationconsole,profileconsole,siteconsole}` and are Spring `@Configuration` beans (`PlatformModule(..., true)`).
-   - Business/domain modules live in `backend/src/main/java/com/acetal/platform/<domain>/` (reference: `platform/ledger/`).
+   - Business/domain modules live in `backend/src/main/java/com/acetal/platform/<domain>/`.
    - Public contracts shared with plugins live in `framework/platform-contracts/` or `framework/*-sdk/`.
 
 2. **HTTP & Security Contracts**:
