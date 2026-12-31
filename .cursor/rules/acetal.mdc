@@ -1,0 +1,11 @@
+---
+description: Acetal Agent-Ready Foundation global rules and skill routing
+alwaysApply: true
+---
+
+Follow `AGENTS.md` at the repository root as the single source of truth.
+
+- Before editing a subsystem, read its scoped `AGENTS.md` (`backend/`, `framework/`, `apps/web/`, `plugins/`) and the matching rule in `.agents/rules/`.
+- For new business modules, external plugins, local bootstrap, or verification, follow the matching workflow in `.agents/skills/`.
+- Use `docs/AGENT_INDEX.md` for task-to-doc routing.
+- Always run `pnpm agent:l1` (and `pnpm agent:l2` when touching logic or tests) before finishing.

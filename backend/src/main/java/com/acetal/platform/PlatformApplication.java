@@ -9,7 +9,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @org.springframework.scheduling.annotation.EnableScheduling
-@SpringBootApplication(scanBasePackages = {"com.acetal.platform", "com.acetal.plugins"})
+@SpringBootApplication(scanBasePackages = {"com.acetal"})
 public class PlatformApplication {
     public static void main(String[] args) {
         if (args.length >= 2 && "--office-parser-child".equals(args[0])) {

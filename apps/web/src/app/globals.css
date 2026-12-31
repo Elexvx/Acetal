@@ -1025,8 +1025,11 @@ input {
   min-width: 0;
 }
 
+.workspace-page .ant-pro-grid-content,
+.workspace-page .ant-pro-grid-content-children,
 .workspace-page .ant-pro-page-container-children-container,
 .workspace-page .ant-pro-page-container-children-content {
+  width: 100%;
   max-width: 100%;
   min-width: 0;
 }
@@ -1088,13 +1091,17 @@ input {
 .workbench {
   display: grid;
   width: 100%;
-  gap: 24px;
+  gap: 16px;
+}
+
+.workbench-greeting-card .ant-pro-card-body {
+  padding-block: 14px;
 }
 
 .workbench-greeting {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -1188,6 +1195,7 @@ input {
 
 .resource-table {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 16px;
 }
@@ -1286,13 +1294,20 @@ input {
   white-space: nowrap;
 }
 
-.resource-table .resource-table-cell-ellipsis {
+/* Scope table-cell utility classes strictly to .ant-table so ProTable's QueryFilter
+   (which spreads column.className onto search form items) is never squished to width: 1%. */
+.resource-table .ant-table .resource-table-cell-ellipsis {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.resource-table .resource-table-cell-ellipsis .file-preview-link > span {
+.resource-table .ant-table .resource-table-col-compact {
+  width: 1% !important;
+  white-space: nowrap;
+}
+
+.resource-table .ant-table .resource-table-cell-ellipsis .file-preview-link > span {
   display: inline-block;
   max-width: 100%;
   overflow: hidden;
@@ -2290,10 +2305,10 @@ textarea.editor-surface-editable {
   max-width: 100vw;
 }
 
-/* 全局统一左右抽屉宽度（排除移动端侧边栏导航抽屉） */
+/* 全局统一左右抽屉默认宽度（排除移动端侧边栏导航抽屉），允许显式宽抽屉通过内联 width 覆盖 */
 .ant-drawer-right .ant-drawer-content-wrapper,
 .ant-drawer-left:not(:has(.ant-pro-sider)) .ant-drawer-content-wrapper {
-  width: min(var(--platform-drawer-width), 100vw) !important;
+  width: min(var(--platform-drawer-width), 100vw);
 }
 
 .ant-drawer .ant-drawer-content,

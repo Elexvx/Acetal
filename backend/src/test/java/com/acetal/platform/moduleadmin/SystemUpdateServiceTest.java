@@ -20,21 +20,26 @@ class SystemUpdateServiceTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private SystemUpdateService newService() {
+        return newService("", "origin", "ff-only");
+    }
+
+    private SystemUpdateService newService(String workDir, String remote, String strategy) {
         return new SystemUpdateService(
                 objectMapper,
                 "Elexvx/Acetal",
                 "main",
                 "",
-                "",
+                workDir,
                 "0.1.0-SNAPSHOT",
                 "https://api.github.com",
                 "",
                 "",
                 "",
                 "",
-                "origin",
+                remote,
                 "",
-                "");
+                "",
+                strategy);
     }
 
     @Test
@@ -136,6 +141,62 @@ class SystemUpdateServiceTest {
         assertFalse(service.isUpdateAvailable(repo, "0.1.0-SNAPSHOT", secondShort, remoteFirst));
         assertFalse(service.isUpdateAvailable(repo, "0.1.0-SNAPSHOT", secondShort, remoteSecond));
         assertTrue(service.isUpdateAvailable(repo, "0.1.0-SNAPSHOT", secondShort, remoteUnknown));
+    }
+
+    @Test
+    void mergeStrategyUpdatesDownstreamRepoAndAbortsCleanlyOnConflict(@TempDir Path tmp)
+            throws Exception {
+        assertEquals("ff-only", SystemUpdateService.normalizeStrategy(null));
+        assertEquals("ff-only", SystemUpdateService.normalizeStrategy("ff-only"));
+        assertEquals("merge", SystemUpdateService.normalizeStrategy("MERGE"));
+
+        Path upstream = tmp.resolve("upstream");
+        Path downstream = tmp.resolve("downstream");
+        Files.createDirectories(upstream);
+        runGit(upstream, "init", "-b", "main");
+        runGit(upstream, "config", "user.email", "base@example.com");
+        runGit(upstream, "config", "user.name", "Base");
+        Files.writeString(upstream.resolve("base.txt"), "v1\n");
+        runGit(upstream, "add", "base.txt");
+        runGit(upstream, "commit", "-m", "base v1");
+
+        runGit(tmp, "clone", "-o", "upstream", upstream.toString(), downstream.toString());
+        runGit(downstream, "config", "user.email", "fin@example.com");
+        runGit(downstream, "config", "user.name", "Fin");
+        Files.writeString(downstream.resolve("product.txt"), "finance\n");
+        runGit(downstream, "add", "product.txt");
+        runGit(downstream, "commit", "-m", "product init");
+
+        // Non-conflicting upstream update merges cleanly
+        Files.writeString(upstream.resolve("base.txt"), "v2\n");
+        runGit(upstream, "add", "base.txt");
+        runGit(upstream, "commit", "-m", "base v2");
+
+        SystemUpdateService service = newService(downstream.toString(), "upstream", "merge");
+        assertTrue(service.status().manualCommand().contains("git merge --no-edit FETCH_HEAD"));
+        service.apply("admin", false);
+        for (int i = 0; i < 50 && "running".equals(service.status().jobState()); i++) {
+            Thread.sleep(50);
+        }
+        assertEquals("succeeded", service.status().jobState(), String.join("\n", service.status().logTail()));
+        assertEquals("v2\n", Files.readString(downstream.resolve("base.txt")));
+        assertEquals("finance\n", Files.readString(downstream.resolve("product.txt")));
+
+        // Conflicting upstream update aborts merge and keeps working tree clean
+        Files.writeString(downstream.resolve("base.txt"), "local-conflict\n");
+        runGit(downstream, "add", "base.txt");
+        runGit(downstream, "commit", "-m", "local change");
+        Files.writeString(upstream.resolve("base.txt"), "upstream-conflict\n");
+        runGit(upstream, "add", "base.txt");
+        runGit(upstream, "commit", "-m", "upstream change");
+
+        service.apply("admin", false);
+        for (int i = 0; i < 50 && "running".equals(service.status().jobState()); i++) {
+            Thread.sleep(50);
+        }
+        assertEquals("failed", service.status().jobState());
+        assertFalse(service.status().gitDirty());
+        assertTrue(service.status().logTail().stream().anyMatch(l -> l.contains("[conflict] base.txt")));
     }
 
     private static String runGit(Path repo, String... args)

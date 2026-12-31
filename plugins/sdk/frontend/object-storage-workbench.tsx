@@ -228,23 +228,22 @@ export function ObjectStorageWorkbench({
               name="enabled"
               label={isZh ? "启用此存储插件" : "Enable Storage Provider"}
               valuePropName="checked"
-              extra={isZh ? "启用后可供文件上传与读取路由使用。" : "Makes this provider available for file storage routing."}
-            >
+              >
               <Switch />
             </Form.Item>
 
             <Form.Item
               name="activeDefault"
-              label={isZh ? "设为平台默认写入后端" : "Set as Default Write Backend"}
+              label={isZh ? "设为默认写入后端" : "Set as Default Write Backend"}
               valuePropName="checked"
-              extra={isZh ? "开启后，新上传的文件、头像与品牌图标将按整洁目录写入该存储；历史文件仍按原后端无感读取。" : "Routes all newly uploaded files, avatars, and branding assets to this storage while keeping existing files readable."}
+              extra={isZh ? "开启后新文件写入此存储，历史文件仍按原后端读取。" : "New uploads route here; existing files remain readable."}
             >
               <Switch />
             </Form.Item>
 
             <Form.Item
               name="endpoint"
-              label={isZh ? "服务端点（Endpoint）" : "Endpoint URL"}
+              label={isZh ? "服务端点" : "Endpoint URL"}
               extra={isZh ? meta.endpointExtraZh : meta.endpointExtraEn}
               rules={[{ required: true, whitespace: true, message: t("fieldRequired") }]}
             >
@@ -253,8 +252,7 @@ export function ObjectStorageWorkbench({
 
             <Form.Item
               name="region"
-              label={isZh ? "地域（Region）" : "Region"}
-              extra={isZh ? "用于 AWS Signature V4 请求签名校验。" : "Used for AWS Signature V4 signing."}
+              label={isZh ? "地域" : "Region"}
               rules={[{ required: true, whitespace: true, message: t("fieldRequired") }]}
             >
               <Input maxLength={64} placeholder={meta.regionPlaceholder} autoComplete="off" />
@@ -262,7 +260,7 @@ export function ObjectStorageWorkbench({
 
             <Form.Item
               name="bucket"
-              label={isZh ? "存储桶（Bucket）" : "Bucket Name"}
+              label={isZh ? "存储桶" : "Bucket Name"}
               rules={[{ required: true, whitespace: true, message: t("fieldRequired") }]}
             >
               <Input maxLength={128} placeholder={meta.bucketPlaceholder} autoComplete="off" />
@@ -270,17 +268,16 @@ export function ObjectStorageWorkbench({
 
             <Form.Item
               name="keyPrefix"
-              label={isZh ? "对象目录前缀（Key Prefix）" : "Object Key Prefix"}
-              extra={isZh ? "文件将工整保存为 <前缀>/<类别>/<yyyy-MM>/<可读文件名>__<短ID>.<扩展名>。" : "Files are neatly stored as <prefix>/<category>/<yyyy-MM>/<readable-name>__<short-id>.<ext>."}
+              label={isZh ? "目录前缀" : "Object Key Prefix"}
             >
               <Input maxLength={128} placeholder="acetal" autoComplete="off" />
             </Form.Item>
 
             <Form.Item
               name="pathStyleAccess"
-              label={isZh ? "路径风格访问（Path-Style Access）" : "Path-Style Access"}
+              label={isZh ? "路径风格访问" : "Path-Style Access"}
               valuePropName="checked"
-              extra={isZh ? "MinIO 或自建内网端点通常需开启；阿里云 OSS、腾讯云 COS、AWS S3 公网默认关闭（使用虚拟主机风格）。" : "Enable for MinIO/self-hosted endpoints; keep off for virtual-hosted style on Aliyun OSS, Tencent COS, and AWS S3."}
+              extra={isZh ? "MinIO 或自建内网通常开启，公有云默认关闭。" : "Enable for MinIO/self-hosted; keep off for public clouds."}
             >
               <Switch />
             </Form.Item>
@@ -289,8 +286,8 @@ export function ObjectStorageWorkbench({
               label={isZh ? meta.accessKeyLabelZh : meta.accessKeyLabelEn}
               extra={
                 snapshot.accessKeyConfigured
-                  ? (isZh ? `已加密保存（${snapshot.accessKeyMasked}），留空则保持不变。` : `Encrypted and stored (${snapshot.accessKeyMasked}). Leave blank to keep unchanged.`)
-                  : (isZh ? "将通过平台密钥库加密保存，不以明文返回。" : "Stored encrypted in the platform secret store.")
+                  ? (isZh ? `已保存（${snapshot.accessKeyMasked}），留空不变。` : `Saved (${snapshot.accessKeyMasked}). Leave blank to keep.`)
+                  : undefined
               }
             >
               <Input.Password
@@ -306,8 +303,8 @@ export function ObjectStorageWorkbench({
               label={isZh ? meta.secretKeyLabelZh : meta.secretKeyLabelEn}
               extra={
                 snapshot.secretKeyConfigured
-                  ? (isZh ? "已加密保存，留空则保持不变。" : "Encrypted and stored. Leave blank to keep unchanged.")
-                  : (isZh ? "将通过平台密钥库加密保存，不以明文返回。" : "Stored encrypted in the platform secret store.")
+                  ? (isZh ? "已保存，留空不变。" : "Saved. Leave blank to keep.")
+                  : undefined
               }
             >
               <Input.Password

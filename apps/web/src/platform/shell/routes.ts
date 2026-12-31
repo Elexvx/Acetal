@@ -4,6 +4,7 @@
  */
 import { isMessageKey, type MessageKey } from "../i18n/messages.ts";
 import { frontendModuleManifests, frontendRoutes, frontendTabGroups, type FrontendRouteId } from "../modules/catalog.ts";
+import { productNavigationGroups } from "../../product/manifest.ts";
 import type { FrontendRoute, NavigationGroupId } from "../modules/types.ts";
 import type { RuntimeNavigationNode } from "../navigation/runtime-types";
 export type { RuntimeNavigationNode } from "../navigation/runtime-types";
@@ -93,8 +94,9 @@ export function canOperateSection(
   return Boolean(operation && (scoped ? authorities : globalAuthorities).includes(operation));
 }
 
-const groupSpecs = [
+const groupSpecs: readonly { id: NavigationGroupId; label: string; subgroup: MessageKey | null }[] = [
   { id: "overview", label: "overview", subgroup: null },
+  ...productNavigationGroups,
   { id: "ai-management", label: "aiManagement", subgroup: null },
   { id: "user-management", label: "userManagement", subgroup: null },
   { id: "content-management", label: "contentManagement", subgroup: null },
@@ -102,11 +104,11 @@ const groupSpecs = [
   { id: "payments", label: "paymentManagement", subgroup: null },
   { id: "operations", label: "operationsCenter", subgroup: null },
   { id: "administration", label: "administration", subgroup: null },
-] as const satisfies readonly { id: NavigationGroupId; label: MessageKey; subgroup: MessageKey | null }[];
+];
 
 export const navigationGroups: readonly {
   id: NavigationGroupId;
-  label: MessageKey;
+  label: string;
   subgroup: MessageKey | null;
   sections: readonly Section[];
 }[] = groupSpecs.map((group) => ({

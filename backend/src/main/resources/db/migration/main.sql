@@ -1901,7 +1901,6 @@ CREATE TABLE public.platform_user (
     factor_credential_revision uuid DEFAULT gen_random_uuid() NOT NULL,
     layout_settings jsonb,
     created_by uuid,
-    CONSTRAINT platform_user_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.platform_user(id) ON DELETE SET NULL,
     CONSTRAINT platform_user_file_quota_bytes_nonnegative CHECK (((file_quota_bytes_override IS NULL) OR (file_quota_bytes_override >= 0))),
     CONSTRAINT platform_user_file_quota_files_nonnegative CHECK (((file_quota_files_override IS NULL) OR (file_quota_files_override >= 0))),
     CONSTRAINT platform_user_preferred_locale_check CHECK (((preferred_locale IS NULL) OR ((preferred_locale)::text ~ '^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$'::text))),
@@ -3246,6 +3245,9 @@ ALTER TABLE ONLY public.platform_setting_revision
 
 ALTER TABLE ONLY public.platform_user_organization
     ADD CONSTRAINT platform_user_organization_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.platform_organization(id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY public.platform_user
+    ADD CONSTRAINT platform_user_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.platform_user(id) ON DELETE SET NULL;
 
 ALTER TABLE ONLY public.platform_user_organization
     ADD CONSTRAINT platform_user_organization_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.platform_user(id) ON DELETE CASCADE;

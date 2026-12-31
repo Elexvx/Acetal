@@ -5,7 +5,7 @@
 import type { ComponentType, ReactNode } from "react";
 import type { MessageKey } from "../i18n/messages";
 
-export type NavigationGroupId =
+export type CoreNavigationGroupId =
   | "overview"
   | "ai-management"
   | "user-management"
@@ -14,6 +14,8 @@ export type NavigationGroupId =
   | "payments"
   | "operations"
   | "administration";
+
+export type NavigationGroupId = CoreNavigationGroupId | (string & {});
 
 /**
  * 路由及其页面渲染器必须归属同一前端模块。

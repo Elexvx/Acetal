@@ -1,53 +1,54 @@
-# Acetal development
+# Acetal Agent Guide
 
-Read README.md and the applicable directory instructions before editing. Frontend
-instructions are in apps/web/AGENTS.md. Use Node 24, pnpm 10.33.0, JDK 25 and
-PostgreSQL 18. The global database uses only
-`backend/src/main/resources/db/migration/main.sql`.
-Do not restore historical global migrations, upgrade directories, or SQL test
-archives. Derive current-schema test fixtures from the initialization SQL.
-Plugin initialization remains independently managed. Each bundled plugin with
-database setup keeps one final initialization SQL. Preserve published migration
-identities/checksums in initialization.json and existing database history; never
-rewrite applied history or use repair to conceal incompatibility.
+Acetal is an open-source, Agent-Ready enterprise application foundation. High-risk platform capabilities (authentication, RBAC/scoped permissions, users/roles, navigation, audit, dictionaries, files, site branding, and PF4J plugin runtime) are built in and verified; coding agents should build business logic on top of this foundation without rebuilding core infrastructure or drifting from repo conventions.
 
-## Cloud development
+## Toolchain (Canonical)
 
-Only in a disposable Ubuntu or Debian development VM:
+- **Node.js**: `>=26.15.1 <27` (`pnpm@10.33.0`)
+- **Java / Backend**: JDK `25`, Spring Boot `4.1.1`, PF4J `3.16.0` (default `127.0.0.1:8090`)
+- **Frontend**: Umi Max `4.7.20`, Mako, React `19.2.8`, Ant Design `6.6.3`, TypeScript `7.0.2` (default `127.0.0.1:8010`)
+- **Database**: PostgreSQL `18` (`127.0.0.1:5432/acetal`)
 
-- Install: `ACETAL_CLOUD_DEV=1 bash scripts/cloud-install.sh`
-- Start the current checkout: `bash scripts/cloud-start.sh`
-- Check frontend and database-backed backend tests: `bash scripts/cloud-check.sh`
-- Before manual commands: `source scripts/cloud-env.sh`
-- Health: `node scripts/status.mjs`; require HTTP 200 from both services.
-- Stop app services and the user-space database: `bash scripts/cloud-stop.sh`.
-- Before publishing, stop services and PostgreSQL to capture a consistent snapshot.
+## Repository Map
 
-Do not copy local credentials, databases or uploaded files to the cloud. Generate
-fresh development configuration in the VM. Never commit .runtime or secrets.
-Browser interaction and persistence checks are separate from build/HTTP checks;
-do not claim UI acceptance without actually performing it.
+- `framework/` — Public Java SDK & platform contracts (`platform-contracts`, `plugin-sdk`, `plugin-build`, `payment-sdk`, `storage-sdk`). Read `framework/AGENTS.md`.
+- `backend/` — Spring Boot host + 5 statically compiled core modules (`authenticationconsole`, `directory`, `navigationconsole`, `profileconsole`, `siteconsole` under `com.acetal.plugins.*`) + business modules (`com.acetal.platform.<domain>`, reference: `ledger`). Read `backend/AGENTS.md`.
+- `apps/web/` — Umi Max + React 19 frontend; features live in `apps/web/src/features/<domain>/` and register via `apps/web/src/app/dashboard-modules.tsx` and `apps/web/src/platform/modules/catalog.ts`. Read `apps/web/AGENTS.md`.
+- `plugins/` — External optional PF4J extension plugins (`captcha/`) and plugin SDK (`sdk/`). Core modules are **never** packaged as PF4J zips. Read `plugins/AGENTS.md`.
+- `docs/` — Architecture & contracts. Start at `docs/AGENT_INDEX.md` instead of scanning all docs.
 
-## Local files and generated output
+## Load Rules & Skills First
 
-Keep durable architecture, contracts and operational instructions in docs. Put
-temporary reports, screenshots and test logs in .runtime, not docs/audits or the
-project root. Do not add dated work journals to the source tree.
+Before writing code, load the relevant rule or workflow skill:
 
-Preserve .runtime/local.json, database backups, uploaded files and active service
-artifacts. The following existing test files and the 20-row sensitive-word data
-baseline were explicitly retained by the user; do not purge them during cleanup:
-preview-source.doc, preview-source.docx, preview-test.txt, preview-test.md,
-preview-long.txt, lumira-quota-chunk-boundary-20260929.txt,
-lumira-quota-ui-20260928-181851.txt. Do not mutate local business data for a cloud
-setup check.
+- **Domain rules**:
+  - `.agents/rules/backend-architecture.md`
+  - `.agents/rules/frontend-design-system.md`
+  - `.agents/rules/plugin-isolation.md`
+- **Task skills**:
+  - `.agents/skills/acetal-new-business-module/SKILL.md` — Build a new business CRUD module on Acetal
+  - `.agents/skills/acetal-new-plugin/SKILL.md` — Build & package an external PF4J extension plugin
+  - `.agents/skills/acetal-verify-and-accept/SKILL.md` — Run tiered verification (L1/L2/L3) & acceptance
+  - `.agents/skills/acetal-quickstart/SKILL.md` — Bootstrap & verify a local Acetal instance
 
-## Architecture and comment gates
+## Local & Cloud Workflows
 
-Read docs/framework-development.md, docs/evolution-plan.md and docs/production-readiness.md before restructuring. Keep public contracts in framework and host implementations in their owning modules; plugin compilation must never use backend/target/classes. Preserve public FQNs and applied SQL checksums. Test standalone builds outside this repository.
+- **Local fast restart** (pre-built artifacts): `bash dev.sh restart --no-office-worker`
+- **Local data-preserving rebuild**: `bash dev.sh refresh --installed-only --no-office-worker`
+- **Local clean-slate reset**: `bash dev.sh rebuild --no-office-worker`
+- **Health check**: `pnpm status` (requires HTTP 200 from backend and web)
+- **Cloud VM (disposable Ubuntu/Debian only)**: `ACETAL_CLOUD_DEV=1 bash scripts/cloud-install.sh`, `bash scripts/cloud-start.sh`, `bash scripts/cloud-check.sh`, `bash scripts/cloud-stop.sh` (`source scripts/cloud-env.sh` before manual commands).
 
-Every core file in docs/core-file-inventory.json requires concise, matching Chinese and English responsibility comments. Every existing and new core comment block must use both languages; explain important authorization, transaction, concurrency and lifecycle constraints without line-by-line narration. Update the inventory when responsibilities move. Run pnpm check:core-comments and review accuracy manually.
+## Tiered Verification Commands
 
-Required gates include SDK/host/plugin builds, source boundaries, Java format, types, frontend tests/build, database-backed permission/transaction tests, the independent upgrade/restore example and the production-readiness matrix. Never label blocked Office or browser acceptance as passed. Remove only demonstrably superseded code/docs, update references and preserve compatibility and recovery assets.
+- **L1 (fast static, boundaries, types, React & comment gates)**: `pnpm agent:l1`
+- **L2 (L1 + all unit tests + Java format)**: `pnpm agent:l2`
+- **L3 (runtime status + schema smoke + plugin packages + web build)**: `pnpm agent:l3`
 
-Read docs/reference/backend-standard.md and docs/reference/frontend-standard.md for the adopted Java/React rules and explicit version adaptations. Public interface methods need concise bilingual Javadoc for meaningful parameters, results and failure/caller constraints; do not invent authors, dates or guarantees.
+## Non-Negotiable Red Lines
+
+1. **Single global schema**: Global DB schema lives solely in `backend/src/main/resources/db/migration/main.sql`. Never add historical global migrations or `db/upgrade/`. Preserve applied Flyway/plugin SQL checksums.
+2. **Core vs plugin boundary**: Keep public contracts in `framework/`; plugin builds must never depend on `backend/target/classes`.
+3. **Bilingual core comments**: Every file in `docs/core-file-inventory.json` requires matching concise Chinese and English responsibility comments (`pnpm check:core-comments`).
+4. **Runtime & fixture hygiene**: Put temporary reports/logs/screenshots in `.runtime/`, never in `docs/` or repo root. Do not commit `.runtime/` or secrets. Preserve `.runtime/local.json`, DB backups, active uploads, the 20-row sensitive-word baseline, and retained test files (`preview-source.doc`, `preview-source.docx`, `preview-test.txt`, `preview-test.md`, `preview-long.txt`, `lumira-quota-chunk-boundary-20260929.txt`, `lumira-quota-ui-20260928-181851.txt`).
+5. **Honest acceptance**: Build/HTTP checks are not UI acceptance; never report skipped Office or browser checks as passed.

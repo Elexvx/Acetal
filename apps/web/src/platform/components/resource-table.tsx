@@ -85,8 +85,9 @@ function requestSearchValues<T>(columns: ProColumns<T>[], request: ListRequest):
   return values;
 }
 
-const MIN_AUTO_COLUMN_PX = 108;
-const MAX_AUTO_COLUMN_PX = 360;
+const MIN_AUTO_COLUMN_PX = 68;
+const MAX_AUTO_COLUMN_PX = 320;
+const SERIAL_COLUMN_PX = 60;
 const ISO_DATETIME_PATTERN = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
 
 function estimateTextWidthPx(text: string): number {
@@ -94,7 +95,7 @@ function estimateTextWidthPx(text: string): number {
   for (const ch of text) {
     width += ch.charCodeAt(0) > 0x7f ? 14 : 8;
   }
-  return width + 32;
+  return width + 28;
 }
 
 function readCellValue(record: unknown, dataIndex: ProColumns<unknown>["dataIndex"]): unknown {
@@ -128,7 +129,7 @@ function estimateColumnContentWidth<T>(column: ProColumns<T>, items: readonly T[
   for (let i = 0; i < sampleSize; i++) {
     const text = resolveCellText(column, items[i]);
     if (!text) continue;
-    const cellPx = ISO_DATETIME_PATTERN.test(text) ? 184 : estimateTextWidthPx(text);
+    const cellPx = ISO_DATETIME_PATTERN.test(text) ? 168 : estimateTextWidthPx(text);
     if (cellPx > contentPx) contentPx = cellPx;
   }
   return Math.max(MIN_AUTO_COLUMN_PX, Math.min(MAX_AUTO_COLUMN_PX, contentPx));
@@ -165,24 +166,11 @@ export function ResourceTable<T extends { id: string }>({ result, loading, error
   // Use a stable actions key across pages; option columns follow the same right-edge policy.
   const rows = result?.items ?? [];
   const isActionColumn = (column: ProColumns<T>) => column.key === "actions" || column.valueType === "option";
-  const hasActionColumn = columns.some(column => !column.hideInTable && isActionColumn(column));
-  const fixedColumnPx = columns.reduce((sum, column) => (
-    !column.hideInTable && !isActionColumn(column) && typeof column.width === "number"
-      ? sum + column.width
-      : sum
-  ), 0);
-  const reservedChromePx = fixedColumnPx
-    + (hasActionColumn ? 132 : 0)
-    + (rowSelection ? 48 : 0)
-    + (expandable ? 48 : 0);
-  const flexibleWeights = columns.map(column =>
-    !column.hideInTable && !isActionColumn(column) && column.width === undefined
-      ? estimateColumnContentWidth(column, rows)
-      : 0,
+  const isSerialColumn = (column: ProColumns<T>) => column.key === "serialNumber" || column.title === "序号";
+  const hasFlexibleColumn = columns.some(
+    (column) => !column.hideInTable && !isActionColumn(column) && !isSerialColumn(column) && column.width === undefined,
   );
-  const totalFlexibleWeight = flexibleWeights.reduce((sum, weight) => sum + weight, 0);
-  const totalTableWeight = totalFlexibleWeight + reservedChromePx;
-  const tableColumns = columns.map((column, index) => {
+  const tableColumns = columns.map((column) => {
     if (isActionColumn(column)) {
       return {
         ...column,
@@ -191,27 +179,70 @@ export function ResourceTable<T extends { id: string }>({ result, loading, error
         search: column.search ?? false,
       };
     }
-    const weight = flexibleWeights[index];
-    const autoWidth = weight > 0 && totalTableWeight > 0
-      ? `${((weight / totalTableWeight) * 100).toFixed(4)}%`
-      : undefined;
+    const serial = isSerialColumn(column);
     const shouldAutoEllipsis = !column.hideInTable
+      && !serial
       && column.ellipsis === undefined
       && !(typeof column.className === "string" && column.className.includes("navigation-label-cell"));
     const originalOnCell = column.onCell;
+    const originalOnHeaderCell = column.onHeaderCell;
+
+    if (serial) {
+      const serialWidth = typeof column.width === "number" ? Math.min(column.width, SERIAL_COLUMN_PX) : SERIAL_COLUMN_PX;
+      return {
+        ...column,
+        width: serialWidth,
+        align: column.align ?? ("center" as const),
+        className: [column.className, "resource-table-col-compact"].filter(Boolean).join(" "),
+        onHeaderCell: (col: unknown) => {
+          const base = originalOnHeaderCell ? originalOnHeaderCell(col as never) : undefined;
+          return {
+            ...base,
+            style: { width: serialWidth, minWidth: serialWidth, maxWidth: serialWidth, ...base?.style },
+          };
+        },
+        onCell: (record: T, rowIndex?: number) => {
+          const base = originalOnCell ? originalOnCell(record, rowIndex) : undefined;
+          return {
+            ...base,
+            style: { width: serialWidth, minWidth: serialWidth, maxWidth: serialWidth, ...base?.style },
+          };
+        },
+        search: column.search ?? false,
+      };
+    }
+
+    const estimatedPx = column.width === undefined ? estimateColumnContentWidth(column, rows) : undefined;
+    const isCompactFixed = typeof column.width === "number" && column.width <= 160 && hasFlexibleColumn;
     const maxCellPx = typeof column.width === "number" ? column.width : MAX_AUTO_COLUMN_PX;
+
     return {
       ...column,
-      ...(autoWidth ? { width: autoWidth } : {}),
+      ...(isCompactFixed ? { className: [column.className, "resource-table-col-compact", shouldAutoEllipsis ? "resource-table-cell-ellipsis" : ""].filter(Boolean).join(" ") }
+        : shouldAutoEllipsis ? { className: [column.className, "resource-table-cell-ellipsis"].filter(Boolean).join(" ") }
+        : {}),
+      ...(estimatedPx !== undefined && !hasFlexibleColumn ? { width: estimatedPx } : {}),
+      ...(isCompactFixed ? {
+        onHeaderCell: (col: unknown) => {
+          const base = originalOnHeaderCell ? originalOnHeaderCell(col as never) : undefined;
+          return {
+            ...base,
+            style: { width: column.width, maxWidth: column.width, ...base?.style },
+          };
+        },
+      } : {}),
       ...(shouldAutoEllipsis ? {
-        className: [column.className, "resource-table-cell-ellipsis"].filter(Boolean).join(" "),
         onCell: (record: T, rowIndex?: number) => {
           const base = originalOnCell ? originalOnCell(record, rowIndex) : undefined;
           const cellText = resolveCellText(column, record);
           return {
             ...base,
             title: base?.title ?? cellText,
-            style: { maxWidth: maxCellPx, ...base?.style },
+            style: {
+              maxWidth: maxCellPx,
+              ...(estimatedPx !== undefined ? { minWidth: Math.min(estimatedPx, 160) } : {}),
+              ...base?.style,
+            },
           };
         },
       } : {}),

@@ -1,4 +1,5 @@
 import english from "./messages/en.ts";
+import { productMessages } from "../../product/manifest.ts";
 
 export const staticLocales = ["zh-CN","zh-TW","en","ja","ko","fr","es","de"] as const;
 export type Locale = (typeof staticLocales)[number];
@@ -51,7 +52,9 @@ export async function loadLocaleMessages(locale: Locale): Promise<LocaleMessages
 }
 
 export function isMessageKey(value: string): value is MessageKey {
-  return Object.hasOwn(english, value);
+  return Object.hasOwn(english, value)
+    || Object.hasOwn(productMessages.en ?? {}, value)
+    || Object.hasOwn(productMessages["zh-CN"] ?? {}, value);
 }
 
 export function translate(
@@ -60,6 +63,10 @@ export function translate(
   params: Record<string, string | number> = {},
 ) {
   // Runtime-installed locales are not keys in the static source dictionary.
-  const template = loadedMessages[locale]?.[key] ?? english[key] ?? key;
+  const template = productMessages[locale]?.[key]
+    ?? loadedMessages[locale]?.[key]
+    ?? productMessages.en?.[key]
+    ?? english[key]
+    ?? key;
   return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => String(params[name] ?? placeholder));
 }

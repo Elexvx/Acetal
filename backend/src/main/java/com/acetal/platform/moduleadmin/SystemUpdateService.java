@@ -63,6 +63,7 @@ public class SystemUpdateService {
     private final boolean effectiveProxyConfigured;
     private final String apiToken;
     private final List<String> gitRemotes;
+    private final String gitStrategy;
     private final ExecutorService executor;
     private final AtomicBoolean running = new AtomicBoolean(false);
     private final Object lock = new Object();
@@ -107,7 +108,9 @@ public class SystemUpdateService {
             @Value("${acetal.update.git-remotes:${ACETAL_UPDATE_GIT_REMOTES:}}")
                     String gitRemotesRaw,
             @Value("${acetal.update.manual-command:${ACETAL_UPDATE_MANUAL_COMMAND:}}")
-                    String configuredManualCommand) {
+                    String configuredManualCommand,
+            @Value("${acetal.update.strategy:${ACETAL_UPDATE_STRATEGY:ff-only}}")
+                    String configuredStrategy) {
         this.objectMapper = objectMapper;
         this.repository = normalizeRepo(repository);
         this.branch = isBlank(branch) ? "main" : branch.trim();
@@ -120,6 +123,7 @@ public class SystemUpdateService {
         this.proxyUrl = resolveProxyUrl(configuredProxy);
         this.apiToken = trimToEmpty(apiToken);
         this.gitRemotes = resolveGitRemotes(gitRemotesRaw, gitRemote);
+        this.gitStrategy = normalizeStrategy(configuredStrategy);
         ProxyClientResult proxyClient = buildHttpClientWithStatus(this.proxyUrl);
         this.httpClient = proxyClient.client();
         this.effectiveProxyConfigured = proxyClient.proxyApplied();
@@ -195,13 +199,17 @@ public class SystemUpdateService {
             this.jobMessage =
                     "managed-command".equals(mode)
                             ? "Executing configured update command"
-                            : "Pulling fast-forward update for branch " + branch;
+                            : ("merge".equals(gitStrategy)
+                                    ? "Merging upstream update for branch " + branch
+                                    : "Pulling fast-forward update for branch " + branch);
             this.jobActor = actor;
             this.jobExitCode = null;
             this.logTail.clear();
             appendLog(
                     "[info] mode="
                             + mode
+                            + " strategy="
+                            + gitStrategy
                             + " repo="
                             + repository
                             + " branch="
@@ -257,6 +265,25 @@ public class SystemUpdateService {
                 appendLog(
                         "[warn] fetch failed on remote '" + remote + "' (code " + fetchExit + ")");
                 lastExitCode = fetchExit;
+                continue;
+            }
+            if ("merge".equals(gitStrategy)) {
+                List<String> mergeCmd = buildGitCommand("merge", "--no-edit", "FETCH_HEAD");
+                appendLog("[info] git merge --no-edit FETCH_HEAD");
+                int mergeExit = runCommand(mergeCmd, repoRoot);
+                if (mergeExit == 0) {
+                    return 0;
+                }
+                String conflicts =
+                        runProbe(List.of("git", "diff", "--name-only", "--diff-filter=U"), repoRoot);
+                if (!isBlank(conflicts)) {
+                    appendLog(
+                            "[error] Merge conflicts detected; aborting merge to keep working tree clean:");
+                    conflicts.lines().forEach(file -> appendLog("[conflict] " + file));
+                }
+                runCommand(buildGitCommand("merge", "--abort"), repoRoot);
+                appendLog("[warn] merge failed on remote '" + remote + "' (code " + mergeExit + ")");
+                lastExitCode = mergeExit;
                 continue;
             }
             List<String> pullCmd = buildGitCommand("pull", "--ff-only", remote, branch);
@@ -507,14 +534,20 @@ public class SystemUpdateService {
                 !configuredManualCommand.isEmpty()
                         ? configuredManualCommand
                         : "git-local".equals(mode)
-                                ? "git fetch --tags "
-                                        + primaryRemote
-                                        + " "
-                                        + branch
-                                        + " && git pull --ff-only "
-                                        + primaryRemote
-                                        + " "
-                                        + branch
+                                ? ("merge".equals(gitStrategy)
+                                        ? "git fetch --tags "
+                                                + primaryRemote
+                                                + " "
+                                                + branch
+                                                + " && git merge --no-edit FETCH_HEAD"
+                                        : "git fetch --tags "
+                                                + primaryRemote
+                                                + " "
+                                                + branch
+                                                + " && git pull --ff-only "
+                                                + primaryRemote
+                                                + " "
+                                                + branch)
                                 : "docker compose pull && docker compose up -d";
 
         synchronized (lock) {
@@ -851,6 +884,13 @@ public class SystemUpdateService {
     private static String normalizeRepo(String raw) {
         String trimmed = raw == null ? "" : raw.trim();
         return trimmed.isEmpty() ? "Elexvx/Acetal" : stripTrailingSlash(trimmed);
+    }
+
+    static String normalizeStrategy(String raw) {
+        if (raw != null && "merge".equalsIgnoreCase(raw.trim())) {
+            return "merge";
+        }
+        return "ff-only";
     }
 
     private static String normalizeVersion(String raw) {

@@ -184,7 +184,7 @@ export function RolesPage({ canCreate, canUpdate, canDelete, canPreview = false,
         <Form.Item name="name" label={t("name")} rules={[{ required: true, whitespace: true, message: t("nameRequired") }, { max: 200, message: t("nameTooLong") }]}><Input maxLength={200} /></Form.Item>
         <Form.Item name="enabled" label={t("status")} valuePropName="checked"><Switch /></Form.Item>
         <Form.Item name="dataScope" label={t("dataScope")} extra={!organizationsModuleActive && roleScopeDraft !== "SELF" && roleScopeDraft !== "ALL"
-          ? (isZh ? "当前组织架构插件已停用，所有分组数据范围在运行时自动故障关闭收缩为“仅本人”；重新启用组织插件后自动恢复分组共享。" : "Organizations module is currently disabled; group scopes automatically contract to SELF until re-enabled.")
+          ? (isZh ? "组织模块已停用，分组范围暂按“仅本人”生效。" : "Organizations module disabled; group scopes temporarily fall back to SELF.")
           : t("dataScopeHint")}>
           <Select options={scopeOptions} getPopupContainer={trigger => trigger.parentElement ?? document.body} />
         </Form.Item>
@@ -193,7 +193,7 @@ export function RolesPage({ canCreate, canUpdate, canDelete, canPreview = false,
             name="customOrganizationIds"
             label={isZh ? "授权访问的自定义部门 / 虚拟项目组" : "Authorized custom departments / virtual teams"}
             extra={organizationsModuleActive
-              ? (isZh ? "可绑定多个实体部门或跨部门虚拟项目组（如财富部、投研专项组）。" : "Bind one or more departments or cross-functional virtual teams.")
+              ? undefined
               : (isZh ? "启用组织架构模块后即可选择分组。" : "Enable the organizations module to pick groups.")}
           >
             <Select

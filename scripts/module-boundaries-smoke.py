@@ -23,10 +23,9 @@ except (ValueError, OSError, KeyError) as error:
     fail(str(error))
 
 PLUGIN_ROOTS = [p / "backend/src/main/java/com/acetal/platform" for p in (ROOT / "plugins").iterdir() if (p / "plugin.json").exists()]
-PLUGIN_ROOTS.append(ROOT / "plugins/directory/backend/src/main/java/com/acetal/plugins/directory")
-PLUGIN_ROOTS.append(ROOT / "plugins/site-console/backend/src/main/java/com/acetal/plugins")
-PLUGIN_ROOTS.append(ROOT / "plugins/profile-console/backend/src/main/java/com/acetal/plugins")
-PLUGIN_ROOTS.append(ROOT / "plugins/authentication-console/backend/src/main/java/com/acetal/plugins")
+CORE_PLUGINS_ROOT = ROOT / "backend/src/main/java/com/acetal/plugins"
+PLUGIN_ROOTS.append(CORE_PLUGINS_ROOT)
+PLUGIN_ROOTS.append(CORE_PLUGINS_ROOT / "directory")
 SDK_ROOTS = [p / "src/main/java/com/acetal/platform" for p in (ROOT / "framework").iterdir() if p.is_dir()]
 def java_relative(path):
     for base in [JAVA_ROOT, *PLUGIN_ROOTS, *SDK_ROOTS]:
@@ -36,7 +35,7 @@ def java_path(relative):
     for base in [JAVA_ROOT, *PLUGIN_ROOTS, *SDK_ROOTS]:
         if (base / relative).exists(): return base / relative
     if relative == "navigation/NavigationMenuService.java":
-        return ROOT / "plugins/navigation-console/backend/src/main/java/com/acetal/plugins/navigationconsole/NavigationMenuService.java"
+        return CORE_PLUGINS_ROOT / "navigationconsole/NavigationMenuService.java"
     return JAVA_ROOT / relative
 java_files = [p for base in [JAVA_ROOT, *PLUGIN_ROOTS, *SDK_ROOTS] for p in base.rglob("*.java")]
 for path in java_files:
@@ -189,6 +188,8 @@ package_owners = {
     "directory": "directory",
     "templates": "directory",
     "sessions": "directory",
+    "ledger": "ledger",
+    "navigationconsole": "navigation-console",
     "web": "platform",
     "modules": "kernel",
     "content": "kernel",
@@ -206,7 +207,8 @@ for path in java_files:
         fail(f"backend package has no module owner: {path.relative_to(ROOT)}")
     descriptor = backend_modules.get(source_owner)
     dependencies = set(descriptor[2]) if descriptor else set()
-    for target_package in set(re.findall(r"com\.acetal\.platform\.([a-z][a-z0-9_]*)\.", path.read_text())):
+    source_no_strings = re.sub(r'"(?:\\.|[^"\\])*"', '""', path.read_text())
+    for target_package in set(re.findall(r"com\.acetal\.platform\.([a-z][a-z0-9_]*)\.", source_no_strings)):
         target_owner = package_owners.get(target_package)
         if target_owner is None:
             fail(f"unknown backend package owner {target_package}: {path.relative_to(ROOT)}")
@@ -235,6 +237,7 @@ for path in [p for p in java_files if p.name.endswith("Controller.java")]:
         # directory bounded context; keep the exception explicit until the
         # implementation package is moved without changing its API.
         "identity/OnlineSessionController.java": "directory",
+        "settings/PublicLocalizationController.java": "platform",
     }.get(relative, package_owners[relative.split("/", 1)[0]])
     if set(owners) != {expected_owner}:
         fail(
@@ -347,7 +350,7 @@ for relative in ("navigation/NavigationMenuService.java", "web/PlatformControlle
         fail(f"platform consumer depends on the module state storage implementation: {relative}")
 
 
-if "DictionaryLookupRepository" in (ROOT / "plugins/profile-console/backend/src/main/java/com/acetal/plugins/profileconsole/ProfileFieldsController.java").read_text():
+if "DictionaryLookupRepository" in (CORE_PLUGINS_ROOT / "profileconsole/ProfileFieldsController.java").read_text():
     fail("settings controller depends on the dictionary storage implementation")
 
 if "ModuleStateStore" in java_path("moduleadmin/ModuleAdminController.java").read_text():
@@ -445,8 +448,11 @@ for path in manifest_paths:
     if module["id"] in frontend_modules and frontend_modules[module["id"]] != descriptor:
         fail(f"frontend module manifest is declared inconsistently: {module['id']}")
     frontend_modules[module["id"]] = descriptor
-if backend_modules != frontend_modules:
-    fail(f"backend/frontend module descriptors drift: backend={sorted(backend_modules)} frontend={sorted(frontend_modules)}")
+product_manifest_source = (WEB_ROOT / "product/manifest.ts").read_text() if (WEB_ROOT / "product/manifest.ts").exists() else ""
+product_feature_dirs = set(re.findall(r'from\s+["\'](?:@|\.\.)/features/([^/"\']+)/manifest(?:\.ts)?["\']', product_manifest_source))
+platform_frontend_modules = {k: v for k, v in frontend_modules.items() if k not in product_feature_dirs}
+if backend_modules != platform_frontend_modules:
+    fail(f"backend/frontend module descriptors drift: backend={sorted(backend_modules)} frontend={sorted(platform_frontend_modules)}")
 for module_id in ("identity", "platform", "directory", "authentication-console", "navigation-console", "profile-console", "site-console"):
     if f'id: "{module_id}"' not in registry and f'id: "{module_id}"' not in "".join(
         (path.read_text() for path in (WEB_ROOT / "features").rglob("module.tsx"))

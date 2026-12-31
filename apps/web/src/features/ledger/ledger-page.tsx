@@ -127,7 +127,7 @@ export function LedgerPage({
           amount: values.amount,
           version: editing.version,
         });
-        message.success(isZh ? "台账已更新（服务端时间戳已刷新）" : "Ledger entry updated");
+        message.success(isZh ? "台账已更新" : "Ledger entry updated");
       } else {
         await mutate<LedgerEntry>("/platform/ledger", "POST", {
           title: values.title.trim(),
@@ -200,13 +200,13 @@ export function LedgerPage({
       render: (val: string) => val || "—",
     },
     {
-      title: isZh ? "创建时间（服务端）" : "Created at (Server)",
+      title: isZh ? "创建时间" : "Created at",
       dataIndex: "createdAt",
       width: 190,
       render: (value: string) => formatDateTime(value, locale),
     },
     {
-      title: isZh ? "更新时间（服务端）" : "Updated at (Server)",
+      title: isZh ? "更新时间" : "Updated at",
       dataIndex: "updatedAt",
       width: 190,
       render: (value: string) => formatDateTime(value, locale),
@@ -387,7 +387,7 @@ export function LedgerPage({
               { max: 200, message: isZh ? "最多 200 个字符" : "Max 200 characters" },
             ]}
           >
-            <Input maxLength={200} placeholder={isZh ? "例如：客户回款 / 服务器续费" : "e.g. Client payment"} />
+            <Input maxLength={200} placeholder={isZh ? "请输入标题" : "Enter title"} />
           </Form.Item>
 
           <Form.Item
@@ -423,11 +423,6 @@ export function LedgerPage({
             />
           </Form.Item>
 
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {isZh
-              ? "创建人、创建时间与更新时间均由服务端自动写入，前端无法伪造或篡改。"
-              : "Creator and timestamps are assigned strictly by the server."}
-          </Typography.Text>
         </Form>
       </Drawer>
     </Space>

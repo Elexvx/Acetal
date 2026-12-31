@@ -267,7 +267,7 @@ export function ModulesPage({ canInstall, canUpdate, canUninstall }: { canInstal
         if (cascaded.length > 0) {
           const names = cascaded.map((id: string) => moduleNameById.get(id) ?? id).join("、");
           void message.success(isZhLocale
-            ? (enabled ? `已启用，并自动联动唤醒：${names}` : `已停用，并自动级联挂起：${names}`)
+            ? (enabled ? `已启用，同时启用依赖模块：${names}` : `已停用，同时停用关联模块：${names}`)
             : (enabled ? `Enabled with cascaded dependencies: ${names}` : `Disabled and suspended dependents: ${names}`));
         } else {
           void message.success(t("settingsSaved"));
@@ -278,7 +278,7 @@ export function ModulesPage({ canInstall, canUpdate, canUninstall }: { canInstal
     }
   };
 
-  const suspendedLabel = isZhLocale ? "随父模块挂起" : "Suspended by dependency";
+  const suspendedLabel = isZhLocale ? "依赖已停用" : "Suspended by dependency";
   const itemStatus = (item: UnifiedMarketplaceItem) => {
     if (!item.installed) {
       return item.downloaded

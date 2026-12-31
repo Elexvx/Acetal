@@ -14,6 +14,7 @@ import {
   type PreferencesValue,
 } from "@/platform/preferences/model";
 import "./app/globals.css";
+import "./product/product.css";
 
 function readCookie(name: string): string | null {
   const prefix = `${encodeURIComponent(name)}=`;

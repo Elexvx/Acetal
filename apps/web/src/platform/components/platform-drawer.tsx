@@ -10,7 +10,7 @@ export function PlatformDrawer({open,size,width,...props}:DrawerProps){
  const launcher=useRef<HTMLElement|null>(null);
  const compositionEnded=useRef(0);
  const horizontal=props.placement===undefined||props.placement==="right"||props.placement==="left";
- const resolvedSize=horizontal?PLATFORM_DRAWER_WIDTH:(size??width);
+ const resolvedSize=horizontal?(size??width??PLATFORM_DRAWER_WIDTH):(size??width);
  useLayoutEffect(()=>{
   if(open){
    launcher.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
@@ -34,7 +34,7 @@ export function PlatformDrawer({open,size,width,...props}:DrawerProps){
   window.addEventListener("compositionend",rememberComposition);
   return ()=>window.removeEventListener("compositionend",rememberComposition);
  },[open]);
- return <Drawer {...props} open={open} size={resolvedSize}
+ return <Drawer {...props} open={open} size={resolvedSize} width={horizontal&&typeof resolvedSize==="number"?resolvedSize:width}
  onKeyDown={event=>{
   props.onKeyDown?.(event);
   // A closing portal can still occupy the library's global Escape stack. Handle
@@ -45,6 +45,7 @@ export function PlatformDrawer({open,size,width,...props}:DrawerProps){
   event.stopPropagation();props.onClose?.(event);
  }} styles={info=>{
   const styles=typeof props.styles==="function"?props.styles(info):props.styles;
-  return {...styles,wrapper:{...styles?.wrapper,maxWidth:"100%"},footer:{...styles?.footer,display:"flex",justifyContent:"flex-end",flexShrink:0}};
+  const customWidthStyle=horizontal&&typeof resolvedSize==="number"?{width:resolvedSize,"--platform-drawer-width":`${resolvedSize}px`}:{};
+  return {...styles,wrapper:{...customWidthStyle,...styles?.wrapper,maxWidth:"100%"},footer:{...styles?.footer,display:"flex",justifyContent:"flex-end",flexShrink:0}};
  }} focusable={{...props.focusable,focusTriggerAfterClose:false}}/>;
 }

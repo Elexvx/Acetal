@@ -20,8 +20,9 @@ import { navigationManifest } from "../../features/navigation/manifest.ts";
 import { auditManifest } from "../../features/audit/manifest.ts";
 import { communicationManifest } from "../../features/communication/manifest.ts";
 import { ledgerManifest } from "../../features/ledger/manifest.ts";
+import { productManifests } from "../../product/manifest.ts";
 
-const candidates = [
+const coreCandidates = [
   authenticationConsoleManifest,
   profileConsoleManifest,
   siteConsoleManifest,
@@ -39,12 +40,14 @@ const candidates = [
   ledgerManifest,
 ] as const;
 
-type CandidateModule = (typeof candidates)[number];
-export type FrontendRouteId = CandidateModule["routes"][number]["id"];
-type RegisteredFrontendModule = Omit<FrontendModuleManifest, "id" | "routes"> & {
-  readonly id: CandidateModule["id"];
-  readonly routes: readonly FrontendRoute[];
-};
+const candidates: readonly FrontendModuleManifest[] = [
+  ...coreCandidates,
+  ...productManifests,
+];
+
+type CandidateModule = (typeof coreCandidates)[number];
+export type FrontendRouteId = CandidateModule["routes"][number]["id"] | (string & {});
+type RegisteredFrontendModule = FrontendModuleManifest;
 
 /**
  * 可安全用于服务端的纯目录：此处不导入 JSX 或功能页面实现。

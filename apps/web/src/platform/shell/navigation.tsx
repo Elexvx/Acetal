@@ -38,6 +38,7 @@ import type { ReactNode } from "react";
 import type { MessageKey } from "../i18n/messages";
 import type { NavigationGroup, NavigationPage } from "./routes";
 import { localizedNavigationLabel } from "./routes";
+import { productGroupIcons, productPageIcons } from "@/product";
 
 type Translate = (key: MessageKey) => string;
 type LayoutRoute = NonNullable<ProLayoutProps["route"]>;
@@ -50,6 +51,8 @@ export function pagePath(page: NavigationPage): string {
 }
 
 function groupIcon(groupId: string): ReactNode {
+  const customIcon = productGroupIcons[groupId];
+  if (customIcon) return customIcon();
   if (groupId === "overview") return <HomeOutlined />;
   if (groupId === "ai-management") return <RobotOutlined />;
   if (groupId === "user-management") return <TeamOutlined />;
@@ -102,7 +105,7 @@ export function pageIcon(pageId: string): ReactNode {
     "minio-storage-settings": <FolderOutlined />,
     navigation: <MenuOutlined />,
   };
-  return icons[pageId] ?? <FileOutlined />;
+  return productPageIcons[pageId]?.() ?? icons[pageId] ?? <FileOutlined />;
 }
 
 /**

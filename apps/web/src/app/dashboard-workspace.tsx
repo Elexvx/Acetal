@@ -31,6 +31,8 @@ import { LanguageSwitcher } from "@/platform/i18n/language-switcher";
 import { isPluginRoutePending, usePluginRuntime } from "@/platform/modules/plugin-runtime";
 import { frontendPluginRoute } from "@/platform/modules/page-store";
 import { renderFrontendPage } from "@/app/dashboard-modules";
+import { productWorkbenchWidgets } from "@/product";
+import "@/product/product.css";
 import type { RuntimeNavigationNode } from "@/platform/navigation/runtime-types";
 import { usePreferences } from "@/platform/providers";
 import {
@@ -204,8 +206,8 @@ export function Workspace({ children = null }: { children?: React.ReactNode }) {
       key: "acetal-authorization-changed",
       message: isZh ? "权限信息已变更" : "Permissions updated",
       description: isZh
-        ? "系统检测到当前账号权限或数据范围已更新，菜单与列表已自动同步；如仍有未刷新内容，可点击立即刷新。"
-        : "Your account permissions or data scope changed. Menus and data have been synced automatically; reload if needed.",
+        ? "权限已更新并自动同步，如有异常请刷新页面。"
+        : "Permissions updated and synced automatically. Reload if needed.",
       duration: 8,
       btn: (
         <Button type="primary" size="small" onClick={() => window.location.reload()}>
@@ -726,6 +728,7 @@ export function Workspace({ children = null }: { children?: React.ReactNode }) {
     node => localizedNavigationLabel(node.labelKey, node.labelDefault, t),
   ).map((label) => ({ title: label }));
   const utilityActions = (compact = false) => [
+    <WorkspaceModuleActions key="module-actions" />,
     <GlobalSearch
       key="global-search"
       navigation={navigation}
@@ -735,7 +738,6 @@ export function Workspace({ children = null }: { children?: React.ReactNode }) {
     />,
     <ThemeSwitcher key="theme" />,
     <LanguageSwitcher key="language" />,
-    <WorkspaceModuleActions key="module-actions" />,
     <Button
       type="text"
       key="layout-settings"
@@ -1158,6 +1160,11 @@ function Workbench({
           </div>
         </div>
       </ProCard>
+      {productWorkbenchWidgets.map((Widget, index) => (
+        <Suspense key={index} fallback={null}>
+          <Widget pageContext={pageContext} previewActive={previewActive} />
+        </Suspense>
+      ))}
       {!canReadSystemOverview && (
         <Suspense fallback={null}>
           <EmbeddedFrontendPage routeId="files" context={{ ...pageContext, embedded: { presentation: "summary" } }} />

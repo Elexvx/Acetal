@@ -85,7 +85,7 @@ function useUploadCopy() {
     return {
       dropImage: "點擊或拖曳圖片到此處上傳",
       dropFile: "點擊或將檔案拖曳到此區域上傳",
-      dropFiles: "點擊或將檔案拖曳到此區域上傳（支援批次多選）",
+      dropFiles: "點擊或拖曳檔案到此處上傳",
       addMoreFiles: "點擊或拖曳以繼續新增檔案",
       clearAll: "清空",
       selectedCount: (count: number) => `已選 ${count} 個檔案`,
@@ -113,7 +113,7 @@ function useUploadCopy() {
     return {
       dropImage: "点击或拖拽图片到此处上传",
       dropFile: "点击或将文件拖拽到此区域上传",
-      dropFiles: "点击或将文件拖拽到此区域上传（支持批量多选）",
+      dropFiles: "点击或拖拽文件到此处上传",
       addMoreFiles: "点击或拖拽以继续添加文件",
       clearAll: "清空",
       selectedCount: (count: number) => `已选 ${count} 个文件`,

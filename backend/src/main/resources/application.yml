@@ -52,7 +52,7 @@ server:
   servlet:
     session:
       cookie:
-        name: ACETAL_SESSION
+        name: ${ACETAL_SESSION_COOKIE_NAME:ACETAL_SESSION}
         http-only: true
         # Secure by default; local HTTP is explicitly opted into by scripts/start.mjs.
         secure: ${ACETAL_COOKIE_SECURE:true}

@@ -36,6 +36,9 @@ public class SecurityConfiguration {
             ClientAddressResolver addresses,
             @org.springframework.beans.factory.annotation.Value("${acetal.metrics.token:}")
                     String metricsToken,
+            @org.springframework.beans.factory.annotation.Value(
+                            "${server.servlet.session.cookie.name:ACETAL_SESSION}")
+                    String sessionCookieName,
             MaintenancePolicyPort maintenance,
             AuthenticationPolicyService authenticationPolicies,
             AuthenticationPolicyWriteLock authenticationPolicyWriteLock,
@@ -431,7 +434,7 @@ public class SecurityConfiguration {
                 .logout(
                         logout ->
                                 logout.logoutUrl("/api/auth/logout")
-                                        .deleteCookies("ACETAL_SESSION")
+                                        .deleteCookies(sessionCookieName)
                                         .logoutSuccessHandler(
                                                 (req, res, auth) -> res.setStatus(204)))
                 .exceptionHandling(

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/platform/ledger")
-@com.acetal.platform.modules.ModuleEndpoint("platform")
+@com.acetal.platform.modules.ModuleEndpoint("ledger")
 public class LedgerController {
     private final LedgerService service;
 
